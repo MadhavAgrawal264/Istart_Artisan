@@ -6,8 +6,7 @@ approval before sensitive, destructive, public, or paid actions.
 
 ## 1. Understand the Request
 
--   Read the existing project structure and relevant files before making
-    changes.
+-   Read the existing project structure and relevant files before      makingchanges.
 -   Identify the goal, requirements, constraints, and expected outcome.
 -   If an essential requirement is ambiguous, ask one focused
     clarification question.

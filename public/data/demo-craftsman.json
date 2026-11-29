@@ -1,0 +1,246 @@
+{
+  "demoMeta": {
+    "disclaimerEn": "Fictional sample data for demonstration only. No real user data or payment processing.",
+    "disclaimerHi": "केवल डेमो के लिए काल्पनिक नमूना डेटा। कोई वास्तविक व्यक्तिगत डेटा या भुगतान नहीं।",
+    "demoCredentials": {
+      "phone": "9000000001",
+      "otp": "1234"
+    }
+  },
+  "persona": {
+    "id": "demo-artisan-meera-devi",
+    "nameEn": "Meera Devi",
+    "nameHi": "मीरा देवी",
+    "age": 42,
+    "initials": "MD",
+    "craftEn": "Jaipur Blue Pottery Artisan",
+    "craftHi": "जयपुर ब्लू पॉटरी कारीगर",
+    "locationEn": "Jaipur, Rajasthan",
+    "locationHi": "जयपुर, राजस्थान",
+    "clusterEn": "Sanganer Craft Cluster, Jaipur",
+    "clusterHi": "सांगानेर क्राफ्ट क्लस्टर, जयपुर",
+    "languagesEn": "Hindi & Rajasthani",
+    "languagesHi": "हिन्दी और राजस्थानी",
+    "shgEn": "Kalakar Mahila SHG",
+    "shgHi": "कलाकार महिला स्वयं सहायता समूह (SHG)",
+    "shgMembersCount": 14,
+    "yearsExperience": 18,
+    "tier": 3,
+    "tierCode": "T3",
+    "tierLabelEn": "Tier 3 Verified (Bill + Photo Evidence)",
+    "tierLabelHi": "टियर 3 सत्यापित (बिल + फोटो प्रमाण)",
+    "tierDescriptionEn": "Raw material bills matched with workshop firing photos and verified by the cluster officer.",
+    "tierDescriptionHi": "कच्चे माल के बिल, भट्टी में पकाने की फोटो और क्लस्टर अधिकारी द्वारा सत्यापित।"
+  },
+  "tiers": [
+    {
+      "code": "T1",
+      "nameEn": "T1 · Basic Self-Declared",
+      "nameHi": "T1 · प्रारंभिक स्व-घोषित",
+      "descEn": "Craft profile created by artisan",
+      "descHi": "कारीगर द्वारा बनाया गया प्राथमिक प्रोफ़ाइल"
+    },
+    {
+      "code": "T2",
+      "nameEn": "T2 · Photo Evidence",
+      "nameHi": "T2 · फोटो प्रमाणित",
+      "descEn": "Workshop & process photos uploaded",
+      "descHi": "कार्यशाला और निर्माण प्रक्रिया की तस्वीरें अपलोड"
+    },
+    {
+      "code": "T3",
+      "nameEn": "T3 · Bill + Photo Evidence",
+      "nameHi": "T3 · बिल + फोटो प्रमाण",
+      "descEn": "Raw material receipts & craft photos verified",
+      "descHi": "कच्चे माल की रसीदें और कार्यशाला फोटो सत्यापित"
+    },
+    {
+      "code": "T4",
+      "nameEn": "T4 · Cluster & GI Audited",
+      "nameHi": "T4 · क्लस्टर और जीआई ऑडिटेड",
+      "descEn": "On-site SHG officer inspection + GI provenance",
+      "descHi": "क्लस्टर अधिकारी निरीक्षण + जीआई टैग प्रमाणित"
+    }
+  ],
+  "products": [
+    {
+      "id": "bp-vase-01",
+      "artKey": "vase",
+      "titleEn": "Jaipur Cobalt Floral Blue Pottery Vase",
+      "titleHi": "जयपुर कोबाल्ट फूलों वाला ब्लू पॉटरी गुलदस्ता",
+      "categoryEn": "Blue Pottery",
+      "categoryHi": "ब्लू पॉटरी",
+      "price": 1450,
+      "leadTimeDays": 7,
+      "tier": "T3",
+      "batchCode": "ART-JPR-2026-041",
+      "clusterOfficerVerified": true,
+      "officerNameEn": "R. K. Sharma, Cluster Development Officer (Jaipur)",
+      "officerNameHi": "आर. के. शर्मा, क्लस्टर विकास अधिकारी (जयपुर)",
+      "materialNoteEn": "Quartz stone powder, fuller's earth (multani mitti), cobalt oxide pigment, lead-free glaze",
+      "materialNoteHi": "क्वार्ट्ज पत्थर पाउडर, मुल्तानी मिट्टी, कोबाल्ट रंग, बिना सीसे का ग्लेज़"
+    },
+    {
+      "id": "bp-teaset-02",
+      "artKey": "teaset",
+      "titleEn": "Hand-Painted 6-Piece Blue Pottery Tea Set",
+      "titleHi": "हाथ से चित्रित 6-पीस ब्लू पॉटरी चाय सेट",
+      "categoryEn": "Dining & Serveware",
+      "categoryHi": "डाइनिंग एवं सर्विंग",
+      "price": 2650,
+      "leadTimeDays": 10,
+      "tier": "T3",
+      "batchCode": "ART-JPR-2026-042",
+      "clusterOfficerVerified": true,
+      "officerNameEn": "R. K. Sharma, Cluster Development Officer (Jaipur)",
+      "officerNameHi": "आर. के. शर्मा, क्लस्टर विकास अधिकारी (जयपुर)",
+      "materialNoteEn": "Food-safe quartz glaze, Mughal floral brushwork",
+      "materialNoteHi": "फूड-सेफ क्वार्ट्ज ग्लेज़, मुगल फ्लोरल ब्रश वर्क"
+    },
+    {
+      "id": "bp-tiles-03",
+      "artKey": "tiles",
+      "titleEn": "Jaipur Glazed Decorative Wall Tiles (Set of 4)",
+      "titleHi": "जयपुर ग्लेज़्ड सजावटी दीवार टाइल्स (4 का सेट)",
+      "categoryEn": "Architectural Craft",
+      "categoryHi": "वास्तुकला शिल्प",
+      "price": 1800,
+      "leadTimeDays": 9,
+      "tier": "T4",
+      "batchCode": "ART-JPR-2026-043",
+      "clusterOfficerVerified": true,
+      "officerNameEn": "R. K. Sharma, Cluster Development Officer (Jaipur)",
+      "officerNameHi": "आर. के. शर्मा, क्लस्टर विकास अधिकारी (जयपुर)",
+      "materialNoteEn": "Kiln-fired turquoise & Prussian blue mineral glaze",
+      "materialNoteHi": "भट्टी में पका फ़िरोज़ा और प्रशियन नीला खनिज ग्लेज़"
+    },
+    {
+      "id": "bp-planter-04",
+      "artKey": "planter",
+      "titleEn": "Terracotta & Turquoise Lattice Indoor Planter",
+      "titleHi": "फ़िरोज़ा जालीदार इनडोर ब्लू पॉटरी गमला",
+      "categoryEn": "Home & Garden",
+      "categoryHi": "घर और बगीचा",
+      "price": 1150,
+      "leadTimeDays": 6,
+      "tier": "T3",
+      "batchCode": "ART-JPR-2026-044",
+      "clusterOfficerVerified": true,
+      "officerNameEn": "R. K. Sharma, Cluster Development Officer (Jaipur)",
+      "officerNameHi": "आर. के. शर्मा, क्लस्टर विकास अधिकारी (जयपुर)",
+      "materialNoteEn": "Breathable mineral clay core, hand-glazed drainage base",
+      "materialNoteHi": "हवादार खनिज मिट्टी का आधार, हाथ से ग्लेज़ की हुई ट्रे"
+    },
+    {
+      "id": "bp-coasters-05",
+      "artKey": "coasters",
+      "titleEn": "Mughal Petal Motif Coaster Set (Set of 6)",
+      "titleHi": "मुगल पंखुड़ी डिज़ाइन कोस्टर सेट (6 का सेट)",
+      "categoryEn": "Tabletop Craft",
+      "categoryHi": "टेबलटॉप शिल्प",
+      "price": 780,
+      "leadTimeDays": 4,
+      "tier": "T2",
+      "batchCode": "ART-JPR-2026-045",
+      "clusterOfficerVerified": true,
+      "officerNameEn": "R. K. Sharma, Cluster Development Officer (Jaipur)",
+      "officerNameHi": "आर. के. शर्मा, क्लस्टर विकास अधिकारी (जयपुर)",
+      "materialNoteEn": "Cork-backed glazed ceramic disks, gift box packed",
+      "materialNoteHi": "कॉर्क बैकिंग वाले ग्लेज़्ड सिरेमिक कोस्टर, गिफ्ट पैक"
+    }
+  ],
+  "voiceListingSample": {
+    "spokenTranscriptHi": "नमस्ते, मैं मीरा देवी जयपुर से बोल रही हूँ। मैंने क्वाटर्ज़ मिट्टी और फ़िरोज़ा कोबाल्ट ग्लेज़ से हाथ से बना मोर डिज़ाइन वाला गोल दीया और फूलदान सेट तैयार किया है। इसे भट्टी में पकाने में पाँच दिन लगे हैं और मैं इसकी कीमत बारह सौ रुपये रखना चाहती हूँ।",
+    "spokenTranscriptEn": "Namaste, I am Meera Devi from Jaipur. I have handcrafted a peacock-motif blue pottery lantern and bud vase set using quartz clay and turquoise cobalt glaze. It took 5 days to fire in our kiln and I want to price it at ₹1,200.",
+    "generatedListing": {
+      "id": "bp-voice-sample-06",
+      "artKey": "vase",
+      "titleHi": "हाथ से बना मोर डिज़ाइन ब्लू पॉटरी लालटेन और फूलदान सेट",
+      "titleEn": "Handcrafted Peacock Motif Blue Pottery Lantern & Bud Vase Set",
+      "descHi": "जयपुर की कलाकार महिला SHG की कारीगर मीरा देवी द्वारा पारंपरिक क्वार्ट्ज मिट्टी और सीसा-मुक्त फ़िरोज़ा ग्लेज़ से निर्मित। 5 दिनों में हाथ से चित्रित व भट्टी में पकाया गया।",
+      "descEn": "Handcrafted by Meera Devi of Kalakar Mahila SHG, Jaipur using traditional quartz clay and lead-free turquoise cobalt glaze. Hand-painted and kiln-fired over 5 days.",
+      "categoryEn": "Blue Pottery",
+      "categoryHi": "ब्लू पॉटरी",
+      "price": 1200,
+      "leadTimeDays": 5,
+      "tier": "T3",
+      "batchCode": "ART-JPR-2026-NEW"
+    }
+  },
+  "fairPriceDefaults": {
+    "productNameEn": "Jaipur Cobalt Floral Blue Pottery Vase",
+    "productNameHi": "जयपुर कोबाल्ट फूलों वाला ब्लू पॉटरी गुलदस्ता",
+    "clayCost": 210,
+    "glazeCost": 165,
+    "labourHours": 6.5,
+    "hourlyWageRate": 95,
+    "kilnFuelCost": 180,
+    "stateWageFloorDaily": 450,
+    "districtBandMin": 1220,
+    "districtBandMax": 1680,
+    "proposedSellingPrice": 1450
+  },
+  "orders": [
+    {
+      "id": "ORD-B2C-8041",
+      "type": "B2C",
+      "typeLabelEn": "B2C Direct Buyer",
+      "typeLabelHi": "B2C सीधा खरीदार",
+      "buyerEn": "Ananya Iyer · Bengaluru",
+      "buyerHi": "अनन्या अय्यर · बेंगलुरु",
+      "itemsEn": "2 × Jaipur Cobalt Floral Vase",
+      "itemsHi": "2 × जयपुर कोबाल्ट फूलों वाला गुलदस्ता",
+      "amount": 2900,
+      "statusEn": "Ready to Dispatch",
+      "statusHi": "भेजने के लिए तैयार",
+      "statusTone": "botanical",
+      "noteEn": "Packaging inspected; courier pickup scheduled.",
+      "noteHi": "पैकेजिंग जांच पूरी; कूरियर पिकअप तय।"
+    },
+    {
+      "id": "ORD-B2B-3192",
+      "type": "B2B",
+      "typeLabelEn": "B2B Bulk Boutique Order",
+      "typeLabelHi": "B2B थोक बुटीक ऑर्डर",
+      "buyerEn": "Haveli Heritage Suites · Udaipur",
+      "buyerHi": "हवेली हेरिटेज सुइट्स · उदयपुर",
+      "itemsEn": "25 × Glazed Decorative Wall Tile Sets",
+      "itemsHi": "25 × ग्लेज़्ड सजावटी दीवार टाइल सेट",
+      "amount": 42500,
+      "statusEn": "In Kiln Firing",
+      "statusHi": "भट्टी में पक रहा है",
+      "statusTone": "peach",
+      "noteEn": "30% material advance recorded in sample ledger.",
+      "noteHi": "नमूना खाते में 30% कच्चा माल अग्रिम दर्ज।"
+    },
+    {
+      "id": "ORD-SHG-5508",
+      "type": "SHG",
+      "typeLabelEn": "Pooled SHG Collective Order",
+      "typeLabelHi": "सामूहिक SHG ऑर्डर",
+      "buyerEn": "Dastkar Craft Exhibition Pool · New Delhi",
+      "buyerHi": "दस्तकार शिल्प प्रदर्शनी पूल · नई दिल्ली",
+      "itemsEn": "40 × Hand-Painted Tea Sets (Kalakar Mahila SHG split: 6 women)",
+      "itemsHi": "40 × हाथ से चित्रित चाय सेट (कलाकार महिला SHG: 6 महिलाएं)",
+      "amount": 98000,
+      "statusEn": "SHG Quality Checked",
+      "statusHi": "SHG गुणवत्ता जांच पूरी",
+      "statusTone": "lavender",
+      "noteEn": "Meera Devi quota: 8 sets (₹21,200 sample share).",
+      "noteHi": "मीरा देवी का हिस्सा: 8 सेट (₹21,200 नमूना आय)।"
+    }
+  ],
+  "incomeLedger": {
+    "currency": "INR",
+    "totalSixMonthEarnings": 148500,
+    "activeOrdersShare": 42,
+    "months": [
+      { "labelEn": "Jun", "labelHi": "जून", "amount": 18400 },
+      { "labelEn": "Jul", "labelHi": "जुलाई", "amount": 21200 },
+      { "labelEn": "Aug", "labelHi": "अगस्त", "amount": 19800 },
+      { "labelEn": "Sep", "labelHi": "सितं", "amount": 26500 },
+      { "labelEn": "Oct", "labelHi": "अक्टू", "amount": 32400 },
+      { "labelEn": "Nov", "labelHi": "नवं", "amount": 30200 }
+    ]
+  }
+}

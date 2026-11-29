@@ -10,6 +10,12 @@ import { MaterialPricingWizardController } from "./components/material-pricing-w
 import { authService, getDashboardRouteForRole } from "./services/auth.ts";
 import { parseCurrentLocation, navigateTo } from "./router.ts";
 import { scrollChoreographer } from "./services/scrollytelling.ts";
+import {
+  registerDemoCallbacks,
+  setupGlobalDemoControls,
+  syncDemoBanner,
+  renderDemoCraftsmanDashboard
+} from "./demo-craftsman.ts";
 
 
 // ==============================================================================
@@ -174,6 +180,19 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupPublicInteractions();
   setupAuthForms();
   setupInfoModal();
+
+  // Static Demo Craftsman mode wiring
+  registerDemoCallbacks({
+    onExit: () => {
+      showToast("Exited Demo Account. Returned to ARTISAN.", "info");
+      navigateAndRender("/", true);
+    },
+    onNavigatePublic: (path) => {
+      navigateAndRender(path);
+    }
+  });
+  setupGlobalDemoControls();
+  syncDemoBanner();
 
   window.addEventListener("artisan-toast", (e) => {
     const detail = e.detail || {};
@@ -600,6 +619,20 @@ function applyRoute(route) {
   state.currentRoute = route;
   const publicShell = document.getElementById("public-site-shell");
   const artisanShell = document.getElementById("artisan-dashboard-shell");
+  const demoShell = document.getElementById("demo-craftsman-shell");
+
+  // Static Demo Craftsman route (/demo-craftsman)
+  if (route.name === "demo-craftsman") {
+    publicShell?.classList.add("hidden");
+    artisanShell?.classList.add("hidden");
+    demoShell?.classList.remove("hidden");
+    renderDemoCraftsmanDashboard();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    return;
+  }
+
+  demoShell?.classList.add("hidden");
+  syncDemoBanner(route.name);
 
   // Protected: /artisan/dashboard
   if (route.name === "artisan-dashboard") {

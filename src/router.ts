@@ -17,7 +17,8 @@ export type RouteName =
   | "login"
   | "register"
   | "artisan-dashboard"
-  | "buyer-dashboard";
+  | "buyer-dashboard"
+  | "demo-craftsman";
 
 export interface ParsedRoute {
   name: RouteName;
@@ -99,6 +100,9 @@ export function parseCurrentLocation(): ParsedRoute {
   }
   if (path === "/buyer/dashboard") {
     return { name: "buyer-dashboard", path, params: {}, query };
+  }
+  if (path === "/demo-craftsman") {
+    return { name: "demo-craftsman", path, params: {}, query };
   }
 
   return { name: "home", path: "/", params: {}, query };
