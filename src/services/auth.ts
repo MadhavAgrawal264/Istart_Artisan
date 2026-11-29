@@ -3,11 +3,13 @@
  * File: src/services/auth.ts
  *
  * Uses Supabase Auth when configured via VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY,
- * otherwise delegates to the Express /api/auth/* endpoints (real scrypt + HMAC tokens).
- * Extensible for 'artisan', 'buyer', and future 'organization' account types.
+ * otherwise calls Express /api/auth/* endpoints (via Vite proxy or VITE_API_BASE_URL),
+ * and seamlessly falls back to browser-local salted accounts when hosted purely statically
+ * (e.g. GitHub Pages or offline vite preview) so Sign Up & Login always work.
  */
 
 import { supabase } from "./supabase.ts";
+import { resolveApiUrl, isJsonResponse } from "../router.ts";
 
 export type AccountType = "artisan" | "buyer" | "organization";
 
@@ -34,9 +36,34 @@ export interface AuthResult {
   user: AuthUser | null;
   error: string | null;
   requiresEmailConfirmation?: boolean;
+  authMode?: "supabase" | "express" | "browser_local";
+}
+
+export interface BackendConnectivityStatus {
+  mode: "supabase" | "express" | "browser_local";
+  backendReachable: boolean;
+  details: string;
 }
 
 const TOKEN_STORAGE_KEY = "artisan_auth_token_v1";
+const LOCAL_ACCOUNTS_KEY = "artisan_local_accounts_v1";
+const LOCAL_SESSION_KEY = "artisan_local_session_v1";
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+interface LocalStoredAccount {
+  id: string;
+  fullName: string;
+  email: string;
+  mobileNumber: string;
+  accountType: AccountType;
+  organizationName?: string;
+  salt: string;
+  passwordDigest: string;
+  languagePreference?: string;
+  notifyEnquiries?: boolean;
+  notifyTips?: boolean;
+  createdAt: string;
+}
 
 function isSupabaseConfigured(): boolean {
   try {
@@ -72,9 +99,101 @@ function mapSupabaseUser(user: any): AuthUser {
   };
 }
 
+function sanitizeLocalAccount(acc: LocalStoredAccount): AuthUser {
+  return {
+    id: acc.id,
+    fullName: acc.fullName,
+    email: acc.email,
+    mobileNumber: acc.mobileNumber,
+    accountType: acc.accountType,
+    organizationName: acc.organizationName,
+  };
+}
+
+async function computeSaltedDigest(password: string, salt: string): Promise<string> {
+  const input = `${salt}:${password}`;
+  if (typeof crypto !== "undefined" && crypto.subtle) {
+    const bytes = new TextEncoder().encode(input);
+    const buf = await crypto.subtle.digest("SHA-256", bytes);
+    return Array.from(new Uint8Array(buf))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  // Fallback deterministic mixing if SubtleCrypto is unavailable on insecure origins
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < input.length; i++) {
+    const ch = input.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (ch + i), 0x85ebca6b) >>> 0;
+  }
+  return `${h1.toString(16).padStart(8, "0")}${h2.toString(16).padStart(8, "0")}`;
+}
+
+function generateRandomSalt(): string {
+  if (typeof crypto !== "undefined" && crypto.getRandomValues) {
+    const arr = new Uint8Array(16);
+    crypto.getRandomValues(arr);
+    return Array.from(arr)
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+  }
+  return `${Date.now().toString(16)}${Math.random().toString(16).slice(2)}`;
+}
+
+function loadLocalAccounts(): LocalStoredAccount[] {
+  try {
+    const parsed = JSON.parse(localStorage.getItem(LOCAL_ACCOUNTS_KEY) || "[]");
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalAccounts(accounts: LocalStoredAccount[]): void {
+  try {
+    localStorage.setItem(LOCAL_ACCOUNTS_KEY, JSON.stringify(accounts));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+export async function checkBackendConnectivity(): Promise<BackendConnectivityStatus> {
+  if (isSupabaseConfigured()) {
+    return {
+      mode: "supabase",
+      backendReachable: true,
+      details: "Connected via Supabase Auth.",
+    };
+  }
+  try {
+    const res = await fetch(resolveApiUrl("/api/status"));
+    if (res.ok && isJsonResponse(res)) {
+      const data = await res.json();
+      if (data?.status === "ok") {
+        return {
+          mode: "express",
+          backendReachable: true,
+          details: `Connected to Express API (${data.activeProductsCount ?? 0} crafts loaded).`,
+        };
+      }
+    }
+  } catch {
+    // Static mode fallback below
+  }
+  return {
+    mode: "browser_local",
+    backendReachable: false,
+    details: "Running in static standalone mode with local browser persistence.",
+  };
+}
+
 export class AuthService {
-  public getMode(): "supabase" | "express" {
-    return isSupabaseConfigured() ? "supabase" : "express";
+  public getMode(): "supabase" | "express" | "browser_local" {
+    if (isSupabaseConfigured()) return "supabase";
+    if (this.getStoredToken()) return "express";
+    if (this.getLocalSessionUser()) return "browser_local";
+    return "express";
   }
 
   public async getCurrentUser(): Promise<AuthUser | null> {
@@ -89,34 +208,68 @@ export class AuthService {
     }
 
     const token = this.getStoredToken();
-    if (!token) return null;
-
-    try {
-      const res = await fetch("/api/auth/me", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
-      if (!res.ok) {
-        this.clearStoredToken();
-        return null;
+    if (token) {
+      try {
+        const res = await fetch(resolveApiUrl("/api/auth/me"), {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        if (res.ok && isJsonResponse(res)) {
+          const data = await res.json();
+          if (data?.user) return data.user;
+        }
+        if (res.status === 401) {
+          this.clearStoredToken();
+        }
+      } catch {
+        // Keep checking local session below
       }
-      const data = await res.json();
-      return data?.user || null;
-    } catch {
-      return null;
     }
+
+    return this.getLocalSessionUser();
   }
 
   public async register(payload: RegisterPayload): Promise<AuthResult> {
+    const fullName = String(payload.fullName || "").trim();
+    const normalizedEmail = String(payload.email || "").trim().toLowerCase();
+    const mobileNumber = String(payload.mobileNumber || "").trim();
+    const mobileDigits = mobileNumber.replace(/\D/g, "");
+    const password = String(payload.password || "");
+    const accountType: AccountType =
+      payload.accountType === "artisan" || payload.accountType === "organization"
+        ? payload.accountType
+        : "buyer";
+
+    if (fullName.length < 2) {
+      return { success: false, user: null, error: "Please enter your full name (at least 2 characters)." };
+    }
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      return {
+        success: false,
+        user: null,
+        error: "Please enter a valid email address (for example: name@example.com).",
+      };
+    }
+    if (mobileDigits.length < 8) {
+      return {
+        success: false,
+        user: null,
+        error: "Please enter a valid mobile number (at least 8 digits).",
+      };
+    }
+    if (password.length < 6) {
+      return { success: false, user: null, error: "Password must be at least 6 characters." };
+    }
+
     if (isSupabaseConfigured()) {
       try {
         const { data, error } = await supabase.auth.signUp({
-          email: payload.email.trim(),
-          password: payload.password,
+          email: normalizedEmail,
+          password,
           options: {
             data: {
-              full_name: payload.fullName.trim(),
-              mobile_number: payload.mobileNumber.trim(),
-              account_type: payload.accountType,
+              full_name: fullName,
+              mobile_number: mobileNumber,
+              account_type: accountType,
               organization_name: payload.organizationName?.trim() || null,
             },
           },
@@ -127,14 +280,13 @@ export class AuthService {
         }
 
         if (data?.user) {
-          // Best-effort profile sync to public.profiles
           try {
             await supabase.from("profiles").upsert({
               id: data.user.id,
-              full_name: payload.fullName.trim(),
-              email: payload.email.trim(),
-              mobile_number: payload.mobileNumber.trim(),
-              account_type: payload.accountType,
+              full_name: fullName,
+              email: normalizedEmail,
+              mobile_number: mobileNumber,
+              account_type: accountType,
               organization_name: payload.organizationName?.trim() || null,
             });
           } catch {
@@ -146,6 +298,7 @@ export class AuthService {
             user: mapSupabaseUser(data.user),
             error: null,
             requiresEmailConfirmation: !data.session,
+            authMode: "supabase",
           };
         }
 
@@ -155,50 +308,69 @@ export class AuthService {
       }
     }
 
-    // Express backend auth
+    // Try Express backend auth first when available
     try {
-      const res = await fetch("/api/auth/register", {
+      const res = await fetch(resolveApiUrl("/api/auth/register"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({
+          fullName,
+          email: normalizedEmail,
+          mobileNumber,
+          password,
+          accountType,
+          organizationName: payload.organizationName,
+        }),
       });
-      const contentType = res.headers.get("content-type") || "";
-      if (!contentType.includes("application/json")) {
-        return {
-          success: false,
-          user: null,
-          error: "Authentication service is unavailable on static hosting. Configure Supabase Auth or run the backend server.",
-        };
+      if (isJsonResponse(res)) {
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          return { success: false, user: null, error: data.error || "Could not create account." };
+        }
+        if (data.token) {
+          this.setStoredToken(data.token);
+        }
+        this.clearLocalSession();
+        return { success: true, user: data.user, error: null, authMode: "express" };
       }
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        return { success: false, user: null, error: data.error || "Could not create account." };
-      }
-      if (data.token) {
-        this.setStoredToken(data.token);
-      }
-      return { success: true, user: data.user, error: null };
     } catch {
-      return {
-        success: false,
-        user: null,
-        error: "Could not reach the authentication server. Please run the Node backend or configure Supabase Auth.",
-      };
+      // Static hosting or offline backend -> fall back seamlessly to local account store below
     }
+
+    return this.registerLocally({
+      fullName,
+      email: normalizedEmail,
+      mobileNumber,
+      password,
+      accountType,
+      organizationName: payload.organizationName,
+    });
   }
 
   public async login(email: string, password: string): Promise<AuthResult> {
+    const normalizedEmail = String(email || "").trim().toLowerCase();
+    if (!EMAIL_REGEX.test(normalizedEmail)) {
+      return {
+        success: false,
+        user: null,
+        error: "Please enter a valid email address (for example: name@example.com).",
+      };
+    }
+    if (!password) {
+      return { success: false, user: null, error: "Please enter your password." };
+    }
+
     if (isSupabaseConfigured()) {
       try {
         const { data, error } = await supabase.auth.signInWithPassword({
-          email: email.trim(),
+          email: normalizedEmail,
           password,
         });
         if (error) {
           return { success: false, user: null, error: error.message };
         }
         if (data?.user) {
-          return { success: true, user: mapSupabaseUser(data.user), error: null };
+          return { success: true, user: mapSupabaseUser(data.user), error: null, authMode: "supabase" };
         }
         return { success: false, user: null, error: "Invalid login credentials." };
       } catch (err: any) {
@@ -206,35 +378,34 @@ export class AuthService {
       }
     }
 
+    // Try Express backend auth when available
     try {
-      const res = await fetch("/api/auth/login", {
+      const res = await fetch(resolveApiUrl("/api/auth/login"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim(), password }),
+        body: JSON.stringify({ email: normalizedEmail, password }),
       });
-      const contentType = res.headers.get("content-type") || "";
-      if (!contentType.includes("application/json")) {
-        return {
-          success: false,
-          user: null,
-          error: "Authentication service is unavailable on static hosting. Configure Supabase Auth or run the backend server.",
-        };
+      if (isJsonResponse(res)) {
+        const data = await res.json();
+        if (res.ok && data.success) {
+          if (data.token) {
+            this.setStoredToken(data.token);
+          }
+          this.clearLocalSession();
+          return { success: true, user: data.user, error: null, authMode: "express" };
+        }
+        // Only fall through to local account if user exists locally and server doesn't have it,
+        // otherwise return the backend's invalid-credentials response.
+        const hasLocal = loadLocalAccounts().some((a) => a.email === normalizedEmail);
+        if (!hasLocal || res.status !== 401) {
+          return { success: false, user: null, error: data.error || "Invalid email or password." };
+        }
       }
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        return { success: false, user: null, error: data.error || "Invalid email or password." };
-      }
-      if (data.token) {
-        this.setStoredToken(data.token);
-      }
-      return { success: true, user: data.user, error: null };
     } catch {
-      return {
-        success: false,
-        user: null,
-        error: "Could not reach the authentication server. Please run the Node backend or configure Supabase Auth.",
-      };
+      // Static hosting or offline backend -> fall back seamlessly to local account store below
     }
+
+    return this.loginLocally(normalizedEmail, password);
   }
 
   public async updateAccount(updates: {
@@ -261,26 +432,58 @@ export class AuthService {
     }
 
     const token = this.getStoredToken();
-    if (!token) {
+    if (token) {
+      try {
+        const res = await fetch(resolveApiUrl("/api/auth/account"), {
+          method: "PUT",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify(updates),
+        });
+        if (isJsonResponse(res)) {
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            return { success: false, user: null, error: data.error || "Could not update account." };
+          }
+          return { success: true, user: data.user, error: null };
+        }
+      } catch {
+        // Fall through to local account update if local session exists
+      }
+    }
+
+    const localUser = this.getLocalSessionUser();
+    if (!localUser) {
       return { success: false, user: null, error: "Sign in again to update account settings." };
     }
-    try {
-      const res = await fetch("/api/auth/account", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify(updates),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        return { success: false, user: null, error: data.error || "Could not update account." };
-      }
-      return { success: true, user: data.user, error: null };
-    } catch {
-      return { success: false, user: null, error: "Could not reach account service." };
+    const accounts = loadLocalAccounts();
+    const idx = accounts.findIndex((a) => a.id === localUser.id);
+    if (idx < 0) {
+      return { success: false, user: null, error: "Account not found." };
     }
+    const acc = accounts[idx];
+    if (updates.fullName && updates.fullName.trim().length >= 2) acc.fullName = updates.fullName.trim();
+    if (updates.mobileNumber && updates.mobileNumber.trim().length >= 8) acc.mobileNumber = updates.mobileNumber.trim();
+    if (updates.email && EMAIL_REGEX.test(updates.email.trim().toLowerCase())) {
+      acc.email = updates.email.trim().toLowerCase();
+    }
+    if (updates.languagePreference !== undefined) acc.languagePreference = updates.languagePreference;
+    if (updates.notifyEnquiries !== undefined) acc.notifyEnquiries = updates.notifyEnquiries;
+    if (updates.notifyTips !== undefined) acc.notifyTips = updates.notifyTips;
+    accounts[idx] = acc;
+    saveLocalAccounts(accounts);
+    const updatedUser = sanitizeLocalAccount(acc);
+    this.setLocalSessionUser(updatedUser);
+    return { success: true, user: updatedUser, error: null, authMode: "browser_local" };
   }
 
-  public async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; error: string | null }> {
+  public async changePassword(
+    currentPassword: string,
+    newPassword: string
+  ): Promise<{ success: boolean; error: string | null }> {
+    if (!newPassword || newPassword.length < 6) {
+      return { success: false, error: "New password must be at least 6 characters." };
+    }
+
     if (isSupabaseConfigured()) {
       try {
         const { error } = await supabase.auth.updateUser({ password: newPassword });
@@ -291,23 +494,43 @@ export class AuthService {
     }
 
     const token = this.getStoredToken();
-    if (!token) {
+    if (token) {
+      try {
+        const res = await fetch(resolveApiUrl("/api/auth/change-password"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ currentPassword, newPassword }),
+        });
+        if (isJsonResponse(res)) {
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            return { success: false, error: data.error || "Could not change password." };
+          }
+          return { success: true, error: null };
+        }
+      } catch {
+        // Fall through to local account if applicable
+      }
+    }
+
+    const localUser = this.getLocalSessionUser();
+    if (!localUser) {
       return { success: false, error: "Sign in again to change your password." };
     }
-    try {
-      const res = await fetch("/api/auth/change-password", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ currentPassword, newPassword }),
-      });
-      const data = await res.json();
-      if (!res.ok || !data.success) {
-        return { success: false, error: data.error || "Could not change password." };
-      }
-      return { success: true, error: null };
-    } catch {
-      return { success: false, error: "Could not reach authentication server." };
+    const accounts = loadLocalAccounts();
+    const idx = accounts.findIndex((a) => a.id === localUser.id);
+    if (idx < 0) {
+      return { success: false, error: "Account not found." };
     }
+    const candidateDigest = await computeSaltedDigest(currentPassword, accounts[idx].salt);
+    if (candidateDigest !== accounts[idx].passwordDigest) {
+      return { success: false, error: "Current password is incorrect." };
+    }
+    const nextSalt = generateRandomSalt();
+    accounts[idx].salt = nextSalt;
+    accounts[idx].passwordDigest = await computeSaltedDigest(newPassword, nextSalt);
+    saveLocalAccounts(accounts);
+    return { success: true, error: null };
   }
 
   public async logout(): Promise<void> {
@@ -321,7 +544,7 @@ export class AuthService {
       const token = this.getStoredToken();
       if (token) {
         try {
-          await fetch("/api/auth/logout", {
+          await fetch(resolveApiUrl("/api/auth/logout"), {
             method: "POST",
             headers: { Authorization: `Bearer ${token}` },
           });
@@ -331,10 +554,67 @@ export class AuthService {
       }
     }
     this.clearStoredToken();
+    this.clearLocalSession();
   }
 
   public getAccessToken(): string | null {
     return this.getStoredToken();
+  }
+
+  private async registerLocally(payload: RegisterPayload): Promise<AuthResult> {
+    const accounts = loadLocalAccounts();
+    const normalizedEmail = payload.email.trim().toLowerCase();
+    if (accounts.some((a) => a.email === normalizedEmail)) {
+      return {
+        success: false,
+        user: null,
+        error: "An account with this email already exists on this browser. Please Sign In instead.",
+      };
+    }
+
+    const salt = generateRandomSalt();
+    const passwordDigest = await computeSaltedDigest(payload.password, salt);
+    const idSlug = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}`;
+    const newAccount: LocalStoredAccount = {
+      id: `local-user-${idSlug}`,
+      fullName: payload.fullName.trim(),
+      email: normalizedEmail,
+      mobileNumber: payload.mobileNumber.trim(),
+      accountType: payload.accountType,
+      organizationName: payload.organizationName?.trim() || undefined,
+      salt,
+      passwordDigest,
+      createdAt: new Date().toISOString(),
+    };
+
+    accounts.push(newAccount);
+    saveLocalAccounts(accounts);
+    this.clearStoredToken();
+    const user = sanitizeLocalAccount(newAccount);
+    this.setLocalSessionUser(user);
+    return { success: true, user, error: null, authMode: "browser_local" };
+  }
+
+  private async loginLocally(normalizedEmail: string, password: string): Promise<AuthResult> {
+    const accounts = loadLocalAccounts();
+    const account = accounts.find((a) => a.email === normalizedEmail);
+    if (!account) {
+      return {
+        success: false,
+        user: null,
+        error: "No account found with this email. Please create an account first or try Demo Craftsman.",
+      };
+    }
+
+    const candidateDigest = await computeSaltedDigest(password, account.salt);
+    if (candidateDigest !== account.passwordDigest) {
+      return { success: false, user: null, error: "Invalid email or password." };
+    }
+
+    this.clearStoredToken();
+    const user = sanitizeLocalAccount(account);
+    this.setLocalSessionUser(user);
+    return { success: true, user, error: null, authMode: "browser_local" };
   }
 
   private getStoredToken(): string | null {
@@ -356,6 +636,33 @@ export class AuthService {
   private clearStoredToken(): void {
     try {
       localStorage.removeItem(TOKEN_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private getLocalSessionUser(): AuthUser | null {
+    try {
+      const raw = localStorage.getItem(LOCAL_SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.id && parsed.email ? (parsed as AuthUser) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private setLocalSessionUser(user: AuthUser): void {
+    try {
+      localStorage.setItem(LOCAL_SESSION_KEY, JSON.stringify(user));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private clearLocalSession(): void {
+    try {
+      localStorage.removeItem(LOCAL_SESSION_KEY);
     } catch {
       // Ignore storage errors
     }

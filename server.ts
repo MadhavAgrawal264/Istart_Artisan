@@ -1,4 +1,5 @@
 import express, { Request, Response } from "express";
+import fs from "fs";
 import path from "path";
 import crypto from "crypto";
 import dotenv from "dotenv";
@@ -10,6 +11,29 @@ dotenv.config();
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+
+// CORS headers so local Vite / GitHub Pages frontends can connect to Express API
+app.use((req: Request, res: Response, next) => {
+  const origin = req.headers.origin;
+  const configuredCors = process.env.CORS_ORIGIN || process.env.APP_URL || "";
+  const isAllowedOrigin =
+    origin &&
+    (origin.startsWith("http://localhost:") ||
+      origin.startsWith("http://127.0.0.1:") ||
+      origin === "https://madhavagrawal264.github.io" ||
+      (configuredCors && origin === configuredCors));
+
+  if (isAllowedOrigin && origin) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+  res.setHeader("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+  if (req.method === "OPTIONS") {
+    return res.status(204).end();
+  }
+  next();
+});
 
 // Body parser with 50MB limit to handle high-resolution craft photos
 app.use(express.json({ limit: "50mb" }));
@@ -156,8 +180,47 @@ interface StoredAccount {
   createdAt: string;
 }
 
-const AUTH_SECRET = process.env.AUTH_SECRET || crypto.randomBytes(32).toString("hex");
-const registeredAccounts: StoredAccount[] = [];
+const DATA_DIR = path.join(process.cwd(), ".data");
+const AUTH_STORE_FILE = path.join(DATA_DIR, "auth-store.json");
+const DEV_SECRET_FILE = path.join(DATA_DIR, ".auth-secret");
+
+function resolveAuthSecret(): string {
+  if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    if (fs.existsSync(DEV_SECRET_FILE)) {
+      const saved = fs.readFileSync(DEV_SECRET_FILE, "utf8").trim();
+      if (saved.length >= 32) return saved;
+    }
+    const generated = crypto.randomBytes(32).toString("hex");
+    fs.writeFileSync(DEV_SECRET_FILE, generated, { mode: 0o600 });
+    return generated;
+  } catch {
+    return crypto.randomBytes(32).toString("hex");
+  }
+}
+
+function loadRegisteredAccounts(): StoredAccount[] {
+  try {
+    if (!fs.existsSync(AUTH_STORE_FILE)) return [];
+    const parsed = JSON.parse(fs.readFileSync(AUTH_STORE_FILE, "utf8"));
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function persistRegisteredAccounts(): void {
+  try {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+    fs.writeFileSync(AUTH_STORE_FILE, JSON.stringify(registeredAccounts, null, 2));
+  } catch {
+    // Non-fatal in read-only environments
+  }
+}
+
+const AUTH_SECRET = resolveAuthSecret();
+const registeredAccounts: StoredAccount[] = loadRegisteredAccounts();
 const revokedTokens = new Set<string>();
 
 function hashPassword(password: string, salt: string): string {
@@ -206,6 +269,8 @@ app.get("/api/status", (req: Request, res: Response) => {
   res.json({
     status: "ok",
     appName: "Artisan",
+    authReady: true,
+    registeredUsersCount: registeredAccounts.length,
     geminiConfigured: hasGemini,
     storageType: "self_contained",
     activeProductsCount: inMemoryProducts.length,
@@ -1073,11 +1138,12 @@ app.post("/api/auth/register", (req: Request, res: Response) => {
     return res.status(400).json({ success: false, error: "Please enter your full name." });
   }
   const normalizedEmail = String(email || "").trim().toLowerCase();
-  if (!normalizedEmail || !normalizedEmail.includes("@")) {
-    return res.status(400).json({ success: false, error: "Please enter a valid email address." });
+  if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
+    return res.status(400).json({ success: false, error: "Please enter a valid email address (e.g. name@example.com)." });
   }
-  if (!mobileNumber || String(mobileNumber).trim().length < 8) {
-    return res.status(400).json({ success: false, error: "Please enter a valid mobile number." });
+  const mobileDigits = String(mobileNumber || "").replace(/\D/g, "");
+  if (mobileDigits.length < 8) {
+    return res.status(400).json({ success: false, error: "Please enter a valid mobile number (at least 8 digits)." });
   }
   if (!password || String(password).length < 6) {
     return res.status(400).json({ success: false, error: "Password must be at least 6 characters." });
@@ -1101,9 +1167,10 @@ app.post("/api/auth/register", (req: Request, res: Response) => {
   };
 
   registeredAccounts.push(newAccount);
+  persistRegisteredAccounts();
   const token = signAuthToken(newAccount.id);
 
-  if (validType === "artisan") {
+  if (validType === "artisan" || validType === "organization") {
     inMemoryArtisans.push({
       id: newAccount.id,
       fullName: newAccount.fullName,
@@ -1205,6 +1272,7 @@ app.put("/api/auth/account", (req: Request, res: Response) => {
     artisan.phone = account.mobileNumber;
     artisan.email = account.email;
   }
+  persistRegisteredAccounts();
 
   return res.json({
     success: true,
@@ -1235,6 +1303,7 @@ app.post("/api/auth/change-password", (req: Request, res: Response) => {
   const nextSalt = crypto.randomBytes(16).toString("hex");
   account.passwordSalt = nextSalt;
   account.passwordHash = hashPassword(String(newPassword), nextSalt);
+  persistRegisteredAccounts();
   return res.json({ success: true, message: "Password updated successfully." });
 });
 
@@ -1258,6 +1327,10 @@ app.post("/api/contact", (req: Request, res: Response) => {
 // ==============================================================================
 // 8. VITE MIDDLEWARE & STATIC SERVING
 // ==============================================================================
+app.use("/api", (_req: Request, res: Response) => {
+  res.status(404).json({ success: false, error: "API route not found." });
+});
+
 async function start() {
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({

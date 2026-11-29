@@ -53,6 +53,28 @@ export function buildFullPath(appPath: string): string {
   return `${base.slice(0, -1)}${clean}`;
 }
 
+/**
+ * Resolves a backend API path (/api/...) against optional VITE_API_BASE_URL
+ * so standalone static deployments can connect to a hosted Express API server.
+ */
+export function resolveApiUrl(apiPath: string): string {
+  const clean = apiPath.startsWith("/") ? apiPath : `/${apiPath}`;
+  try {
+    const rawBase = String((import.meta as any)?.env?.VITE_API_BASE_URL || "").trim();
+    if (rawBase) {
+      return `${rawBase.replace(/\/+$/, "")}${clean}`;
+    }
+  } catch {
+    // Ignore env read errors
+  }
+  return clean;
+}
+
+export function isJsonResponse(res: Response): boolean {
+  const ct = res.headers.get("content-type") || "";
+  return ct.toLowerCase().includes("application/json");
+}
+
 export function parseCurrentLocation(): ParsedRoute {
   // Recover GitHub Pages 404 redirect if present
   try {

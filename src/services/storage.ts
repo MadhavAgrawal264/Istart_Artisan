@@ -10,6 +10,7 @@
  */
 
 import { ProductListingPayload, QueuedProduct } from "../types/artisan.ts";
+import { resolveApiUrl, isJsonResponse } from "../router.ts";
 
 const DB_NAME = "ArtisanHubOfflineDB";
 const DB_VERSION = 1;
@@ -301,7 +302,7 @@ export class OfflineSyncManager {
 
     // 2. If online, attempt direct transmission
     try {
-      const response = await fetch(this.syncEndpoint, {
+      const response = await fetch(resolveApiUrl(this.syncEndpoint), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -310,7 +311,7 @@ export class OfflineSyncManager {
         body: JSON.stringify([payload]), // Standardized array payload format
       });
 
-      if (!response.ok) {
+      if (!response.ok || !isJsonResponse(response)) {
         throw new Error(`Server responded with HTTP ${response.status}`);
       }
 
@@ -363,7 +364,7 @@ export class OfflineSyncManager {
       // Extract array of payloads matching backend contract
       const payloads = pendingItems.map(item => item.payload);
 
-      const response = await fetch(this.syncEndpoint, {
+      const response = await fetch(resolveApiUrl(this.syncEndpoint), {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -372,7 +373,7 @@ export class OfflineSyncManager {
         body: JSON.stringify(payloads),
       });
 
-      if (response.ok) {
+      if (response.ok && isJsonResponse(response)) {
         // Bulk delete on successful batch confirmation
         for (const item of pendingItems) {
           if (typeof item.localId === "number") {

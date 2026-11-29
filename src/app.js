@@ -8,7 +8,7 @@ import { INITIAL_PRODUCTS, INITIAL_ARTISANS, CRAFT_CATEGORIES, INDIAN_STATES } f
 import { applyStudioEnhancement, generateMarketStallCard } from "./canvas-tools.js";
 import { MaterialPricingWizardController } from "./components/material-pricing-wizard.ts";
 import { authService, getDashboardRouteForRole } from "./services/auth.ts";
-import { parseCurrentLocation, navigateTo } from "./router.ts";
+import { parseCurrentLocation, navigateTo, resolveApiUrl, isJsonResponse } from "./router.ts";
 import { scrollChoreographer } from "./services/scrollytelling.ts";
 import {
   registerDemoCallbacks,
@@ -119,13 +119,22 @@ export function showToast(message, type = "info", duration = 3500) {
 // LOCAL STORAGE FALLBACK HELPERS (PRESERVES CHANGES ON STATIC HOSTING)
 // ==============================================================================
 const LOCAL_PRODUCTS_KEY = "artisan_local_products_v1";
+const LOCAL_MY_PRODUCTS_KEY = "artisan_local_my_products_v1";
 const LOCAL_INQUIRIES_KEY = "artisan_local_inquiries_v1";
+
+function apiFetch(apiPath, options = {}) {
+  return fetch(resolveApiUrl(apiPath), options);
+}
 
 function loadLocalOverrides() {
   try {
     const savedProds = JSON.parse(localStorage.getItem(LOCAL_PRODUCTS_KEY) || "null");
     if (Array.isArray(savedProds) && savedProds.length > 0) {
       state.products = savedProds;
+    }
+    const savedMyProds = JSON.parse(localStorage.getItem(LOCAL_MY_PRODUCTS_KEY) || "null");
+    if (Array.isArray(savedMyProds) && savedMyProds.length > 0) {
+      state.myProducts = savedMyProds;
     }
     const savedInq = JSON.parse(localStorage.getItem(LOCAL_INQUIRIES_KEY) || "null");
     if (Array.isArray(savedInq) && savedInq.length > 0) {
@@ -139,6 +148,7 @@ function loadLocalOverrides() {
 function saveLocalProducts() {
   try {
     localStorage.setItem(LOCAL_PRODUCTS_KEY, JSON.stringify(state.products));
+    localStorage.setItem(LOCAL_MY_PRODUCTS_KEY, JSON.stringify(state.myProducts));
   } catch {
     // Ignore quota errors
   }
@@ -993,6 +1003,7 @@ function setupPublicInteractions() {
   const handleLogout = async () => {
     await authService.logout();
     state.authUser = null;
+    state.myProducts = [];
     syncPublicAuthHeader();
     showToast("You have been logged out.", "info");
     navigateAndRender("/");
@@ -1019,12 +1030,12 @@ function setupPublicInteractions() {
     if (submitBtn) submitBtn.disabled = true;
 
     try {
-      const res = await fetch("/api/contact", {
+      const res = await apiFetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, email, subject, message })
       });
-      if (!res.ok) throw new Error("Server unreachable");
+      if (!res.ok || !isJsonResponse(res)) throw new Error("Server unreachable");
       if (feedback) {
         feedback.textContent = "Thank you! Your message has been received by our team.";
         feedback.className = "text-xs font-medium p-3 rounded-xl bg-[#DCE5C5] text-[#292929]";
@@ -1734,7 +1745,7 @@ async function runAIAnalysis() {
   if (loadingOverlay) loadingOverlay.classList.remove("hidden");
 
   try {
-    const res = await fetch("/api/ai/analyze-product", {
+    const res = await apiFetch("/api/ai/analyze-product", {
       method: "POST",
       headers: getAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
@@ -1744,7 +1755,7 @@ async function runAIAnalysis() {
       })
     });
 
-    const data = await res.json().catch(() => ({}));
+    const data = isJsonResponse(res) ? await res.json().catch(() => ({})) : {};
     if (loadingOverlay) loadingOverlay.classList.add("hidden");
 
     if (res.ok && data.success && data.analysis) {
@@ -1904,7 +1915,7 @@ async function translateReviewDetails() {
   if (btn) btn.textContent = "Translating...";
 
   try {
-    const res = await fetch("/api/ai/translate", {
+    const res = await apiFetch("/api/ai/translate", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -1912,7 +1923,7 @@ async function translateReviewDetails() {
         targetLanguage: targetLang
       })
     });
-    const data = await res.json();
+    const data = isJsonResponse(res) ? await res.json() : {};
     if (data.success && data.translatedText) {
       descInput.value = data.translatedText;
       showToast("Story translated!", "success");
@@ -2021,12 +2032,12 @@ async function publishDraftProduct(targetStatus = "published") {
 
   let createdProduct = null;
   try {
-    const res = await fetch("/api/products", {
+    const res = await apiFetch("/api/products", {
       method: "POST",
       headers: getAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify(payload)
     });
-    if (res.ok) {
+    if (res.ok && isJsonResponse(res)) {
       const data = await res.json();
       if (data.success && data.product) {
         createdProduct = data.product;
@@ -2116,8 +2127,8 @@ function openMarketCardModal(product) {
 // ==============================================================================
 async function fetchProducts() {
   try {
-    const pubRes = await fetch("/api/products");
-    if (pubRes.ok) {
+    const pubRes = await apiFetch("/api/products");
+    if (pubRes.ok && isJsonResponse(pubRes)) {
       const pubData = await pubRes.json();
       if (pubData.products && Array.isArray(pubData.products)) {
         state.products = pubData.products;
@@ -2127,17 +2138,21 @@ async function fetchProducts() {
     if (state.authUser?.id) {
       const token = authService.getAccessToken();
       if (token) {
-        const myRes = await fetch(`/api/products?scope=mine`, {
+        const myRes = await apiFetch(`/api/products?scope=mine`, {
           headers: getAuthHeaders(),
         });
-        if (myRes.ok) {
+        if (myRes.ok && isJsonResponse(myRes)) {
           const myData = await myRes.json();
           if (Array.isArray(myData.products)) {
             state.myProducts = myData.products;
           }
         }
       } else {
-        state.myProducts = state.products.filter(p => p.artisanId === state.authUser.id);
+        const fromCatalog = state.products.filter(p => p.artisanId === state.authUser.id);
+        const existingLocal = state.myProducts.filter(p => p.artisanId === state.authUser.id);
+        const mergedMap = new Map();
+        [...existingLocal, ...fromCatalog].forEach(p => { if (p?.id) mergedMap.set(p.id, p); });
+        state.myProducts = Array.from(mergedMap.values());
       }
     }
 
@@ -2439,12 +2454,12 @@ function setupEditProductModal() {
 
     if (id) {
       try {
-        const res = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+        const res = await apiFetch(`/api/products/${encodeURIComponent(id)}`, {
           method: "PUT",
           headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify(payload)
         });
-        const data = res.ok ? await res.json() : null;
+        const data = res.ok && isJsonResponse(res) ? await res.json() : null;
         const saved = data?.product || payload;
 
         const mIdx = state.myProducts.findIndex(p => p.id === id);
@@ -2465,12 +2480,12 @@ function setupEditProductModal() {
     } else {
       let created = null;
       try {
-        const res = await fetch("/api/products", {
+        const res = await apiFetch("/api/products", {
           method: "POST",
           headers: getAuthHeaders({ "Content-Type": "application/json" }),
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
+        if (res.ok && isJsonResponse(res)) {
           const data = await res.json();
           if (data?.product) created = data.product;
         }
@@ -2509,7 +2524,7 @@ function setupEditProductModal() {
     if (!id) return;
 
     try {
-      const res = await fetch(`/api/products/${encodeURIComponent(id)}`, {
+      const res = await apiFetch(`/api/products/${encodeURIComponent(id)}`, {
         method: "DELETE",
         headers: getAuthHeaders(),
       });
@@ -2676,12 +2691,12 @@ function setupInquiryModal() {
 
       let savedInquiry = null;
       try {
-        const res = await fetch("/api/inquiries", {
+        const res = await apiFetch("/api/inquiries", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
         });
-        if (res.ok) {
+        if (res.ok && isJsonResponse(res)) {
           const data = await res.json();
           if (data.success && data.inquiry) {
             savedInquiry = data.inquiry;
@@ -2734,8 +2749,8 @@ async function fetchInquiries() {
     const token = authService.getAccessToken();
     const artisanId = getMyArtisanId();
     const url = token ? "/api/inquiries" : `/api/inquiries?artisanId=${encodeURIComponent(artisanId)}`;
-    const res = await fetch(url, { headers: getAuthHeaders() });
-    if (!res.ok) return;
+    const res = await apiFetch(url, { headers: getAuthHeaders() });
+    if (!res.ok || !isJsonResponse(res)) return;
     const data = await res.json();
     if (data.inquiries && Array.isArray(data.inquiries)) {
       state.inquiries = data.inquiries;
@@ -2789,7 +2804,7 @@ function setupEnquiryFiltersAndResponseModal() {
     }
 
     try {
-      await fetch(`/api/inquiries/${encodeURIComponent(id)}`, {
+      await apiFetch(`/api/inquiries/${encodeURIComponent(id)}`, {
         method: "PATCH",
         headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify({ status, artisanReply }),
@@ -2981,12 +2996,12 @@ function setupArtisanProfileEditor() {
     };
 
     try {
-      const res = await fetch("/api/artisans/me", {
+      const res = await apiFetch("/api/artisans/me", {
         method: "PUT",
         headers: getAuthHeaders({ "Content-Type": "application/json" }),
         body: JSON.stringify(patch),
       });
-      if (res.ok) {
+      if (res.ok && isJsonResponse(res)) {
         const data = await res.json();
         if (data?.artisan) Object.assign(patch, data.artisan);
       }
@@ -3071,8 +3086,8 @@ async function renderPublicArtisanPage(artisanId) {
   );
 
   try {
-    const res = await fetch(`/api/artisans/${encodeURIComponent(artisanId)}`, { headers: getAuthHeaders() });
-    if (res.ok) {
+    const res = await apiFetch(`/api/artisans/${encodeURIComponent(artisanId)}`, { headers: getAuthHeaders() });
+    if (res.ok && isJsonResponse(res)) {
       const data = await res.json();
       if (data.artisan) artisan = data.artisan;
       if (Array.isArray(data.products)) artisanProducts = data.products;
@@ -3157,7 +3172,7 @@ function setupHelpSupport() {
     if (!message) return;
 
     try {
-      const res = await fetch("/api/contact", {
+      const res = await apiFetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -3167,7 +3182,7 @@ function setupHelpSupport() {
           message,
         }),
       });
-      if (!res.ok) throw new Error("Failed");
+      if (!res.ok || !isJsonResponse(res)) throw new Error("Failed");
       if (feedback) {
         feedback.textContent = "Your message has been sent! Our support team will reply soon.";
         feedback.className = "text-xs p-3 rounded-xl bg-[#DCE5C5] text-[#292929] font-medium";
@@ -3476,7 +3491,7 @@ async function submitAIChatMessage(messageText) {
   if (chatLoading) chatLoading.classList.remove("hidden");
 
   try {
-    const res = await fetch("/api/ai/chat", {
+    const res = await apiFetch("/api/ai/chat", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -3486,7 +3501,7 @@ async function submitAIChatMessage(messageText) {
       })
     });
 
-    if (!res.ok) {
+    if (!res.ok || !isJsonResponse(res)) {
       throw new Error(`HTTP ${res.status}`);
     }
 

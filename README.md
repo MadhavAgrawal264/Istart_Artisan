@@ -7,7 +7,7 @@ ARTISAN connects traditional Indian craftspeople directly with buyers through an
 Visitors and judges can preview the full artisan workflow without signing up or requiring a backend server:
 
 - **Entry points**:
-  - Click **"Try Demo Craftsman"** on the homepage hero, Login page (`/login`), or Sign Up page (`/register`).
+  - Click **"Try Demo Craftsman"** on the Login page (`/login`) or Sign Up page (`/register`).
   - Or sign in on `/login` using the demo OTP box with **Phone `9000000001`** and **OTP `1234`** (a one-click **"Auto-fill"** button is provided).
 - **Fictional persona**: **Meera Devi** (42), Jaipur blue pottery artisan and member of **Kalakar Mahila SHG**, verified at **Tier 3 (bill + photo evidence)**. Uses an illustrated SVG avatar and SVG craft illustrations (no real personal data or payments).
 - **Where sample data lives**:
