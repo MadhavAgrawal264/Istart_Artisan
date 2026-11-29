@@ -7,15 +7,9 @@ import { TRANSLATIONS, SUPPORTED_LANGUAGES } from "./translations.js";
 import { INITIAL_PRODUCTS, INITIAL_ARTISANS, CRAFT_CATEGORIES, INDIAN_STATES } from "./catalog-data.js";
 import { applyStudioEnhancement, generateMarketStallCard } from "./canvas-tools.js";
 import { MaterialPricingWizardController } from "./components/material-pricing-wizard.ts";
-import { authService, getDashboardRouteForRole } from "./services/auth.ts";
-import { parseCurrentLocation, navigateTo, resolveApiUrl, isJsonResponse } from "./router.ts";
+import { authService, getDashboardRouteForRole, getDemoCredentials } from "./services/auth.ts";
+import { parseCurrentLocation, navigateTo, buildFullPath, resolveApiUrl, isJsonResponse } from "./router.ts";
 import { scrollChoreographer } from "./services/scrollytelling.ts";
-import {
-  registerDemoCallbacks,
-  setupGlobalDemoControls,
-  syncDemoBanner,
-  renderDemoCraftsmanDashboard
-} from "./demo-craftsman.ts";
 
 
 // ==============================================================================
@@ -36,6 +30,9 @@ const state = {
   currentArtisan: INITIAL_ARTISANS[0],
   editModalImages: [],
   pendingDeleteProductId: null,
+  demoOrders: [],
+  demoIncomeLedger: null,
+  demoDataset: null,
 
   // Dashboard catalog filters
   searchQuery: "",
@@ -121,6 +118,142 @@ export function showToast(message, type = "info", duration = 3500) {
 const LOCAL_PRODUCTS_KEY = "artisan_local_products_v1";
 const LOCAL_MY_PRODUCTS_KEY = "artisan_local_my_products_v1";
 const LOCAL_INQUIRIES_KEY = "artisan_local_inquiries_v1";
+const DEMO_PRODUCTS_KEY = "artisan_demo_products_v1";
+const DEMO_INQUIRIES_KEY = "artisan_demo_inquiries_v1";
+const DEMO_PROFILE_KEY = "artisan_demo_profile_v1";
+
+function isDemoMode() {
+  return Boolean(state.authUser?.isDemo);
+}
+
+function getMeeraAvatarDataUrl() {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#DCE5C5"/><stop offset="100%" stop-color="#EBC5A9"/></linearGradient></defs><rect width="96" height="96" rx="18" fill="url(#g)"/><circle cx="48" cy="44" r="34" fill="none" stroke="#2B5B84" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.55"/><path d="M18 92 C20 71,32 64,48 64 C64 64,76 71,78 92 Z" fill="#2B5B84"/><path d="M26 92 C29 76,40 70,52 70 C59 70,66 73,70 92 Z" fill="#3F4D22" opacity="0.9"/><circle cx="48" cy="40" r="14" fill="#F4D3B8" stroke="#292929" stroke-width="1.5"/><path d="M33 40 C33 25,63 25,63 40 C60 32,36 32,33 40 Z" fill="#292929"/><circle cx="48" cy="34" r="1.8" fill="#B64926"/><rect x="33" y="68" width="30" height="18" rx="9" fill="#FAFAF8" stroke="#B8C77B" stroke-width="1.5"/><text x="48" y="81" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#292929">MD</text></svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+function getPotteryArtDataUrl(artKey) {
+  let inner = "";
+  if (artKey === "teaset") {
+    inner = `<ellipse cx="160" cy="186" rx="108" ry="14" fill="#DCE5C5"/><path d="M84 102 C84 72,152 72,152 102 L144 168 C144 176,92 176,92 168 Z" fill="#FFF" stroke="#1E4D7B" stroke-width="4"/><path d="M152 96 C172 90,178 128,148 136" fill="none" stroke="#1E4D7B" stroke-width="4" stroke-linecap="round"/><path d="M86 108 L62 90" stroke="#1E4D7B" stroke-width="6" stroke-linecap="round"/><circle cx="118" cy="130" r="14" fill="#3B8EA5" opacity="0.28"/><circle cx="118" cy="130" r="5" fill="#1E4D7B"/><path d="M196 124 L248 124 L238 168 L206 168 Z" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="222" cy="146" r="6" fill="#3B8EA5"/>`;
+  } else if (artKey === "tiles") {
+    inner = `<g transform="translate(86,32)"><rect x="0" y="0" width="68" height="68" rx="8" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="34" cy="34" r="16" fill="#3B8EA5" opacity="0.35"/><path d="M34 12 L42 34 L34 56 L26 34 Z" fill="#1E4D7B"/><rect x="80" y="0" width="68" height="68" rx="8" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="114" cy="34" r="16" fill="#EBC5A9"/><circle cx="114" cy="34" r="7" fill="#1E4D7B"/><rect x="0" y="80" width="68" height="68" rx="8" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="34" cy="114" r="16" fill="#EBC5A9"/><circle cx="34" cy="114" r="7" fill="#1E4D7B"/><rect x="80" y="80" width="68" height="68" rx="8" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="114" cy="114" r="16" fill="#3B8EA5" opacity="0.35"/><path d="M92 114 L114 106 L136 114 L114 122 Z" fill="#1E4D7B"/></g>`;
+  } else if (artKey === "planter") {
+    inner = `<ellipse cx="160" cy="192" rx="80" ry="12" fill="#DCE5C5"/><path d="M156 102 C142 66,114 54,108 32 C134 38,154 58,160 94 Z" fill="#3F4D22"/><path d="M160 102 C176 58,204 46,216 30 C208 62,182 82,164 102 Z" fill="#B8C77B"/><path d="M108 102 L212 102 L194 186 L126 186 Z" fill="#FFF" stroke="#1E4D7B" stroke-width="4"/><line x1="114" y1="130" x2="206" y2="130" stroke="#3B8EA5" stroke-width="3"/><line x1="120" y1="158" x2="200" y2="158" stroke="#1E4D7B" stroke-width="3"/><circle cx="160" cy="144" r="7" fill="#1E4D7B"/>`;
+  } else if (artKey === "coasters") {
+    inner = `<circle cx="114" cy="112" r="52" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="114" cy="112" r="32" fill="#3B8EA5" opacity="0.25" stroke="#1E4D7B" stroke-dasharray="5 3"/><circle cx="114" cy="112" r="9" fill="#1E4D7B"/><circle cx="204" cy="116" r="52" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="204" cy="116" r="32" fill="#EBC5A9" opacity="0.5" stroke="#1E4D7B" stroke-dasharray="5 3"/><circle cx="204" cy="116" r="9" fill="#1E4D7B"/>`;
+  } else {
+    inner = `<ellipse cx="160" cy="194" rx="76" ry="11" fill="#DCE5C5"/><path d="M134 42 L186 42 L178 70 C210 86,218 136,188 184 L132 184 C102 136,110 86,142 70 Z" fill="#FFF" stroke="#1E4D7B" stroke-width="4"/><path d="M128 116 Q160 94 192 116 Q160 146 128 116 Z" fill="#3B8EA5" opacity="0.32"/><circle cx="160" cy="120" r="12" fill="#1E4D7B"/><circle cx="136" cy="132" r="6" fill="#3B8EA5"/><circle cx="184" cy="132" r="6" fill="#3B8EA5"/>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220"><rect width="320" height="220" fill="#FAFAF8"/>${inner}</svg>`;
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+}
+
+async function loadDemoDashboardData() {
+  if (!state.demoDataset) {
+    try {
+      const res = await fetch(buildFullPath("/data/demo-craftsman.json"), { cache: "no-cache" });
+      if (res.ok) {
+        state.demoDataset = await res.json();
+      }
+    } catch {
+      // Fallback safely below if unavailable
+    }
+  }
+
+  const ds = state.demoDataset || {};
+  const avatarUrl = getMeeraAvatarDataUrl();
+  const basePersona = {
+    id: ds.persona?.id || "demo-artisan-meera-devi",
+    fullName: ds.persona?.fullName || "Meera Devi",
+    phone: ds.persona?.phone || "+91 90000 00001",
+    email: ds.persona?.email || getDemoCredentials().email,
+    state: ds.persona?.state || "Rajasthan",
+    districtVillage: ds.persona?.districtVillage || "Sanganer Craft Cluster, Jaipur",
+    craftSpecialty: ds.persona?.craftSpecialty || "Jaipur Blue Pottery",
+    craftTradition: ds.persona?.craftTradition || "",
+    yearsExperience: ds.persona?.yearsExperience ?? 18,
+    shgName: ds.persona?.shgName || "Kalakar Mahila SHG",
+    tierCode: ds.persona?.tierCode || "T3",
+    tierLabel: ds.persona?.tierLabel || "T3 – Tier 3 Verified (Bill + Photo Evidence)",
+    bio: ds.persona?.bio || "",
+    profileImage: avatarUrl,
+    isVerified: true,
+    hasGiTag: true,
+    isPublic: true,
+    upiId: "disabled-in-demo",
+    preferredLanguage: "hi",
+  };
+
+  let savedDemoProfile = null;
+  try {
+    savedDemoProfile = JSON.parse(localStorage.getItem(DEMO_PROFILE_KEY) || "null");
+  } catch {
+    savedDemoProfile = null;
+  }
+  state.currentArtisan = savedDemoProfile ? { ...basePersona, ...savedDemoProfile, profileImage: savedDemoProfile.profileImage || avatarUrl } : basePersona;
+
+  const baseProducts = (Array.isArray(ds.products) ? ds.products : []).map((p) => {
+    const imgUrl = getPotteryArtDataUrl(p.artKey);
+    return {
+      ...p,
+      artisanId: basePersona.id,
+      images: [imgUrl],
+      imageUrl: imgUrl,
+      enhancedImageUrl: imgUrl,
+    };
+  });
+
+  try {
+    const savedDemoProds = JSON.parse(localStorage.getItem(DEMO_PRODUCTS_KEY) || "null");
+    state.myProducts = Array.isArray(savedDemoProds) && savedDemoProds.length > 0 ? savedDemoProds : baseProducts;
+  } catch {
+    state.myProducts = baseProducts;
+  }
+
+  try {
+    const savedDemoInq = JSON.parse(localStorage.getItem(DEMO_INQUIRIES_KEY) || "null");
+    state.inquiries = Array.isArray(savedDemoInq) && savedDemoInq.length > 0 ? savedDemoInq : (Array.isArray(ds.inquiries) ? ds.inquiries : []);
+  } catch {
+    state.inquiries = Array.isArray(ds.inquiries) ? ds.inquiries : [];
+  }
+
+  state.demoOrders = Array.isArray(ds.orders) ? ds.orders : [];
+  state.demoIncomeLedger = ds.incomeLedger || null;
+}
+
+function saveDemoProducts() {
+  try {
+    localStorage.setItem(DEMO_PRODUCTS_KEY, JSON.stringify(state.myProducts));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function saveDemoInquiries() {
+  try {
+    localStorage.setItem(DEMO_INQUIRIES_KEY, JSON.stringify(state.inquiries));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function saveDemoProfile(patch) {
+  try {
+    localStorage.setItem(DEMO_PROFILE_KEY, JSON.stringify(patch));
+  } catch {
+    // Ignore quota errors
+  }
+}
+
+function clearDemoLocalOverrides() {
+  try {
+    localStorage.removeItem(DEMO_PRODUCTS_KEY);
+    localStorage.removeItem(DEMO_INQUIRIES_KEY);
+    localStorage.removeItem(DEMO_PROFILE_KEY);
+  } catch {
+    // Ignore
+  }
+}
 
 function apiFetch(apiPath, options = {}) {
   return fetch(resolveApiUrl(apiPath), options);
@@ -191,19 +324,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupAuthForms();
   setupInfoModal();
 
-  // Static Demo Craftsman mode wiring
-  registerDemoCallbacks({
-    onExit: () => {
-      showToast("Exited Demo Account. Returned to ARTISAN.", "info");
-      navigateAndRender("/", true);
-    },
-    onNavigatePublic: (path) => {
-      navigateAndRender(path);
-    }
-  });
-  setupGlobalDemoControls();
-  syncDemoBanner();
-
   window.addEventListener("artisan-toast", (e) => {
     const detail = e.detail || {};
     if (detail.message) {
@@ -211,19 +331,21 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Restore real authenticated session before evaluating protected routes
+  // Restore active session (real user or isolated demo session) before evaluating routes
   state.authUser = await authService.getCurrentUser();
   syncPublicAuthHeader();
 
   // Apply route immediately (defaults to public homepage '/')
-  applyRoute(parseCurrentLocation());
+  await applyRoute(parseCurrentLocation());
 
   // Initialize Corn Revolution-inspired scrollytelling & particle choreography
   scrollChoreographer.init();
 
-  // Fetch products and inquiries from API
-  fetchProducts();
-  fetchInquiries();
+  // Fetch live backend products/inquiries ONLY when not in isolated Demo Mode
+  if (!isDemoMode()) {
+    fetchProducts();
+    fetchInquiries();
+  }
 
   // Setup Interactive AI Artisan Advisor
   setupAIChatAdvisor();
@@ -237,18 +359,54 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!productId || !updates) return;
     const mIdx = state.myProducts.findIndex(p => p.id === productId);
     if (mIdx >= 0) state.myProducts[mIdx] = { ...state.myProducts[mIdx], ...updates };
-    const pIdx = state.products.findIndex(p => p.id === productId);
-    if (pIdx >= 0) state.products[pIdx] = { ...state.products[pIdx], ...updates };
-    saveLocalProducts();
-    renderHomeFeaturedProducts();
-    renderPublicExplore();
+    if (isDemoMode()) {
+      saveDemoProducts();
+    } else {
+      const pIdx = state.products.findIndex(p => p.id === productId);
+      if (pIdx >= 0) state.products[pIdx] = { ...state.products[pIdx], ...updates };
+      saveLocalProducts();
+      renderHomeFeaturedProducts();
+      renderPublicExplore();
+    }
     renderDashboard();
     renderCatalog();
     renderArtisanStudio();
   });
 
+  window.addEventListener("artisan-demo-create-product", (e) => {
+    if (!isDemoMode() || !e.detail) return;
+    const d = e.detail;
+    const imgUrl = getPotteryArtDataUrl("vase");
+    const created = {
+      id: `demo-fp-${Date.now()}`,
+      artisanId: getMyArtisanId(),
+      artKey: "vase",
+      title: d.product_name || "Blue Pottery Craft",
+      category: "Ceramics & Pottery",
+      materials: [d.material_type || "Quartz Clay"],
+      materialCost: Number(d.custom_material_cost) || 0,
+      laborHours: Number(d.labor_hours) || 0,
+      hourlyRate: Number(d.hourly_rate) || 0,
+      profitMarginPercent: Number(d.price_override_percent) || 0,
+      finalPrice: Number(d.calculated_price) || 0,
+      images: [imgUrl],
+      imageUrl: imgUrl,
+      enhancedImageUrl: imgUrl,
+      status: "published",
+      isApprovedByArtisan: true,
+      originState: "Rajasthan",
+      createdAt: new Date().toISOString(),
+    };
+    state.myProducts.unshift(created);
+    saveDemoProducts();
+    renderDashboard();
+    renderCatalog();
+    renderArtisanStudio();
+    renderArtisanProfilePage();
+  });
+
   window.addEventListener("artisan-refresh-products", () => {
-    fetchProducts();
+    if (!isDemoMode()) fetchProducts();
   });
 
   const pricingMount = document.getElementById("material-pricing-wizard-mount");
@@ -625,24 +783,18 @@ function syncPublicAuthHeader() {
   }
 }
 
-function applyRoute(route) {
+function prefillDemoLoginFields() {
+  const emailEl = document.getElementById("login-email");
+  const passEl = document.getElementById("login-password");
+  const creds = getDemoCredentials();
+  if (emailEl && !emailEl.dataset.userCleared) emailEl.value = creds.email;
+  if (passEl && !passEl.dataset.userCleared) passEl.value = creds.password;
+}
+
+async function applyRoute(route) {
   state.currentRoute = route;
   const publicShell = document.getElementById("public-site-shell");
   const artisanShell = document.getElementById("artisan-dashboard-shell");
-  const demoShell = document.getElementById("demo-craftsman-shell");
-
-  // Static Demo Craftsman route (/demo-craftsman)
-  if (route.name === "demo-craftsman") {
-    publicShell?.classList.add("hidden");
-    artisanShell?.classList.add("hidden");
-    demoShell?.classList.remove("hidden");
-    renderDemoCraftsmanDashboard();
-    window.scrollTo({ top: 0, behavior: "smooth" });
-    return;
-  }
-
-  demoShell?.classList.add("hidden");
-  syncDemoBanner(route.name);
 
   // Protected: /artisan/dashboard
   if (route.name === "artisan-dashboard") {
@@ -658,23 +810,32 @@ function applyRoute(route) {
 
     publicShell?.classList.add("hidden");
     artisanShell?.classList.remove("hidden");
-    const artisanMatch = state.artisans.find(a => a.id === state.authUser.id);
-    if (artisanMatch) {
-      state.currentArtisan = artisanMatch;
+
+    if (isDemoMode()) {
+      await loadDemoDashboardData();
     } else {
-      state.currentArtisan = {
-        ...state.currentArtisan,
-        id: state.authUser.id,
-        fullName: state.authUser.fullName || state.currentArtisan.fullName,
-        email: state.authUser.email || state.currentArtisan.email,
-        phone: state.authUser.mobileNumber || state.currentArtisan.phone,
-      };
+      const artisanMatch = state.artisans.find(a => a.id === state.authUser.id);
+      if (artisanMatch) {
+        state.currentArtisan = artisanMatch;
+      } else {
+        state.currentArtisan = {
+          ...state.currentArtisan,
+          id: state.authUser.id,
+          fullName: state.authUser.fullName || state.currentArtisan.fullName,
+          email: state.authUser.email || state.currentArtisan.email,
+          phone: state.authUser.mobileNumber || state.currentArtisan.phone,
+        };
+      }
+      fetchProducts();
+      fetchInquiries();
     }
-    fetchProducts();
-    fetchInquiries();
+
     renderDashboard();
     renderCatalog();
     renderArtisanStudio();
+    renderArtisanProfilePage();
+    renderSettingsPage();
+    window.dispatchEvent(new CustomEvent("artisan-products-updated"));
     window.scrollTo({ top: 0, behavior: "smooth" });
     return;
   }
@@ -724,6 +885,8 @@ function applyRoute(route) {
     renderPublicProductDetail(route.params.id);
   } else if (route.name === "public-artisan") {
     renderPublicArtisanPage(route.params.id);
+  } else if (route.name === "login") {
+    prefillDemoLoginFields();
   } else if (route.name === "register") {
     const typeParam = route.query?.get("type");
     const regSelect = document.getElementById("reg-account-type");
@@ -1000,20 +1163,48 @@ function setupPublicInteractions() {
     mobileMenu?.classList.toggle("hidden");
   });
 
-  const handleLogout = async () => {
+  const handleExitTo = async (targetPath, message) => {
+    const wasDemo = isDemoMode();
     await authService.logout();
     state.authUser = null;
     state.myProducts = [];
+    state.inquiries = [];
+    state.demoOrders = [];
+    state.demoIncomeLedger = null;
+    state.products = [...INITIAL_PRODUCTS];
+    state.artisans = [...INITIAL_ARTISANS];
+    state.currentArtisan = INITIAL_ARTISANS[0];
+    if (wasDemo) {
+      clearDemoLocalOverrides();
+    }
+    loadLocalOverrides();
     syncPublicAuthHeader();
-    showToast("You have been logged out.", "info");
-    navigateAndRender("/");
+    fetchProducts();
+    fetchInquiries();
+    showToast(message, "info");
+    const loginEmail = document.getElementById("login-email");
+    const loginPass = document.getElementById("login-password");
+    if (loginEmail) delete loginEmail.dataset.userCleared;
+    if (loginPass) delete loginPass.dataset.userCleared;
+    navigateAndRender(targetPath);
   };
+
+  const handleLogout = () => handleExitTo("/", "You have been logged out.");
+  const handleExitDemo = () => handleExitTo("/login", "Exited Demo Mode. Returned to Sign In.");
 
   document.getElementById("public-btn-logout")?.addEventListener("click", handleLogout);
   document.getElementById("public-mobile-btn-logout")?.addEventListener("click", handleLogout);
   document.getElementById("buyer-btn-logout")?.addEventListener("click", handleLogout);
-  document.getElementById("dashboard-btn-logout")?.addEventListener("click", handleLogout);
-  document.getElementById("top-btn-logout")?.addEventListener("click", handleLogout);
+  document.getElementById("dashboard-btn-logout")?.addEventListener("click", () => {
+    if (isDemoMode()) handleExitDemo();
+    else handleLogout();
+  });
+  document.getElementById("top-btn-logout")?.addEventListener("click", () => {
+    if (isDemoMode()) handleExitDemo();
+    else handleLogout();
+  });
+  document.getElementById("dash-btn-exit-demo")?.addEventListener("click", handleExitDemo);
+  document.getElementById("top-btn-exit-demo")?.addEventListener("click", handleExitDemo);
 
   // Contact Us Form
   const contactForm = document.getElementById("public-contact-form");
@@ -1053,6 +1244,22 @@ function setupPublicInteractions() {
 }
 
 function setupAuthForms() {
+  const clearDemoBtn = document.getElementById("login-clear-demo-btn");
+  clearDemoBtn?.addEventListener("click", () => {
+    const emailEl = document.getElementById("login-email");
+    const passEl = document.getElementById("login-password");
+    if (emailEl) {
+      emailEl.dataset.userCleared = "true";
+      emailEl.value = "";
+      emailEl.focus();
+    }
+    if (passEl) {
+      passEl.dataset.userCleared = "true";
+      passEl.value = "";
+    }
+  });
+  prefillDemoLoginFields();
+
   const loginForm = document.getElementById("login-form");
   loginForm?.addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -1181,9 +1388,87 @@ function setupInfoModal() {
 }
 
 function renderDashboard() {
+  const demo = isDemoMode();
   const displayName = state.authUser?.fullName || state.currentArtisan?.fullName || "Artisan";
   const displayEmail = state.authUser?.email || state.currentArtisan?.email || "";
-  const avatarSrc = state.currentArtisan?.profileImage || "./assets/sitadevi_profile.jpg";
+  const avatarSrc = state.currentArtisan?.profileImage || (demo ? getMeeraAvatarDataUrl() : "./assets/sitadevi_profile.jpg");
+
+  const demoBadge = document.getElementById("dash-demo-mode-badge");
+  const topExitDemoBtn = document.getElementById("top-btn-exit-demo");
+  const demoStrip = document.getElementById("dash-demo-profile-strip");
+  const demoOrdersLedger = document.getElementById("dash-demo-orders-ledger");
+
+  if (demoBadge) {
+    demoBadge.classList.toggle("hidden", !demo);
+    demoBadge.classList.toggle("flex", demo);
+  }
+  if (topExitDemoBtn) topExitDemoBtn.classList.toggle("hidden", !demo);
+  if (demoStrip) {
+    demoStrip.classList.toggle("hidden", !demo);
+    demoStrip.classList.toggle("flex", demo);
+    if (demo) {
+      const art = state.currentArtisan || {};
+      const cPill = document.getElementById("dash-demo-craft-pill");
+      const lPill = document.getElementById("dash-demo-location-pill");
+      const tPill = document.getElementById("dash-demo-tier-pill");
+      const sPill = document.getElementById("dash-demo-shg-pill");
+      if (cPill) cPill.textContent = `Craft: ${art.craftSpecialty || "Jaipur Blue Pottery"}`;
+      if (lPill) lPill.textContent = `${art.districtVillage || "Jaipur"}, ${art.state || "Rajasthan"}`;
+      if (tPill) tPill.textContent = art.tierLabel || "T3 – Tier 3 Verified";
+      if (sPill) sPill.textContent = art.shgName || "Kalakar Mahila SHG";
+    }
+  }
+  if (demoOrdersLedger) {
+    demoOrdersLedger.classList.toggle("hidden", !demo);
+    if (demo) {
+      const ordList = document.getElementById("dash-demo-orders-list");
+      const incTotal = document.getElementById("dash-demo-income-total");
+      const incChart = document.getElementById("dash-demo-income-chart");
+      if (ordList) {
+        const orders = state.demoOrders || [];
+        ordList.innerHTML = orders.map(o => {
+          const pillCls = o.tone === "botanical" ? "bg-[#DCE5C5] text-[#3F4D22]" : o.tone === "peach" ? "bg-[#EBC5A9] text-[#292929]" : "bg-[#F0EFF5] text-[#292929]";
+          return `
+            <div class="bg-white p-4 rounded-2xl border border-[#E6E4DD] space-y-1.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-[#3F4D22]">${escapeHtml(o.type)} · ${escapeHtml(o.id)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${pillCls}">${escapeHtml(o.status)}</span>
+              </div>
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <div class="font-serif font-bold text-sm text-[#292929]">${escapeHtml(o.itemSummary)}</div>
+                  <div class="text-xs text-[#5C5C57]">${escapeHtml(o.customer)} · ${escapeHtml(o.note)}</div>
+                </div>
+                <div class="font-serif font-bold text-base text-[#292929] shrink-0">₹${Number(o.amount).toLocaleString("en-IN")}</div>
+              </div>
+            </div>
+          `;
+        }).join("");
+      }
+      const ledger = state.demoIncomeLedger;
+      if (incTotal && ledger) {
+        incTotal.textContent = `₹${Number(ledger.totalSixMonthEarnings || 0).toLocaleString("en-IN")} (6 Mo)`;
+      }
+      if (incChart && ledger && Array.isArray(ledger.months)) {
+        const maxAmt = Math.max(...ledger.months.map(m => m.amount), 1);
+        incChart.innerHTML = `
+          <div class="grid grid-cols-6 gap-2 items-end h-36 pt-3">
+            ${ledger.months.map(m => {
+              const pct = Math.max(18, Math.round((m.amount / maxAmt) * 100));
+              return `
+                <div class="h-full flex flex-col items-center justify-end gap-1">
+                  <span class="text-[10px] font-bold text-[#292929]">₹${Math.round(m.amount / 1000)}k</span>
+                  <div class="w-full max-w-[36px] rounded-t-lg bg-[#B8C77B] border border-[#3F4D22]/20" style="height:${pct}%"></div>
+                  <span class="text-[11px] font-medium text-[#5C5C57]">${escapeHtml(m.label)}</span>
+                </div>
+              `;
+            }).join("")}
+          </div>
+          <p class="text-[11px] text-[#5C5C57] pt-2 border-t border-[#E6E4DD]">Sample monthly workshop ledger (real payouts/transactions disabled in Demo Mode).</p>
+        `;
+      }
+    }
+  }
 
   const greetingName = document.getElementById("dash-greeting-name");
   const topNavName = document.getElementById("top-nav-artisan-name");
@@ -2031,37 +2316,47 @@ async function publishDraftProduct(targetStatus = "published") {
   };
 
   let createdProduct = null;
-  try {
-    const res = await apiFetch("/api/products", {
-      method: "POST",
-      headers: getAuthHeaders({ "Content-Type": "application/json" }),
-      body: JSON.stringify(payload)
-    });
-    if (res.ok && isJsonResponse(res)) {
-      const data = await res.json();
-      if (data.success && data.product) {
-        createdProduct = data.product;
+  if (!isDemoMode()) {
+    try {
+      const res = await apiFetch("/api/products", {
+        method: "POST",
+        headers: getAuthHeaders({ "Content-Type": "application/json" }),
+        body: JSON.stringify(payload)
+      });
+      if (res.ok && isJsonResponse(res)) {
+        const data = await res.json();
+        if (data.success && data.product) {
+          createdProduct = data.product;
+        }
       }
+    } catch {
+      // Fallback below if running statically without backend
     }
-  } catch {
-    // Fallback below if running statically without backend
   }
 
   if (!createdProduct) {
     createdProduct = {
-      id: `prod-${Date.now()}`,
+      id: `${isDemoMode() ? "demo-prod" : "prod"}-${Date.now()}`,
       ...payload,
       createdAt: new Date().toISOString()
     };
   }
 
   state.myProducts.unshift(createdProduct);
-  if (status === "published") {
-    state.products.unshift(createdProduct);
+  if (isDemoMode()) {
+    saveDemoProducts();
+  } else {
+    if (status === "published") {
+      state.products.unshift(createdProduct);
+    }
+    saveLocalProducts();
+    renderHomeFeaturedProducts();
+    renderPublicExplore();
   }
-  saveLocalProducts();
   showToast(
-    status === "draft" ? `Saved "${title}" as a draft.` : `Published "${title}" to the marketplace!`,
+    status === "draft"
+      ? `Saved "${title}" as a draft${isDemoMode() ? " (Demo Mode)" : ""}.`
+      : `Published "${title}"${isDemoMode() ? " to Meera's demo catalog!" : " to the marketplace!"}`,
     "success"
   );
 
@@ -2126,6 +2421,7 @@ function openMarketCardModal(product) {
 // 9. PRODUCT MANAGEMENT, FILTERS & EDIT MODAL
 // ==============================================================================
 async function fetchProducts() {
+  if (isDemoMode()) return;
   try {
     const pubRes = await apiFetch("/api/products");
     if (pubRes.ok && isJsonResponse(pubRes)) {
@@ -2453,59 +2749,74 @@ function setupEditProductModal() {
     };
 
     if (id) {
-      try {
-        const res = await apiFetch(`/api/products/${encodeURIComponent(id)}`, {
-          method: "PUT",
-          headers: getAuthHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify(payload)
-        });
-        const data = res.ok && isJsonResponse(res) ? await res.json() : null;
-        const saved = data?.product || payload;
-
-        const mIdx = state.myProducts.findIndex(p => p.id === id);
-        if (mIdx >= 0) state.myProducts[mIdx] = { ...state.myProducts[mIdx], ...saved };
-
-        const pIdx = state.products.findIndex(p => p.id === id);
-        if (targetStatus === "published") {
-          if (pIdx >= 0) state.products[pIdx] = { ...state.products[pIdx], ...saved };
-          else state.products.unshift({ id, ...saved });
-        } else if (pIdx >= 0) {
-          state.products.splice(pIdx, 1);
-        }
-      } catch {
+      if (isDemoMode()) {
         const mIdx = state.myProducts.findIndex(p => p.id === id);
         if (mIdx >= 0) state.myProducts[mIdx] = { ...state.myProducts[mIdx], ...payload };
+        saveDemoProducts();
+      } else {
+        try {
+          const res = await apiFetch(`/api/products/${encodeURIComponent(id)}`, {
+            method: "PUT",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify(payload)
+          });
+          const data = res.ok && isJsonResponse(res) ? await res.json() : null;
+          const saved = data?.product || payload;
+
+          const mIdx = state.myProducts.findIndex(p => p.id === id);
+          if (mIdx >= 0) state.myProducts[mIdx] = { ...state.myProducts[mIdx], ...saved };
+
+          const pIdx = state.products.findIndex(p => p.id === id);
+          if (targetStatus === "published") {
+            if (pIdx >= 0) state.products[pIdx] = { ...state.products[pIdx], ...saved };
+            else state.products.unshift({ id, ...saved });
+          } else if (pIdx >= 0) {
+            state.products.splice(pIdx, 1);
+          }
+        } catch {
+          const mIdx = state.myProducts.findIndex(p => p.id === id);
+          if (mIdx >= 0) state.myProducts[mIdx] = { ...state.myProducts[mIdx], ...payload };
+        }
+        saveLocalProducts();
       }
       showToast(targetStatus === "draft" ? `Saved "${title}" as draft.` : `Published "${title}"!`, "success");
     } else {
       let created = null;
-      try {
-        const res = await apiFetch("/api/products", {
-          method: "POST",
-          headers: getAuthHeaders({ "Content-Type": "application/json" }),
-          body: JSON.stringify(payload)
-        });
-        if (res.ok && isJsonResponse(res)) {
-          const data = await res.json();
-          if (data?.product) created = data.product;
+      if (!isDemoMode()) {
+        try {
+          const res = await apiFetch("/api/products", {
+            method: "POST",
+            headers: getAuthHeaders({ "Content-Type": "application/json" }),
+            body: JSON.stringify(payload)
+          });
+          if (res.ok && isJsonResponse(res)) {
+            const data = await res.json();
+            if (data?.product) created = data.product;
+          }
+        } catch {
+          // fallback below
         }
-      } catch {
-        // fallback below
       }
       if (!created) {
-        created = { id: `prod-${Date.now()}`, ...payload, createdAt: new Date().toISOString() };
+        created = { id: `${isDemoMode() ? "demo-prod" : "prod"}-${Date.now()}`, ...payload, createdAt: new Date().toISOString() };
       }
       state.myProducts.unshift(created);
-      if (targetStatus === "published") {
-        state.products.unshift(created);
+      if (isDemoMode()) {
+        saveDemoProducts();
+      } else {
+        if (targetStatus === "published") {
+          state.products.unshift(created);
+        }
+        saveLocalProducts();
       }
-      showToast(targetStatus === "draft" ? `Saved "${title}" to drafts.` : `Published "${title}" to marketplace!`, "success");
+      showToast(targetStatus === "draft" ? `Saved "${title}" to drafts.` : `Published "${title}"${isDemoMode() ? " to demo catalog!" : " to marketplace!"}`, "success");
     }
 
-    saveLocalProducts();
     modal?.classList.add("hidden");
-    renderHomeFeaturedProducts();
-    renderPublicExplore();
+    if (!isDemoMode()) {
+      renderHomeFeaturedProducts();
+      renderPublicExplore();
+    }
     renderDashboard();
     renderCatalog();
     renderArtisanStudio();
@@ -2523,28 +2834,34 @@ function setupEditProductModal() {
     const id = state.pendingDeleteProductId;
     if (!id) return;
 
-    try {
-      const res = await apiFetch(`/api/products/${encodeURIComponent(id)}`, {
-        method: "DELETE",
-        headers: getAuthHeaders(),
-      });
-      if (!res.ok && res.status === 403) {
-        showToast("You can only delete your own products.", "error");
-        deleteModal?.classList.add("hidden");
-        return;
+    if (!isDemoMode()) {
+      try {
+        const res = await apiFetch(`/api/products/${encodeURIComponent(id)}`, {
+          method: "DELETE",
+          headers: getAuthHeaders(),
+        });
+        if (!res.ok && res.status === 403) {
+          showToast("You can only delete your own products.", "error");
+          deleteModal?.classList.add("hidden");
+          return;
+        }
+      } catch {
+        // static fallback removes from local arrays below
       }
-    } catch {
-      // static fallback removes from local arrays below
     }
 
     state.myProducts = state.myProducts.filter(p => p.id !== id);
-    state.products = state.products.filter(p => p.id !== id);
-    saveLocalProducts();
+    if (isDemoMode()) {
+      saveDemoProducts();
+    } else {
+      state.products = state.products.filter(p => p.id !== id);
+      saveLocalProducts();
+      renderHomeFeaturedProducts();
+      renderPublicExplore();
+    }
     state.pendingDeleteProductId = null;
     deleteModal?.classList.add("hidden");
     showToast("Product removed.", "info");
-    renderHomeFeaturedProducts();
-    renderPublicExplore();
     renderDashboard();
     renderCatalog();
     renderArtisanStudio();
@@ -2745,6 +3062,7 @@ function openInquiryModal(product) {
 let selectedInquiryStatus = "all";
 
 async function fetchInquiries() {
+  if (isDemoMode()) return;
   try {
     const token = authService.getAccessToken();
     const artisanId = getMyArtisanId();
@@ -2800,21 +3118,24 @@ function setupEnquiryFiltersAndResponseModal() {
     const idx = state.inquiries.findIndex(i => i.id === id);
     if (idx >= 0) {
       state.inquiries[idx] = { ...state.inquiries[idx], status, artisanReply };
-      saveLocalInquiries();
+      if (isDemoMode()) saveDemoInquiries();
+      else saveLocalInquiries();
     }
 
-    try {
-      await apiFetch(`/api/inquiries/${encodeURIComponent(id)}`, {
-        method: "PATCH",
-        headers: getAuthHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify({ status, artisanReply }),
-      });
-    } catch {
-      // static fallback kept
+    if (!isDemoMode()) {
+      try {
+        await apiFetch(`/api/inquiries/${encodeURIComponent(id)}`, {
+          method: "PATCH",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify({ status, artisanReply }),
+        });
+      } catch {
+        // static fallback kept
+      }
     }
 
     modal?.classList.add("hidden");
-    showToast("Enquiry status & reply saved.", "success");
+    showToast(isDemoMode() ? "Sample enquiry reply saved (Demo Mode)." : "Enquiry status & reply saved.", "success");
     renderDashboard();
     renderArtisanStudio();
   });
@@ -2839,18 +3160,44 @@ function openEnquiryResponseModal(inq) {
   const waLink = document.getElementById("resp-inq-wa-link");
   const rawPhone = (inq.buyerPhone || "").replace(/\D/g, "");
   if (waLink) {
-    waLink.setAttribute(
-      "href",
-      `https://wa.me/${rawPhone}?text=${encodeURIComponent(`Namaste ${inq.buyerName}, thank you for asking about "${prod.title}" on ARTISAN.`)}`
-    );
-    waLink.classList.toggle("hidden", !rawPhone);
+    if (isDemoMode()) {
+      waLink.setAttribute("href", "#");
+      waLink.removeAttribute("target");
+      waLink.classList.add("opacity-60");
+      waLink.textContent = "WhatsApp (Disabled in Demo)";
+      waLink.onclick = (ev) => {
+        ev.preventDefault();
+        showToast("External WhatsApp & transaction actions are disabled in Demo Mode.", "warning");
+      };
+    } else {
+      waLink.setAttribute(
+        "href",
+        `https://wa.me/${rawPhone}?text=${encodeURIComponent(`Namaste ${inq.buyerName}, thank you for asking about "${prod.title}" on ARTISAN.`)}`
+      );
+      waLink.setAttribute("target", "_blank");
+      waLink.classList.remove("opacity-60");
+      waLink.textContent = "Open WhatsApp";
+      waLink.onclick = null;
+      waLink.classList.toggle("hidden", !rawPhone);
+    }
   }
 
   const mailLink = document.getElementById("resp-inq-mail-link");
   if (mailLink) {
-    if (inq.buyerEmail) {
-      mailLink.setAttribute("href", `mailto:${encodeURIComponent(inq.buyerEmail)}?subject=${encodeURIComponent(`Regarding ${prod.title} on ARTISAN`)}`);
+    if (isDemoMode()) {
+      mailLink.setAttribute("href", "#");
       mailLink.classList.remove("hidden");
+      mailLink.classList.add("opacity-60");
+      mailLink.textContent = "Email (Disabled in Demo)";
+      mailLink.onclick = (ev) => {
+        ev.preventDefault();
+        showToast("External email dispatch is disabled in Demo Mode.", "warning");
+      };
+    } else if (inq.buyerEmail) {
+      mailLink.setAttribute("href", `mailto:${encodeURIComponent(inq.buyerEmail)}?subject=${encodeURIComponent(`Regarding ${prod.title} on ARTISAN`)}`);
+      mailLink.classList.remove("hidden", "opacity-60");
+      mailLink.textContent = "Email";
+      mailLink.onclick = null;
     } else {
       mailLink.classList.add("hidden");
     }
@@ -2912,6 +3259,36 @@ function buildInquiriesListHTML() {
 }
 
 function renderArtisanStudio() {
+  const art = state.currentArtisan || INITIAL_ARTISANS[0];
+  const demo = isDemoMode();
+  const studioName = document.getElementById("studio-artisan-name");
+  const studioTier = document.getElementById("studio-artisan-tier");
+  const studioMeta = document.getElementById("studio-artisan-meta");
+  const studioAvatar = document.getElementById("artisan-profile-avatar");
+  const studioCountEl = document.getElementById("studio-listings-count");
+  const studioInqEl = document.getElementById("studio-inquiries-count");
+
+  if (studioName) studioName.textContent = state.authUser?.fullName || art.fullName || "Artisan";
+  if (studioTier) {
+    studioTier.textContent = demo
+      ? (art.tierLabel || "T3 – Tier 3 Verified")
+      : (art.isVerified !== false ? "✓ Verified Artisan" : "Artisan Member");
+  }
+  if (studioMeta) {
+    const loc = [art.districtVillage, art.state].filter(Boolean).join(", ") || "India";
+    studioMeta.textContent = demo
+      ? `${art.craftSpecialty || "Jaipur Blue Pottery"} • ${loc} • ${art.shgName || "Kalakar Mahila SHG"}`
+      : `${loc} • ${art.yearsExperience ?? 1} Years Experience`;
+  }
+  if (studioAvatar) {
+    studioAvatar.src = art.profileImage || (demo ? getMeeraAvatarDataUrl() : "./assets/sitadevi_profile.jpg");
+  }
+
+  const myProds = getMyProducts();
+  const myInqs = getMyInquiries();
+  if (studioCountEl) studioCountEl.textContent = String(myProds.length);
+  if (studioInqEl) studioInqEl.textContent = String(myInqs.length);
+
   const inquiriesPageList = document.getElementById("inquiries-page-list");
   const inquiriesHTML = buildInquiriesListHTML();
   if (inquiriesPageList) {
@@ -2994,6 +3371,17 @@ function setupArtisanProfileEditor() {
       profileImage: photoPreview?.src || state.currentArtisan?.profileImage || "./assets/sitadevi_profile.jpg",
       isPublic: document.getElementById("prof-is-public")?.checked !== false,
     };
+
+    if (isDemoMode()) {
+      saveDemoProfile(patch);
+      state.currentArtisan = { ...state.currentArtisan, ...patch };
+      if (state.authUser) state.authUser.fullName = patch.fullName;
+      showToast("Demo artisan profile updated locally (real profiles unchanged).", "success");
+      renderDashboard();
+      renderArtisanProfilePage();
+      renderArtisanStudio();
+      return;
+    }
 
     try {
       const res = await apiFetch("/api/artisans/me", {
@@ -3080,20 +3468,29 @@ async function renderPublicArtisanPage(artisanId) {
   const container = document.getElementById("public-artisan-profile-container");
   if (!container) return;
 
-  let artisan = state.artisans.find(a => a.id === artisanId) || (state.currentArtisan?.id === artisanId ? state.currentArtisan : null);
-  let artisanProducts = state.products.filter(
-    p => p.artisanId === artisanId && p.status !== "draft" && p.isApprovedByArtisan !== false
-  );
+  const isDemoProfile = artisanId === "demo-artisan-meera-devi";
+  if (isDemoProfile && !isDemoMode()) {
+    await loadDemoDashboardData();
+  }
 
-  try {
-    const res = await apiFetch(`/api/artisans/${encodeURIComponent(artisanId)}`, { headers: getAuthHeaders() });
-    if (res.ok && isJsonResponse(res)) {
-      const data = await res.json();
-      if (data.artisan) artisan = data.artisan;
-      if (Array.isArray(data.products)) artisanProducts = data.products;
+  let artisan = isDemoProfile
+    ? state.currentArtisan
+    : (state.artisans.find(a => a.id === artisanId) || (state.currentArtisan?.id === artisanId ? state.currentArtisan : null));
+  let artisanProducts = isDemoProfile
+    ? state.myProducts.filter(p => p.status !== "draft" && p.isApprovedByArtisan !== false)
+    : state.products.filter(p => p.artisanId === artisanId && p.status !== "draft" && p.isApprovedByArtisan !== false);
+
+  if (!isDemoProfile) {
+    try {
+      const res = await apiFetch(`/api/artisans/${encodeURIComponent(artisanId)}`, { headers: getAuthHeaders() });
+      if (res.ok && isJsonResponse(res)) {
+        const data = await res.json();
+        if (data.artisan) artisan = data.artisan;
+        if (Array.isArray(data.products)) artisanProducts = data.products;
+      }
+    } catch {
+      // local state fallback
     }
-  } catch {
-    // local state fallback
   }
 
   if (!artisan || (artisan.isPublic === false && state.authUser?.id !== artisan.id)) {
@@ -3129,8 +3526,10 @@ async function renderPublicArtisanPage(artisanId) {
           </div>
         ` : ""}
         <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-1">
-          ${rawPhone ? `<a href="https://wa.me/${rawPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs sm:text-sm font-semibold">Message on WhatsApp</a>` : ""}
-          ${artisan.phone ? `<a href="tel:${escapeHtml(artisan.phone)}" class="px-5 py-2.5 rounded-xl bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] text-xs sm:text-sm font-semibold">Call Artisan</a>` : ""}
+          ${isDemoProfile
+            ? `<span class="px-4 py-2 rounded-xl bg-[#EBC5A9]/70 text-[#292929] text-xs font-semibold">DEMO MODE – External WhatsApp &amp; phone calls disabled</span>`
+            : `${rawPhone ? `<a href="https://wa.me/${rawPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs sm:text-sm font-semibold">Message on WhatsApp</a>` : ""}
+               ${artisan.phone ? `<a href="tel:${escapeHtml(artisan.phone)}" class="px-5 py-2.5 rounded-xl bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] text-xs sm:text-sm font-semibold">Call Artisan</a>` : ""}`}
         </div>
       </div>
     </div>
@@ -3545,6 +3944,24 @@ async function submitAIChatMessage(messageText) {
     chatMessages.scrollTop = chatMessages.scrollHeight;
   } catch {
     if (chatLoading) chatLoading.classList.add("hidden");
+    if (isDemoMode()) {
+      const sampleReply = state.currentLang === "hi"
+        ? "**डेमो सलाहकार (नमूना सुझाव):** जयपुर ब्लू पॉटरी के लिए अपनी लागत (क्वार्ट्ज़ मिट्टी + कोबाल्ट ग्लेज़ + भट्टी ईंधन) और राजस्थान न्यूनतम मजदूरी को Fair Pricing टैब में जोड़कर सुरक्षित बिक्री मूल्य तय करें। SHG थोक ऑर्डर के लिए बैच डिलीवरी 7–10 दिन रखें।"
+        : "**Demo Mode Advisor (Sample Guidance):** For Jaipur Blue Pottery, include quartz powder, cobalt glaze, kiln fuel, and your daily labour hours inside the Fair Pricing tab so your selling price stays within the ₹1,220–₹1,680 cluster band. Note B2B/SHG bulk orders carefully with 7–10 day lead times.";
+      aiChatHistory.push({ role: "user", text: messageText });
+      aiChatHistory.push({ role: "model", text: sampleReply });
+      const demoBubble = document.createElement("div");
+      demoBubble.className = "flex items-start gap-2.5 max-w-2xl";
+      demoBubble.innerHTML = `
+        <div class="w-8 h-8 rounded-xl bg-[#B8C77B] text-[#292929] flex items-center justify-center text-xs font-bold flex-shrink-0">AI</div>
+        <div class="bg-white p-4 rounded-2xl rounded-tl-xs border border-[#E6E4DD] text-xs sm:text-sm text-[#292929] space-y-2 leading-relaxed">
+          <div class="text-[11px] text-[#3F4D22] border-b border-[#E6E4DD] pb-1 font-semibold">Artisan Advisor · Demo Sample Response</div>
+          <div class="chat-reply-content">${formatMarkdownSimple(sampleReply)}</div>
+        </div>`;
+      chatMessages.appendChild(demoBubble);
+      chatMessages.scrollTop = chatMessages.scrollHeight;
+      return;
+    }
     const errBubble = document.createElement("div");
     errBubble.className = "flex items-start gap-2.5 max-w-2xl";
     errBubble.innerHTML = `

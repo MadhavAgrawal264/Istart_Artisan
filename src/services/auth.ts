@@ -4,8 +4,7 @@
  *
  * Uses Supabase Auth when configured via VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY,
  * otherwise calls Express /api/auth/* endpoints (via Vite proxy or VITE_API_BASE_URL),
- * and seamlessly falls back to browser-local salted accounts when hosted purely statically
- * (e.g. GitHub Pages or offline vite preview) so Sign Up & Login always work.
+ * with isolated static browser fallback and isolated Demo Account sandbox mode.
  */
 
 import { supabase } from "./supabase.ts";
@@ -20,6 +19,7 @@ export interface AuthUser {
   mobileNumber: string;
   accountType: AccountType;
   organizationName?: string;
+  isDemo?: boolean;
 }
 
 export interface RegisterPayload {
@@ -48,7 +48,29 @@ export interface BackendConnectivityStatus {
 const TOKEN_STORAGE_KEY = "artisan_auth_token_v1";
 const LOCAL_ACCOUNTS_KEY = "artisan_local_accounts_v1";
 const LOCAL_SESSION_KEY = "artisan_local_session_v1";
+const DEMO_SESSION_KEY = "artisan_demo_session_v1";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function getDemoCredentials(): { email: string; password: string } {
+  try {
+    const metaEnv = (import.meta as any)?.env || {};
+    const envEmail = String(metaEnv.VITE_DEMO_EMAIL || "").trim();
+    const envPassword = String(metaEnv.VITE_DEMO_PASSWORD || "").trim();
+    if (envEmail && envPassword) {
+      return { email: envEmail, password: envPassword };
+    }
+  } catch {
+    // Ignore env read errors
+  }
+  return {
+    email: "meera.demo@artisan.example",
+    password: "DemoCraft@2026",
+  };
+}
+
+export function isSupabaseAuthEnabled(): boolean {
+  return isSupabaseConfigured();
+}
 
 interface LocalStoredAccount {
   id: string;
@@ -119,7 +141,6 @@ async function computeSaltedDigest(password: string, salt: string): Promise<stri
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
   }
-  // Fallback deterministic mixing if SubtleCrypto is unavailable on insecure origins
   let h1 = 0x811c9dc5;
   let h2 = 0x9e3779b9;
   for (let i = 0; i < input.length; i++) {
@@ -201,10 +222,23 @@ export class AuthService {
       try {
         const { data, error } = await supabase.auth.getSession();
         if (error || !data?.session?.user) return null;
-        return mapSupabaseUser(data.session.user);
+        const mapped = mapSupabaseUser(data.session.user);
+        const demoCreds = getDemoCredentials();
+        if (
+          data.session.user.user_metadata?.is_demo === true ||
+          mapped.email.toLowerCase() === demoCreds.email.toLowerCase()
+        ) {
+          mapped.isDemo = true;
+        }
+        return mapped;
       } catch {
         return null;
       }
+    }
+
+    const demoUser = this.getDemoSessionUser();
+    if (demoUser) {
+      return demoUser;
     }
 
     const token = this.getStoredToken();
@@ -249,6 +283,13 @@ export class AuthService {
         error: "Please enter a valid email address (for example: name@example.com).",
       };
     }
+    if (normalizedEmail === getDemoCredentials().email.toLowerCase()) {
+      return {
+        success: false,
+        user: null,
+        error: "This email is reserved for the Demo Account. Please use your own email address.",
+      };
+    }
     if (mobileDigits.length < 8) {
       return {
         success: false,
@@ -259,6 +300,8 @@ export class AuthService {
     if (password.length < 6) {
       return { success: false, user: null, error: "Password must be at least 6 characters." };
     }
+
+    this.clearDemoSession();
 
     if (isSupabaseConfigured()) {
       try {
@@ -308,7 +351,6 @@ export class AuthService {
       }
     }
 
-    // Try Express backend auth first when available
     try {
       const res = await fetch(resolveApiUrl("/api/auth/register"), {
         method: "POST",
@@ -360,6 +402,11 @@ export class AuthService {
       return { success: false, user: null, error: "Please enter your password." };
     }
 
+    const demoCreds = getDemoCredentials();
+    const isDemoAttempt =
+      normalizedEmail === demoCreds.email.toLowerCase() &&
+      password === demoCreds.password;
+
     if (isSupabaseConfigured()) {
       try {
         const { data, error } = await supabase.auth.signInWithPassword({
@@ -370,7 +417,11 @@ export class AuthService {
           return { success: false, user: null, error: error.message };
         }
         if (data?.user) {
-          return { success: true, user: mapSupabaseUser(data.user), error: null, authMode: "supabase" };
+          const mapped = mapSupabaseUser(data.user);
+          if (data.user.user_metadata?.is_demo === true || isDemoAttempt) {
+            mapped.isDemo = true;
+          }
+          return { success: true, user: mapped, error: null, authMode: "supabase" };
         }
         return { success: false, user: null, error: "Invalid login credentials." };
       } catch (err: any) {
@@ -378,7 +429,24 @@ export class AuthService {
       }
     }
 
-    // Try Express backend auth when available
+    // Isolated sandbox demo login when Supabase is not configured (never mixes with real accounts)
+    if (isDemoAttempt) {
+      this.clearStoredToken();
+      this.clearLocalSession();
+      const demoUser: AuthUser = {
+        id: "demo-artisan-meera-devi",
+        fullName: "Meera Devi",
+        email: demoCreds.email,
+        mobileNumber: "+91 90000 00001",
+        accountType: "artisan",
+        isDemo: true,
+      };
+      this.setDemoSessionUser(demoUser);
+      return { success: true, user: demoUser, error: null, authMode: "browser_local" };
+    }
+
+    this.clearDemoSession();
+
     try {
       const res = await fetch(resolveApiUrl("/api/auth/login"), {
         method: "POST",
@@ -394,8 +462,6 @@ export class AuthService {
           this.clearLocalSession();
           return { success: true, user: data.user, error: null, authMode: "express" };
         }
-        // Only fall through to local account if user exists locally and server doesn't have it,
-        // otherwise return the backend's invalid-credentials response.
         const hasLocal = loadLocalAccounts().some((a) => a.email === normalizedEmail);
         if (!hasLocal || res.status !== 401) {
           return { success: false, user: null, error: data.error || "Invalid email or password." };
@@ -416,6 +482,14 @@ export class AuthService {
     notifyEnquiries?: boolean;
     notifyTips?: boolean;
   }): Promise<AuthResult> {
+    if (this.getDemoSessionUser()) {
+      return {
+        success: false,
+        user: null,
+        error: "Demo Mode: Account credentials cannot be changed in sample mode.",
+      };
+    }
+
     if (isSupabaseConfigured()) {
       try {
         const { data, error } = await supabase.auth.updateUser({
@@ -482,6 +556,13 @@ export class AuthService {
   ): Promise<{ success: boolean; error: string | null }> {
     if (!newPassword || newPassword.length < 6) {
       return { success: false, error: "New password must be at least 6 characters." };
+    }
+
+    if (this.getDemoSessionUser()) {
+      return {
+        success: false,
+        error: "Demo Mode: Password updates are disabled for the shared sample account.",
+      };
     }
 
     if (isSupabaseConfigured()) {
@@ -555,10 +636,16 @@ export class AuthService {
     }
     this.clearStoredToken();
     this.clearLocalSession();
+    this.clearDemoSession();
   }
 
   public getAccessToken(): string | null {
+    if (this.getDemoSessionUser()) return null;
     return this.getStoredToken();
+  }
+
+  public isDemoSession(): boolean {
+    return Boolean(this.getDemoSessionUser());
   }
 
   private async registerLocally(payload: RegisterPayload): Promise<AuthResult> {
@@ -590,6 +677,7 @@ export class AuthService {
     accounts.push(newAccount);
     saveLocalAccounts(accounts);
     this.clearStoredToken();
+    this.clearDemoSession();
     const user = sanitizeLocalAccount(newAccount);
     this.setLocalSessionUser(user);
     return { success: true, user, error: null, authMode: "browser_local" };
@@ -602,7 +690,7 @@ export class AuthService {
       return {
         success: false,
         user: null,
-        error: "No account found with this email. Please create an account first or try Demo Craftsman.",
+        error: "No account found with this email. Please create an account first or use the prefilled Demo Account.",
       };
     }
 
@@ -612,6 +700,7 @@ export class AuthService {
     }
 
     this.clearStoredToken();
+    this.clearDemoSession();
     const user = sanitizeLocalAccount(account);
     this.setLocalSessionUser(user);
     return { success: true, user, error: null, authMode: "browser_local" };
@@ -663,6 +752,33 @@ export class AuthService {
   private clearLocalSession(): void {
     try {
       localStorage.removeItem(LOCAL_SESSION_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private getDemoSessionUser(): AuthUser | null {
+    try {
+      const raw = localStorage.getItem(DEMO_SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.id && parsed.email ? ({ ...parsed, isDemo: true } as AuthUser) : null;
+    } catch {
+      return null;
+    }
+  }
+
+  private setDemoSessionUser(user: AuthUser): void {
+    try {
+      localStorage.setItem(DEMO_SESSION_KEY, JSON.stringify({ ...user, isDemo: true }));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private clearDemoSession(): void {
+    try {
+      localStorage.removeItem(DEMO_SESSION_KEY);
     } catch {
       // Ignore storage errors
     }

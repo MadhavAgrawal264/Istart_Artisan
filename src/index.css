@@ -353,43 +353,4 @@ details[open] summary .details-chevron {
   .crack-seam {
     display: none;
   }
-  .demo-wave-bar.is-listening {
-    animation: none !important;
-  }
-}
-
-/* ========================================================================= */
-/* DEMO CRAFTSMAN VOICE WAVEFORM & ACCESSIBLE FOCUS STATES                   */
-/* ========================================================================= */
-
-@keyframes demoWaveBounce {
-  0%, 100% {
-    transform: scaleY(0.28);
-  }
-  50% {
-    transform: scaleY(1);
-  }
-}
-
-.demo-wave-bar {
-  transform-origin: center;
-  transform: scaleY(0.32);
-  transition: transform 0.25s ease, background-color 0.25s ease;
-}
-
-.demo-wave-bar.is-listening {
-  animation: demoWaveBounce 0.72s ease-in-out infinite;
-  background-color: var(--color-botanical-deep);
-}
-
-.demo-focus-ring:focus-visible,
-#demo-craftsman-shell button:focus-visible,
-#demo-craftsman-shell a:focus-visible,
-#demo-craftsman-shell input:focus-visible,
-#demo-craftsman-shell select:focus-visible,
-#demo-craftsman-shell textarea:focus-visible,
-#demo-mode-banner button:focus-visible,
-#demo-mode-banner a:focus-visible {
-  outline: 3px solid var(--color-botanical-deep);
-  outline-offset: 2px;
 }

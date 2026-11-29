@@ -15,6 +15,8 @@ import { calculateFairPriceSummary, FairPriceSummary } from "../services/pricing
 import { VillageAudioAssistant } from "../services/accessibility.ts";
 import { SupabaseArtisanService } from "../services/supabase.ts";
 import { renderFinancialTimelineHTML } from "./milestone-timeline.ts";
+import { authService } from "../services/auth.ts";
+import { resolveApiUrl } from "../router.ts";
 
 export function renderMaterialPricingWizardHTML(): string {
   const defaultTimelineHTML = renderFinancialTimelineHTML("listed");
@@ -607,17 +609,19 @@ export class MaterialPricingWizardController {
       finalPrice,
     };
 
-    try {
-      await fetch(`/api/products/${encodeURIComponent(productId)}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          ...(token ? { Authorization: `Bearer ${token}` } : {}),
-        },
-        body: JSON.stringify(updates),
-      });
-    } catch {
-      // local state listener below keeps UI synced
+    if (!authService.isDemoSession()) {
+      try {
+        await fetch(resolveApiUrl(`/api/products/${encodeURIComponent(productId)}`), {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+            ...(token ? { Authorization: `Bearer ${token}` } : {}),
+          },
+          body: JSON.stringify(updates),
+        });
+      } catch {
+        // local state listener below keeps UI synced
+      }
     }
 
     window.dispatchEvent(
@@ -659,6 +663,17 @@ export class MaterialPricingWizardController {
       status: "listed",
       image_url: "./assets/artisan_logo.jpg",
     };
+
+    if (authService.isDemoSession()) {
+      window.dispatchEvent(new CustomEvent("artisan-demo-create-product", { detail: payload }));
+      this.notifyUser(
+        `Demo Mode: "${productName}" added to Meera Devi's sample catalog (no server sync).`,
+        "success"
+      );
+      this.setTimelineStatus("listed");
+      nameInput.value = "";
+      return;
+    }
 
     const result = await this.syncManager.submitListing(payload);
     if (result.success) {

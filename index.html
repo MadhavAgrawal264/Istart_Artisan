@@ -24,32 +24,6 @@
 
 <body class="bg-[#FAFAF8] text-[#292929] min-h-screen antialiased selection:bg-[#DCE5C5] selection:text-[#292929]">
 
-  <!-- Persistent Demo Account Banner (Visible on every page while Demo Mode is active) -->
-  <div id="demo-mode-banner" role="region" aria-label="Demo Account Status"
-    class="hidden sticky top-0 z-50 bg-[#3F4D22] text-[#FAFAF8] border-b border-[#B8C77B]/40 shadow-xs">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm">
-      <div class="flex flex-wrap items-center gap-2">
-        <span id="demo-banner-badge"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#EBC5A9] text-[#292929] font-bold tracking-wide text-[11px] uppercase">
-          DEMO ACCOUNT – sample data
-        </span>
-        <span id="demo-banner-persona" class="text-[#FAFAF8]/95 font-medium">
-          Meera Devi · Jaipur Blue Pottery · Tier 3
-        </span>
-      </div>
-      <div class="flex items-center gap-2">
-        <a id="demo-banner-studio-link" href="/demo-craftsman" data-route="/demo-craftsman"
-          class="px-3 py-1.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-xs transition-colors">
-          Demo Studio
-        </a>
-        <button type="button" id="demo-banner-exit-btn"
-          class="px-3 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 font-semibold text-xs cursor-pointer transition-colors">
-          Exit demo
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- ===================================================================== -->
   <!-- SHELL 1: PUBLIC-FACING ARTISAN WEBSITE                                -->
   <!-- Default experience for /, /explore, /product/:id, /about, /contact,   -->
@@ -672,6 +646,18 @@
           </div>
 
           <form id="login-form" class="space-y-4">
+            <div id="login-demo-hint" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#DCE5C5]/45 border border-[#B8C77B]/60 text-xs">
+              <div class="flex items-center gap-2 min-w-0">
+                <span class="px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] text-[10px] font-bold uppercase tracking-wide shrink-0">
+                  Demo Account
+                </span>
+                <span class="text-[#5C5C57] truncate">Prefilled for quick preview (editable)</span>
+              </div>
+              <button type="button" id="login-clear-demo-btn"
+                class="text-[11px] font-semibold text-[#3F4D22] hover:underline cursor-pointer shrink-0">
+                Use my account
+              </button>
+            </div>
             <div>
               <label for="login-email" class="block text-xs font-semibold text-[#292929] mb-1">Email Address</label>
               <input id="login-email" type="email" required autocomplete="email"
@@ -700,61 +686,6 @@
             <a href="/register" data-route="/register" class="font-semibold text-[#3F4D22] hover:underline">Create an
               account</a>
           </p>
-
-          <!-- Demo Craftsman Sandbox Entry (Static GitHub Pages Friendly) -->
-          <div class="pt-4 border-t border-[#E6E4DD] space-y-3" aria-label="Try Demo Craftsman Account">
-            <div class="p-4 rounded-2xl bg-[#DCE5C5]/45 border border-[#B8C77B]/70 space-y-2.5">
-              <div class="flex items-center justify-between gap-2">
-                <span class="font-serif font-bold text-sm text-[#292929]">Try Demo Craftsman</span>
-                <span class="px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] text-[10px] font-bold uppercase tracking-wide">
-                  Sample Data
-                </span>
-              </div>
-              <p class="text-xs text-[#5C5C57] leading-relaxed">
-                Explore Meera Devi's Jaipur Blue Pottery studio without signing up.
-              </p>
-              <div class="flex flex-wrap items-center justify-between gap-2 p-2.5 rounded-xl bg-white border border-[#E6E4DD] text-xs">
-                <div>
-                  <span class="text-[#5C5C57]">Demo Phone:</span>
-                  <strong class="font-mono text-[#292929]">9000000001</strong>
-                  <span class="mx-1.5 text-[#E6E4DD]">|</span>
-                  <span class="text-[#5C5C57]">OTP:</span>
-                  <strong class="font-mono text-[#292929]">1234</strong>
-                </div>
-                <button type="button" id="login-demo-autofill-btn"
-                  class="px-2.5 py-1 rounded-lg bg-[#F0EFF5] hover:bg-[#DCE5C5] text-[#292929] font-semibold text-[11px] cursor-pointer transition-colors">
-                  Auto-fill
-                </button>
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                <div>
-                  <label for="demo-otp-phone" class="sr-only">Demo Phone Number</label>
-                  <input id="demo-otp-phone" type="tel" inputmode="numeric" maxlength="10"
-                    class="w-full p-2.5 rounded-xl border border-[#E6E4DD] bg-white text-xs font-mono"
-                    placeholder="Phone: 9000000001" />
-                </div>
-                <div>
-                  <label for="demo-otp-code" class="sr-only">Demo OTP</label>
-                  <input id="demo-otp-code" type="text" inputmode="numeric" maxlength="4"
-                    class="w-full p-2.5 rounded-xl border border-[#E6E4DD] bg-white text-xs font-mono"
-                    placeholder="OTP: 1234" />
-                </div>
-              </div>
-              <div id="demo-login-error-box"
-                class="hidden p-2.5 rounded-xl bg-[#EBC5A9]/75 border border-[#EBC5A9] text-xs text-[#292929] font-medium">
-              </div>
-              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-0.5">
-                <button type="button" id="login-demo-verify-btn"
-                  class="w-full py-2.5 px-3 rounded-xl bg-white hover:bg-[#FAFAF8] border border-[#3F4D22] text-[#3F4D22] font-semibold text-xs cursor-pointer transition-colors">
-                  Verify OTP &amp; Enter
-                </button>
-                <button type="button" data-demo-craftsman-trigger="true"
-                  class="w-full py-2.5 px-3 rounded-xl bg-[#3F4D22] hover:bg-[#2f3a19] text-[#FAFAF8] font-semibold text-xs cursor-pointer transition-colors">
-                  Try Demo Craftsman
-                </button>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -823,14 +754,6 @@
             Already have an account?
             <a href="/login" data-route="/login" class="font-semibold text-[#3F4D22] hover:underline">Login here</a>
           </p>
-
-          <div class="pt-4 border-t border-[#E6E4DD] text-center space-y-2.5">
-            <p class="text-xs text-[#5C5C57]">Want to preview the artisan studio before registering?</p>
-            <button type="button" data-demo-craftsman-trigger="true"
-              class="w-full py-3 rounded-xl bg-[#3F4D22] hover:bg-[#2f3a19] text-[#FAFAF8] font-semibold text-xs sm:text-sm cursor-pointer transition-colors">
-              Try Demo Craftsman (Meera Devi · Sample Data)
-            </button>
-          </div>
         </div>
       </section>
 
@@ -1148,6 +1071,14 @@
           </div>
 
           <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            <div id="dash-demo-mode-badge"
+              class="hidden items-center gap-2 px-2.5 py-1 rounded-full bg-[#EBC5A9] border border-[#292929]/15 text-[11px] font-bold text-[#292929]">
+              <span>DEMO MODE – Sample Data</span>
+              <button type="button" id="dash-btn-exit-demo"
+                class="px-2 py-0.5 rounded-full bg-white hover:bg-[#FAFAF8] text-[#292929] font-semibold text-[10px] border border-[#E6E4DD] cursor-pointer">
+                Exit Demo
+              </button>
+            </div>
             <select id="lang-select"
               class="hidden sm:block text-xs font-semibold py-2 px-2.5 rounded-xl border border-[#E6E4DD] bg-white text-[#292929] cursor-pointer"
               title="Choose language"></select>
@@ -1211,6 +1142,8 @@
                   & Support</button>
                 <a href="/" data-route="/"
                   class="block px-3 py-2 rounded-xl hover:bg-[#FAFAF8] font-medium text-[#292929]">Public Website</a>
+                <button type="button" id="top-btn-exit-demo"
+                  class="hidden w-full text-left px-3 py-2 rounded-xl bg-[#EBC5A9]/55 hover:bg-[#EBC5A9] font-semibold text-[#292929] cursor-pointer">Exit Demo</button>
                 <button type="button" id="top-btn-logout"
                   class="w-full text-left px-3 py-2 rounded-xl hover:bg-[#EBC5A9]/50 font-semibold text-[#292929] cursor-pointer">Logout</button>
               </div>
@@ -1230,6 +1163,12 @@
             <p class="text-sm sm:text-base text-[#5C5C57] mt-1.5" data-i18n="dashWelcomeSub">
               Manage your crafts, showcase your creativity and connect with buyers.
             </p>
+            <div id="dash-demo-profile-strip" class="hidden mt-3 flex-wrap items-center gap-2 text-xs">
+              <span id="dash-demo-craft-pill" class="px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] font-semibold"></span>
+              <span id="dash-demo-location-pill" class="px-3 py-1 rounded-full bg-white border border-[#E6E4DD] text-[#5C5C57] font-medium"></span>
+              <span id="dash-demo-tier-pill" class="px-3 py-1 rounded-full bg-[#EBC5A9]/80 text-[#292929] font-bold"></span>
+              <span id="dash-demo-shg-pill" class="px-3 py-1 rounded-full bg-[#F0EFF5] border border-[#E6E4DD] text-[#292929] font-medium"></span>
+            </div>
           </div>
 
           <!-- 4 Clean Statistic Cards (Real Data) -->
@@ -1379,6 +1318,24 @@
                   →</button>
               </div>
               <div id="dash-recent-enquiries" class="space-y-3 bg-white p-4 rounded-2xl border border-[#E6E4DD]"></div>
+            </div>
+          </div>
+
+          <!-- Sample Orders & Income Ledger (Populated inside existing dashboard ONLY in Demo Mode) -->
+          <div id="dash-demo-orders-ledger" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
+            <div class="lg:col-span-7 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-serif text-lg sm:text-xl font-bold text-[#292929]">Sample Orders (B2C, B2B &amp; SHG)</h2>
+                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EBC5A9]/70 text-[#292929]">Demo Payments Disabled</span>
+              </div>
+              <div id="dash-demo-orders-list" class="space-y-3"></div>
+            </div>
+            <div class="lg:col-span-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <h2 class="font-serif text-lg sm:text-xl font-bold text-[#292929]">Sample Income Ledger</h2>
+                <span id="dash-demo-income-total" class="font-serif text-base font-bold text-[#3F4D22]"></span>
+              </div>
+              <div id="dash-demo-income-chart" class="bg-white p-5 rounded-2xl border border-[#E6E4DD] space-y-3"></div>
             </div>
           </div>
         </section>
@@ -1816,11 +1773,11 @@
               referrerpolicy="no-referrer" class="w-24 h-24 rounded-2xl object-cover border-2 border-[#B8C77B]" />
             <div class="flex-1 text-center sm:text-left">
               <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
-                <h2 class="font-serif text-xl sm:text-2xl font-bold text-[#292929]">Sitadevi Devi</h2>
-                <span class="px-2.5 py-0.5 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">✓ Verified
+                <h2 id="studio-artisan-name" class="font-serif text-xl sm:text-2xl font-bold text-[#292929]">Sitadevi Devi</h2>
+                <span id="studio-artisan-tier" class="px-2.5 py-0.5 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">✓ Verified
                   Artisan</span>
               </div>
-              <p class="text-xs sm:text-sm text-[#5C5C57] mb-3">Ranti Village, Madhubani, Bihar • 28 Years Experience
+              <p id="studio-artisan-meta" class="text-xs sm:text-sm text-[#5C5C57] mb-3">Ranti Village, Madhubani, Bihar • 28 Years Experience
               </p>
               <div class="flex flex-wrap items-center justify-center sm:justify-start gap-3">
                 <button id="btn-studio-add-craft" type="button"
@@ -2185,12 +2142,6 @@
         class="nav-tab-btn mobile-nav-btn flex flex-col items-center py-1 px-2 text-[11px] font-medium"><span>Enquiries</span></button>
     </nav>
   </div>
-
-  <!-- ===================================================================== -->
-  <!-- SHELL 3: DEMO CRAFTSMAN STUDIO (/demo-craftsman)                      -->
-  <!-- 100% Static Sample Experience for Meera Devi (Kalakar Mahila SHG)     -->
-  <!-- ===================================================================== -->
-  <div id="demo-craftsman-shell" class="hidden min-h-screen bg-[#FAFAF8] text-[#292929]"></div>
 
   <!-- ===================================================================== -->
   <!-- SHARED MODALS (PRODUCT QUICK DETAIL, EDIT, ENQUIRY, CARD, INFO)       -->

@@ -4,25 +4,26 @@ ARTISAN connects traditional Indian craftspeople directly with buyers through an
 
 ## Demo mode
 
-Visitors and judges can preview the full artisan workflow without signing up or requiring a backend server:
+Visitors and judges can preview the existing **Artisan Dashboard** populated with **Meera Devi**'s Jaipur Blue Pottery sample data without affecting real registered accounts:
 
-- **Entry points**:
-  - Click **"Try Demo Craftsman"** on the Login page (`/login`) or Sign Up page (`/register`).
-  - Or sign in on `/login` using the demo OTP box with **Phone `9000000001`** and **OTP `1234`** (a one-click **"Auto-fill"** button is provided).
-- **Fictional persona**: **Meera Devi** (42), Jaipur blue pottery artisan and member of **Kalakar Mahila SHG**, verified at **Tier 3 (bill + photo evidence)**. Uses an illustrated SVG avatar and SVG craft illustrations (no real personal data or payments).
-- **Where sample data lives**:
-  - Static sample profile, tier scale, 5 products, bilingual Hindi/English voice listing template, fair-price defaults, sample orders (B2C, B2B bulk, SHG pooled), and 6-month income ledger are stored in [`public/data/demo-craftsman.json`](public/data/demo-craftsman.json).
-  - Demo session state (`artisan_demo_craftsman_session_v1`), language preference (`en`/`hi`), fair-price adjustments, and voice-published sample products are stored locally in `localStorage`.
-- **Exiting demo**: A persistent **"DEMO ACCOUNT – sample data"** banner appears at the top across every demo page with an **"Exit demo"** button that clears `localStorage` and returns to the normal storefront.
+- **Sign In prefill**:
+  - Opening the normal Sign In page (`/login`) automatically prefills the dedicated non-privileged demo sandbox credentials (**`meera.demo@artisan.example`** / **`DemoCraft@2026`**, overrideable via `VITE_DEMO_EMAIL` and `VITE_DEMO_PASSWORD`) with a **`Demo Account`** badge.
+  - Users can edit or click **"Use my account"** at any time to sign in with their own registered account.
+- **Unified Artisan Dashboard**:
+  - Signing in with the demo credentials opens the regular `#artisan-dashboard-shell` (`/artisan/dashboard`) with Meera Devi's craft (`Jaipur Blue Pottery`), location (`Sanganer Craft Cluster, Jaipur, Rajasthan`), tier (`T3 – Tier 3 Verified`), products, enquiries, sample B2C/B2B/SHG orders, income ledger, Fair Pricing, AI Advisor, Profile, and Settings.
+- **Data isolation & safety**:
+  - Sample data lives in [`public/data/demo-craftsman.json`](public/data/demo-craftsman.json) and persists demo edits separately (`artisan_demo_*` `localStorage` keys) from real accounts.
+  - Real payments, password changes, account credential edits, and external WhatsApp/email transactions are disabled in Demo Mode.
+  - A **`DEMO MODE – Sample Data`** badge and **`Exit Demo`** button in the dashboard top bar return cleanly to `/login`.
 
 ## Local Development
 
 ```bash
 npm install
-npx vite --port 5173
+npm run dev
 ```
 
-To build the static GitHub Pages bundle:
+To build and verify static output:
 
 ```bash
 npm run build
