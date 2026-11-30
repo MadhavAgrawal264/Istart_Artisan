@@ -50,6 +50,12 @@ const LOCAL_ACCOUNTS_KEY = "artisan_local_accounts_v1";
 const LOCAL_SESSION_KEY = "artisan_local_session_v1";
 const DEMO_SESSION_KEY = "artisan_demo_session_v1";
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const INDIAN_MOBILE_REGEX = /^(?:\+91)?[6-9]\d{9}$/;
+
+export function isValidIndianMobile(mobile: string): boolean {
+  const cleaned = String(mobile || "").trim().replace(/[\s-]/g, "");
+  return INDIAN_MOBILE_REGEX.test(cleaned);
+}
 
 export function getDemoCredentials(): { email: string; password: string } {
   try {
@@ -290,15 +296,15 @@ export class AuthService {
         error: "This email is reserved for the Demo Account. Please use your own email address.",
       };
     }
-    if (mobileDigits.length < 8) {
+    if (!isValidIndianMobile(mobileNumber)) {
       return {
         success: false,
         user: null,
-        error: "Please enter a valid mobile number (at least 8 digits).",
+        error: "Please enter a valid 10-digit Indian mobile number (with optional +91 prefix).",
       };
     }
-    if (password.length < 6) {
-      return { success: false, user: null, error: "Password must be at least 6 characters." };
+    if (password.length < 8) {
+      return { success: false, user: null, error: "Password must be at least 8 characters." };
     }
 
     this.clearDemoSession();
@@ -554,8 +560,8 @@ export class AuthService {
     currentPassword: string,
     newPassword: string
   ): Promise<{ success: boolean; error: string | null }> {
-    if (!newPassword || newPassword.length < 6) {
-      return { success: false, error: "New password must be at least 6 characters." };
+    if (!newPassword || newPassword.length < 8) {
+      return { success: false, error: "New password must be at least 8 characters." };
     }
 
     if (this.getDemoSessionUser()) {

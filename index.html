@@ -10,6 +10,14 @@
   <meta property="og:title" content="ARTISAN — Indian Handicrafts Marketplace" />
   <meta property="og:description" content="Every Craft Has a Story. Every Artisan Deserves a Market." />
   <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://madhavagrawal264.github.io/Istart_Artisan/" />
+  <meta property="og:image" content="https://madhavagrawal264.github.io/Istart_Artisan/assets/artisan_hero.webp" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="ARTISAN — Indian Handicrafts Marketplace" />
+  <meta name="twitter:description" content="Every Craft Has a Story. Every Artisan Deserves a Market." />
+  <meta name="twitter:image" content="https://madhavagrawal264.github.io/Istart_Artisan/assets/artisan_hero.webp" />
+  <meta name="theme-color" content="#B8C77B" />
+  <link rel="canonical" href="https://madhavagrawal264.github.io/Istart_Artisan/" />
 
   <!-- Google Fonts: Lora (Serif Headings) + Inter (Clean Sans-Serif Body) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -18,7 +26,9 @@
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&display=swap"
     rel="stylesheet" />
 
-  <link rel="icon" type="image/jpeg" href="./assets/artisan_logo.jpg" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="alternate icon" type="image/png" href="./assets/favicon.png" />
+  <link rel="apple-touch-icon" href="./assets/pwa-192.png" />
   <link rel="stylesheet" href="/src/index.css" />
 </head>
 
@@ -45,7 +55,7 @@
         <div class="absolute inset-0 flex items-center justify-center">
           <div
             class="w-16 h-16 rounded-2xl bg-white border border-[#DCE5C5] shadow-xs flex items-center justify-center overflow-hidden p-1.5">
-            <img src="./assets/artisan_logo.jpg" alt="ARTISAN" class="w-full h-full object-contain rounded-xl" />
+            <img src="./assets/logo.webp" alt="ARTISAN" class="w-full h-full object-contain rounded-xl" />
           </div>
         </div>
       </div>
@@ -56,7 +66,7 @@
           <div id="preloader-bar" class="h-full bg-[#B8C77B] rounded-full origin-left transition-transform duration-100"
             style="transform: scaleX(0);"></div>
         </div>
-        <div class="flex items-center justify-between text-[11px] font-medium text-[#5C5C57]">
+        <div class="flex items-center justify-between text-xs font-medium text-[#5C5C57]">
           <span>Crafting Heritage</span>
           <span id="preloader-percent" class="tabular-nums font-semibold text-[#292929]">0%</span>
         </div>
@@ -75,9 +85,9 @@
         <!-- Left: Hamburger Trigger + ARTISAN Logo -->
         <div class="flex items-center gap-3">
           <button type="button" id="public-mobile-menu-btn"
-            class="w-10 h-10 rounded-xl bg-white hover:bg-[#DCE5C5]/60 border border-[#E6E4DD] flex items-center justify-center text-[#292929] cursor-pointer transition-colors"
-            aria-label="Toggle navigation menu">
-            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            class="md:hidden w-10 h-10 rounded-xl bg-white hover:bg-[#DCE5C5]/60 border border-[#E6E4DD] flex items-center justify-center text-[#292929] cursor-pointer transition-colors"
+            aria-label="Toggle navigation menu" aria-expanded="false">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <line x1="3" y1="6" x2="21" y2="6" />
               <line x1="3" y1="12" x2="21" y2="12" />
               <line x1="3" y1="18" x2="21" y2="18" />
@@ -87,7 +97,7 @@
           <a href="/" data-route="/" class="flex items-center gap-2.5 group">
             <div
               class="w-9 h-9 rounded-xl bg-white p-0.5 border border-[#E6E4DD] flex items-center justify-center shadow-2xs">
-              <img src="./assets/artisan_logo.jpg" alt="ARTISAN Logo" referrerpolicy="no-referrer"
+              <img src="./assets/logo.webp" alt="ARTISAN Logo"
                 class="w-full h-full object-contain rounded-lg" />
             </div>
             <span class="font-serif font-bold text-lg sm:text-xl tracking-wider text-[#292929] uppercase">ARTISAN</span>
@@ -107,8 +117,11 @@
             class="public-nav-link px-3.5 py-2 rounded-xl hover:bg-[#DCE5C5]/60 transition-colors">Contact</a>
         </nav>
 
-        <!-- Right: Auth / Account Actions -->
+        <!-- Right: Language Switcher + Auth / Account Actions -->
         <div class="hidden md:flex items-center gap-2.5">
+          <select id="public-lang-select" aria-label="Choose language"
+            class="text-xs font-semibold py-2 px-2.5 rounded-xl border border-[#E6E4DD] bg-white text-[#292929] cursor-pointer"
+            title="Choose language"></select>
           <div id="public-auth-guest" class="flex items-center gap-2">
             <a href="/login" data-route="/login"
               class="px-4 py-2 rounded-xl text-sm font-medium text-[#292929] hover:bg-[#DCE5C5]/60 transition-colors">Login</a>
@@ -140,6 +153,11 @@
             class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium">About Us</a>
           <a href="/contact" data-route="/contact"
             class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium">Contact</a>
+        </div>
+        <div class="pt-2 border-t border-[#E6E4DD] flex items-center justify-between gap-2 md:hidden">
+          <label for="public-mobile-lang-select" class="text-xs font-semibold text-[#5C5C57]">Language</label>
+          <select id="public-mobile-lang-select" aria-label="Choose language"
+            class="text-xs font-semibold py-2 px-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-[#292929]"></select>
         </div>
         <div id="public-mobile-auth-guest" class="md:hidden pt-2 border-t border-[#E6E4DD] grid grid-cols-2 gap-2">
           <a href="/login" data-route="/login"
@@ -189,7 +207,7 @@
               class="relative flex items-center justify-center pointer-events-none will-change-transform">
               <div
                 class="relative w-56 h-72 sm:w-72 sm:h-[360px] rounded-[46%_54%_50%_50%/40%_40%_60%_60%] overflow-hidden border-4 border-white shadow-2xl bg-[#EBC5A9]">
-                <img src="https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c?w=900&auto=format&fit=crop&q=85"
+                <img src="./assets/artisan_hero.webp"
                   alt="Handcrafted Indian Ceramic Art" class="w-full h-full object-cover scale-105" />
                 <div class="absolute inset-0 bg-[#B8C77B]/20 mix-blend-multiply"></div>
               </div>
@@ -236,7 +254,7 @@
           <!-- Bottom "SCROLL TO DISCOVER" Cue -->
           <button type="button"
             onclick="document.getElementById('artisan-scrolly-section')?.scrollIntoView({ behavior: 'smooth' })"
-            class="relative z-20 mt-8 sm:mt-10 flex flex-col items-center gap-2 text-[11px] font-semibold tracking-[0.22em] uppercase text-[#5C5C57] hover:text-[#292929] cursor-pointer">
+            class="relative z-20 mt-8 sm:mt-10 flex flex-col items-center gap-2 text-xs font-semibold tracking-[0.22em] uppercase text-[#5C5C57] hover:text-[#292929] cursor-pointer">
             <span>SCROLL TO DISCOVER</span>
             <span class="w-px h-8 bg-[#292929]/50 scroll-indicator-line block"></span>
           </button>
@@ -256,7 +274,7 @@
                   <div id="scrolly-stage-orb"
                     class="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-[#DCE5C5] p-3 transition-colors duration-500 flex items-center justify-center overflow-hidden shadow-inner will-change-transform">
                     <img id="scrolly-stage-img"
-                      src="https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c?w=800&auto=format&fit=crop&q=80"
+                      src="./assets/craft_pottery.webp"
                       alt="Artisan Craft Journey" class="w-full h-full object-cover rounded-full" />
                   </div>
                 </div>
@@ -330,7 +348,7 @@
             <a href="/explore?category=Pottery" data-route="/explore?category=Pottery" data-reveal
               class="craft-card rounded-2xl overflow-hidden group block">
               <div class="aspect-square bg-[#F0EFF5] overflow-hidden">
-                <img src="https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c?w=500&auto=format&fit=crop&q=80"
+                <img src="./assets/craft_pottery.webp"
                   alt="Pottery"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               </div>
@@ -340,7 +358,7 @@
             <a href="/explore?category=Textiles" data-route="/explore?category=Textiles" data-reveal="delay-1"
               class="craft-card rounded-2xl overflow-hidden group block">
               <div class="aspect-square bg-[#DCE5C5] overflow-hidden">
-                <img src="https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=500&auto=format&fit=crop&q=80"
+                <img src="./assets/craft_textiles.webp"
                   alt="Textiles"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               </div>
@@ -350,7 +368,7 @@
             <a href="/explore?category=Woodwork" data-route="/explore?category=Woodwork" data-reveal="delay-2"
               class="craft-card rounded-2xl overflow-hidden group block">
               <div class="aspect-square bg-[#EBC5A9] overflow-hidden">
-                <img src="https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=500&auto=format&fit=crop&q=80"
+                <img src="./assets/craft_channapatna.webp"
                   alt="Woodwork"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               </div>
@@ -360,7 +378,7 @@
             <a href="/explore?category=Bamboo+and+Cane" data-route="/explore?category=Bamboo+and+Cane" data-reveal
               class="craft-card rounded-2xl overflow-hidden group block">
               <div class="aspect-square bg-[#DCE5C5] overflow-hidden">
-                <img src="https://images.unsplash.com/photo-1595408076683-5d0c7a62971b?w=500&auto=format&fit=crop&q=80"
+                <img src="./assets/craft_bamboo.webp"
                   alt="Bamboo and Cane"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               </div>
@@ -370,7 +388,7 @@
             <a href="/explore?category=Jewellery" data-route="/explore?category=Jewellery" data-reveal="delay-1"
               class="craft-card rounded-2xl overflow-hidden group block">
               <div class="aspect-square bg-[#F0EFF5] overflow-hidden">
-                <img src="https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?w=500&auto=format&fit=crop&q=80"
+                <img src="./assets/craft_dhokra.webp"
                   alt="Jewellery"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               </div>
@@ -380,7 +398,7 @@
             <a href="/explore?category=Folk+Art" data-route="/explore?category=Folk+Art" data-reveal="delay-2"
               class="craft-card rounded-2xl overflow-hidden group block">
               <div class="aspect-square bg-[#EBC5A9] overflow-hidden">
-                <img src="https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=500&auto=format&fit=crop&q=80"
+                <img src="./assets/craft_madhubani.webp"
                   alt="Folk Art"
                   class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
               </div>
@@ -480,14 +498,30 @@
 
         <div class="bg-white p-4 sm:p-5 rounded-2xl border border-[#E6E4DD] space-y-4">
           <div class="flex flex-col md:flex-row gap-3">
-            <div class="relative flex-1">
-              <svg class="w-4 h-4 text-[#5C5C57] absolute left-3.5 top-3 pointer-events-none" viewBox="0 0 24 24"
-                fill="none" stroke="currentColor" stroke-width="2">
-                <circle cx="11" cy="11" r="8" />
-                <path d="m21 21-4.3-4.3" />
-              </svg>
-              <input id="public-explore-search" type="text" placeholder="Search by craft, material, or state..."
-                class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm focus:outline-none focus:ring-2 focus:ring-[#B8C77B]" />
+            <div class="relative flex-1 flex items-center gap-2">
+              <div class="relative flex-1">
+                <svg class="w-4 h-4 text-[#5C5C57] absolute left-3.5 top-3 pointer-events-none" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <circle cx="11" cy="11" r="8" />
+                  <path d="m21 21-4.3-4.3" />
+                </svg>
+                <input id="public-explore-search" type="text" placeholder="Search by craft, material, or state..."
+                  class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm focus:outline-none focus:ring-2 focus:ring-[#B8C77B]" />
+              </div>
+              <button type="button" id="public-explore-voice-btn" aria-label="Voice search crafts"
+                title="Voice search crafts"
+                class="min-h-[42px] px-3 py-2 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0">
+                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
+                  <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+                  <line x1="12" y1="19" x2="12" y2="23" />
+                </svg>
+                <span class="hidden sm:inline">Speak</span>
+              </button>
+              <button type="button" id="public-explore-sample-voice-btn"
+                class="min-h-[42px] px-3 py-2 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] hover:bg-[#DCE5C5]/50 text-[#292929] text-xs font-medium cursor-pointer shrink-0">
+                Sample voice
+              </button>
             </div>
             <select id="public-explore-category"
               class="py-2.5 px-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm text-[#292929]"></select>
@@ -589,8 +623,9 @@
             <div class="rounded-2xl bg-[#EBC5A9] p-6 border border-[#E6E4DD] space-y-2">
               <h3 class="font-serif font-bold text-lg text-[#292929]">Artisan Support Desk</h3>
               <p class="text-xs sm:text-sm text-[#292929]/85">Mon – Sat, 9:30 AM – 6:00 PM IST</p>
-              <p class="text-xs sm:text-sm font-semibold text-[#292929] pt-2">support@artisan-crafts.example</p>
-              <p class="text-xs sm:text-sm font-semibold text-[#292929]">+91 98765 43210</p>
+              <p id="contact-support-email" class="hidden text-xs sm:text-sm font-semibold text-[#292929] pt-2"></p>
+              <p id="contact-support-phone" class="hidden text-xs sm:text-sm font-semibold text-[#292929]"></p>
+              <p id="contact-support-fallback" class="text-xs text-[#292929] pt-1">Use the contact form here to reach cluster coordinators directly.</p>
             </div>
             <div class="rounded-2xl bg-[#F0EFF5] p-6 border border-[#E6E4DD] space-y-2">
               <h3 class="font-serif font-bold text-base text-[#292929]">Craft Clusters & Cooperatives</h3>
@@ -646,39 +681,56 @@
           </div>
 
           <form id="login-form" class="space-y-4">
-            <div id="login-demo-hint" class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-[#DCE5C5]/45 border border-[#B8C77B]/60 text-xs">
-              <div class="flex items-center gap-2 min-w-0">
-                <span class="px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] text-[10px] font-bold uppercase tracking-wide shrink-0">
+            <div id="login-demo-hint" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#DCE5C5]/45 border border-[#B8C77B]/60 text-xs">
+              <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                <span class="px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-bold uppercase tracking-wide shrink-0">
                   Demo Account
                 </span>
-                <span class="text-[#5C5C57] truncate">Prefilled for quick preview (editable)</span>
+                <span class="text-[#292929] leading-snug">Demo Account: prefilled for quick preview. Just press Sign In.</span>
               </div>
               <button type="button" id="login-clear-demo-btn"
-                class="text-[11px] font-semibold text-[#3F4D22] hover:underline cursor-pointer shrink-0">
+                class="text-xs font-semibold text-[#3F4D22] hover:underline cursor-pointer shrink-0">
                 Use my account
               </button>
             </div>
             <div>
               <label for="login-email" class="block text-xs font-semibold text-[#292929] mb-1">Email Address</label>
-              <input id="login-email" type="email" required autocomplete="email"
+              <input id="login-email" type="email" required autocomplete="off"
+                value="meera.demo@artisan.example"
                 class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
                 placeholder="you@example.com" />
             </div>
             <div>
               <label for="login-password" class="block text-xs font-semibold text-[#292929] mb-1">Password</label>
-              <input id="login-password" type="password" required autocomplete="current-password"
-                class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
-                placeholder="Enter your password" />
+              <div class="relative">
+                <input id="login-password" type="password" required autocomplete="off"
+                  value="DemoCraft@2026"
+                  class="w-full p-3 pr-11 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
+                  placeholder="Enter your password" />
+                <button type="button" id="login-toggle-password" aria-label="Show password" aria-pressed="false"
+                  class="absolute inset-y-0 right-2 my-auto w-9 h-9 rounded-lg flex items-center justify-center text-[#5C5C57] hover:text-[#292929] hover:bg-[#DCE5C5]/50 cursor-pointer">
+                  <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
             </div>
 
             <div id="login-error-box"
               class="hidden p-3 rounded-xl bg-[#EBC5A9]/60 border border-[#EBC5A9] text-xs text-[#292929] font-medium">
             </div>
 
-            <button type="submit" id="login-submit-btn"
-              class="w-full py-3.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-sm cursor-pointer">
-              Sign In
-            </button>
+            <div class="space-y-2.5">
+              <button type="submit" id="login-submit-btn"
+                class="w-full py-3.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-sm cursor-pointer">
+                Sign In
+              </button>
+              <button type="button" id="login-direct-demo-btn"
+                class="w-full py-3 rounded-xl bg-[#556436] hover:bg-[#3F4D22] text-white font-semibold text-xs sm:text-sm cursor-pointer transition-colors">
+                Start Demo as Meera Devi
+              </button>
+            </div>
           </form>
 
           <p class="text-center text-xs text-[#5C5C57]">
@@ -706,7 +758,7 @@
               <label for="reg-full-name" class="block text-xs font-semibold text-[#292929] mb-1">Full Name</label>
               <input id="reg-full-name" type="text" required
                 class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
-                placeholder="e.g. Sitadevi Devi" />
+                placeholder="e.g. Meera Devi" />
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
@@ -717,24 +769,35 @@
               </div>
               <div>
                 <label for="reg-mobile" class="block text-xs font-semibold text-[#292929] mb-1">Mobile Number</label>
-                <input id="reg-mobile" type="tel" required
+                <input id="reg-mobile" type="tel" required inputmode="tel"
                   class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
                   placeholder="+91 98765 43210" />
+                <p id="reg-mobile-error" class="hidden mt-1 text-xs font-medium text-[#9A3412]" role="alert"></p>
               </div>
             </div>
             <div>
               <label for="reg-account-type" class="block text-xs font-semibold text-[#292929] mb-1">Account Type</label>
               <select id="reg-account-type"
                 class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm font-medium text-[#292929]">
-                <option value="artisan">Artisan (Sell handmade products & manage studio)</option>
-                <option value="buyer">Buyer (Explore crafts & connect with artisans)</option>
+                <option value="artisan">Artisan (Sell handmade products &amp; manage studio)</option>
+                <option value="buyer">Buyer (Explore crafts &amp; connect with artisans)</option>
               </select>
             </div>
             <div>
               <label for="reg-password" class="block text-xs font-semibold text-[#292929] mb-1">Password</label>
-              <input id="reg-password" type="password" required minlength="6" autocomplete="new-password"
-                class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
-                placeholder="Minimum 6 characters" />
+              <div class="relative">
+                <input id="reg-password" type="password" required minlength="8" autocomplete="new-password"
+                  class="w-full p-3 pr-11 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
+                  placeholder="Minimum 8 characters" />
+                <button type="button" id="reg-toggle-password" aria-label="Show password" aria-pressed="false"
+                  class="absolute inset-y-0 right-2 my-auto w-9 h-9 rounded-lg flex items-center justify-center text-[#5C5C57] hover:text-[#292929] hover:bg-[#DCE5C5]/50 cursor-pointer">
+                  <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </button>
+              </div>
+              <p id="reg-password-strength" class="mt-1 text-xs text-[#5C5C57]">Use at least 8 characters (letters &amp; numbers recommended).</p>
             </div>
 
             <div id="register-error-box"
@@ -744,16 +807,29 @@
               class="hidden p-3 rounded-xl bg-[#DCE5C5] border border-[#B8C77B] text-xs text-[#292929] font-medium">
             </div>
 
+            <p class="text-xs text-[#5C5C57] leading-relaxed">
+              By creating an account you agree to the
+              <button type="button" data-info-modal="privacy" class="font-semibold text-[#3F4D22] hover:underline cursor-pointer">Privacy Policy</button>
+              and
+              <button type="button" data-info-modal="terms" class="font-semibold text-[#3F4D22] hover:underline cursor-pointer">Terms</button>
+              (DPDP Act consent).
+            </p>
+
             <button type="submit" id="register-submit-btn"
               class="w-full py-3.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-sm cursor-pointer">
               Create Account
             </button>
           </form>
 
-          <p class="text-center text-xs text-[#5C5C57]">
-            Already have an account?
-            <a href="/login" data-route="/login" class="font-semibold text-[#3F4D22] hover:underline">Login here</a>
-          </p>
+          <div class="text-center space-y-2 text-xs text-[#5C5C57]">
+            <p>
+              Already have an account?
+              <a href="/login" data-route="/login" class="font-semibold text-[#3F4D22] hover:underline">Login here</a>
+            </p>
+            <p>
+              <a href="/login" data-route="/login" class="font-semibold text-[#3F4D22] hover:underline">Just want a look? Try the demo account</a>
+            </p>
+          </div>
         </div>
       </section>
 
@@ -802,6 +878,20 @@
         </div>
       </section>
 
+      <!-- ================================================================= -->
+      <!-- PAGE 10: PROVENANCE QR VERIFICATION (/verify/:id)                 -->
+      <!-- ================================================================= -->
+      <section id="public-page-verify"
+        class="public-page hidden max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-6">
+        <a href="/explore" data-route="/explore"
+          class="inline-flex items-center gap-1.5 text-sm font-medium text-[#5C5C57] hover:text-[#292929]">
+          ← Back to Explore Crafts
+        </a>
+        <div id="public-verify-container" class="bg-white rounded-3xl border border-[#E6E4DD] p-6 sm:p-10 shadow-xs space-y-6">
+          <!-- Populated dynamically by provenance verification -->
+        </div>
+      </section>
+
     </main>
 
     <!-- G. Public Footer -->
@@ -835,16 +925,9 @@
           </ul>
         </div>
 
-        <div class="space-y-2">
+        <div id="public-footer-connect-col" class="hidden space-y-2">
           <div class="font-semibold text-xs uppercase tracking-wider text-[#292929]">Connect</div>
-          <div class="flex items-center gap-2.5 text-xs">
-            <a href="https://instagram.com" target="_blank" rel="noopener noreferrer"
-              class="px-3 py-1.5 rounded-lg bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] hover:bg-[#DCE5C5]">Instagram</a>
-            <a href="https://facebook.com" target="_blank" rel="noopener noreferrer"
-              class="px-3 py-1.5 rounded-lg bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] hover:bg-[#DCE5C5]">Facebook</a>
-            <a href="https://youtube.com" target="_blank" rel="noopener noreferrer"
-              class="px-3 py-1.5 rounded-lg bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] hover:bg-[#DCE5C5]">YouTube</a>
-          </div>
+          <div id="public-footer-social-links" class="flex flex-wrap items-center gap-2.5 text-xs"></div>
         </div>
       </div>
       <div class="border-t border-[#E6E4DD] py-4 text-center text-xs text-[#5C5C57]">
@@ -874,13 +957,13 @@
           onclick="window.scrollTo({top:0, behavior:'smooth'})">
           <div
             class="w-9 h-9 rounded-xl bg-[#FAFAF8] p-1 border border-[#E6E4DD] flex items-center justify-center flex-shrink-0">
-            <img src="./assets/artisan_logo.jpg" alt="Artisan Logo" referrerpolicy="no-referrer"
+            <img src="./assets/logo.webp" alt="Artisan Logo"
               class="w-full h-full object-contain rounded-lg" />
           </div>
           <div class="sidebar-text min-w-0">
             <div class="font-serif font-bold text-[#292929] text-lg leading-tight truncate" data-i18n="appTitle">
               ARTISAN.</div>
-            <div class="text-[11px] font-medium text-[#5C5C57] truncate">Artisan Studio</div>
+            <div class="text-xs font-medium text-[#5C5C57] truncate">Artisan Studio</div>
           </div>
         </div>
         <button id="btn-toggle-sidebar" type="button"
@@ -966,7 +1049,7 @@
             <span class="sidebar-text" data-i18n="navInquiries">Buyer Enquiries</span>
           </span>
           <span id="sidebar-inquiries-badge"
-            class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929]">0</span>
+            class="text-xs font-bold px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929]">0</span>
         </button>
 
         <!-- Helper: AI Artisan Advisor -->
@@ -984,7 +1067,7 @@
             <span class="sidebar-text" data-i18n="navAdvisor">AI Advisor</span>
           </span>
           <span
-            class="sidebar-text text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#DCE5C5] text-[#292929]">Helper</span>
+            class="sidebar-text text-xs font-semibold px-2 py-0.5 rounded-full bg-[#DCE5C5] text-[#292929]">Helper</span>
         </button>
 
         <div class="pt-4 mt-4 border-t border-[#E6E4DD] space-y-1">
@@ -1071,11 +1154,23 @@
           </div>
 
           <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+            <button type="button" id="dash-btn-guided-tour" title="Start guided tour (Shift+T)"
+              class="hidden px-3 py-1.5 rounded-xl bg-[#556436] hover:bg-[#3F4D22] text-white text-xs font-semibold cursor-pointer transition-colors">
+              Start guided tour
+            </button>
+            <button type="button" id="dash-btn-simulate-offline" aria-pressed="false"
+              class="hidden px-3 py-1.5 rounded-xl border border-[#E6E4DD] bg-white hover:bg-[#EBC5A9]/40 text-xs font-semibold text-[#292929] cursor-pointer transition-colors">
+              Simulate offline
+            </button>
+            <span id="dash-outbox-badge"
+              class="hidden px-2.5 py-1 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-bold">
+              Offline: 0 actions waiting
+            </span>
             <div id="dash-demo-mode-badge"
-              class="hidden items-center gap-2 px-2.5 py-1 rounded-full bg-[#EBC5A9] border border-[#292929]/15 text-[11px] font-bold text-[#292929]">
+              class="hidden items-center gap-2 px-2.5 py-1 rounded-full bg-[#EBC5A9] border border-[#292929]/15 text-xs font-bold text-[#292929]">
               <span>DEMO MODE – Sample Data</span>
               <button type="button" id="dash-btn-exit-demo"
-                class="px-2 py-0.5 rounded-full bg-white hover:bg-[#FAFAF8] text-[#292929] font-semibold text-[10px] border border-[#E6E4DD] cursor-pointer">
+                class="px-2 py-0.5 rounded-full bg-white hover:bg-[#FAFAF8] text-[#292929] font-semibold text-xs border border-[#E6E4DD] cursor-pointer">
                 Exit Demo
               </button>
             </div>
@@ -1100,7 +1195,7 @@
                   <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0" />
                 </svg>
                 <span id="dash-notif-dot"
-                  class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B8C77B] text-[#292929] text-[10px] font-bold flex items-center justify-center">0</span>
+                  class="hidden absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#B8C77B] text-[#292929] text-xs font-bold flex items-center justify-center">0</span>
               </button>
               <div id="dash-notifications-dropdown"
                 class="hidden absolute right-0 mt-2 w-72 sm:w-80 bg-white rounded-2xl border border-[#E6E4DD] shadow-xl p-4 z-50 space-y-3">
@@ -1119,7 +1214,7 @@
               <button id="btn-dash-profile-menu" type="button"
                 class="flex items-center gap-2 p-1 pr-2 rounded-full border border-[#E6E4DD] bg-white hover:bg-[#DCE5C5]/35 cursor-pointer"
                 aria-label="Profile menu">
-                <img id="top-nav-avatar" src="./assets/sitadevi_profile.jpg" alt="Artisan profile"
+                <img id="top-nav-avatar" src="./assets/sitadevi_profile.webp" alt="Artisan profile"
                   class="w-8 h-8 rounded-full object-cover border border-[#B8C77B]" />
                 <svg class="w-3.5 h-3.5 text-[#5C5C57]" viewBox="0 0 24 24" fill="none" stroke="currentColor"
                   stroke-width="2">
@@ -1130,7 +1225,7 @@
                 class="hidden absolute right-0 mt-2 w-52 bg-white rounded-2xl border border-[#E6E4DD] shadow-xl p-2 z-50 text-xs space-y-1">
                 <div class="px-3 py-2 border-b border-[#E6E4DD] mb-1">
                   <div id="profile-menu-name" class="font-serif font-bold text-sm text-[#292929] truncate">Artisan</div>
-                  <div id="profile-menu-email" class="text-[11px] text-[#5C5C57] truncate"></div>
+                  <div id="profile-menu-email" class="text-xs text-[#5C5C57] truncate"></div>
                 </div>
                 <button type="button" data-tab="artisan-profile"
                   class="nav-tab-btn w-full text-left px-3 py-2 rounded-xl hover:bg-[#FAFAF8] font-medium text-[#292929] cursor-pointer">My
@@ -1326,9 +1421,10 @@
             <div class="lg:col-span-7 space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <h2 class="font-serif text-lg sm:text-xl font-bold text-[#292929]">Sample Orders (B2C, B2B &amp; SHG)</h2>
-                <span class="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-[#EBC5A9]/70 text-[#292929]">Demo Payments Disabled</span>
+                <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-[#EBC5A9]/70 text-[#292929]">Demo Payments Disabled</span>
               </div>
               <div id="dash-demo-orders-list" class="space-y-3"></div>
+              <div id="dash-shg-collective-panel" class="bg-white p-5 rounded-2xl border border-[#E6E4DD] space-y-4"></div>
             </div>
             <div class="lg:col-span-5 space-y-4">
               <div class="flex items-center justify-between gap-2">
@@ -1438,12 +1534,16 @@
             </label>
 
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <button id="btn-open-camera" type="button"
-                class="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#EBC5A9] hover:bg-[#e3b592] text-[#292929] font-semibold text-xs sm:text-sm cursor-pointer">Or
-                Open Camera</button>
+              <div class="flex flex-wrap items-center gap-2">
+                <button id="btn-open-camera" type="button"
+                  class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#EBC5A9] hover:bg-[#e3b592] text-[#292929] font-semibold text-xs sm:text-sm cursor-pointer">Or
+                  Open Camera</button>
+                <button id="btn-use-sample-craft-photo" type="button"
+                  class="min-h-[44px] px-4 py-2.5 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] font-semibold text-xs sm:text-sm cursor-pointer">Use Sample Craft Photo</button>
+              </div>
               <button id="btn-skip-ai-manual" type="button"
                 class="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#FAFAF8] hover:bg-[#DCE5C5]/50 border border-[#E6E4DD] text-[#292929] font-semibold text-xs sm:text-sm cursor-pointer">Skip
-                AI & Enter Manually →</button>
+                AI &amp; Enter Manually →</button>
             </div>
 
             <div id="photo-preview-container"
@@ -1468,9 +1568,13 @@
                 <textarea id="voice-input-text" rows="2"
                   placeholder="Describe what material you used, region, or special work..."
                   class="flex-1 text-sm p-3 rounded-xl border border-[#E6E4DD] bg-white"></textarea>
-                <button id="btn-voice-record" type="button"
-                  class="min-h-[44px] px-4 py-2 rounded-xl bg-[#DCE5C5] text-[#292929] font-semibold text-xs cursor-pointer">Tap
-                  to Speak</button>
+                <div class="flex sm:flex-col gap-2">
+                  <button id="btn-voice-record" type="button"
+                    class="min-h-[44px] px-4 py-2 rounded-xl bg-[#DCE5C5] text-[#292929] font-semibold text-xs cursor-pointer">Tap
+                    to Speak</button>
+                  <button id="btn-sample-voice-note" type="button"
+                    class="min-h-[40px] px-3 py-1.5 rounded-xl bg-white hover:bg-[#DCE5C5]/50 border border-[#E6E4DD] text-[#292929] font-semibold text-xs cursor-pointer">Use sample voice note</button>
+                </div>
               </div>
             </div>
 
@@ -1532,7 +1636,7 @@
                     Used</label>
                   <input type="text" id="input-review-materials" placeholder="e.g. Terracotta clay, natural dye"
                     class="w-full p-3.5 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]" />
-                  <p id="materials-missing-prompt" class="hidden text-[11px] text-[#3F4D22] font-medium mt-1">We could
+                  <p id="materials-missing-prompt" class="hidden text-xs text-[#3F4D22] font-medium mt-1">We could
                     not see the materials clearly in the photo — please type what materials you used.</p>
                 </div>
               </div>
@@ -1656,20 +1760,72 @@
                 <span id="review-final-price-badge" class="font-serif font-bold text-lg text-[#3F4D22]">₹1,500</span>
               </div>
               <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                <div><label for="input-calc-material" class="block text-[11px] font-semibold mb-1">Materials
+                <div><label for="input-calc-material" class="block text-xs font-semibold mb-1">Materials
                     (₹)</label><input type="number" id="input-calc-material" value="300"
                     class="w-full p-2.5 rounded-xl border border-[#E6E4DD] text-sm bg-white" /></div>
-                <div><label for="input-calc-hours" class="block text-[11px] font-semibold mb-1">Hours</label><input
+                <div><label for="input-calc-hours" class="block text-xs font-semibold mb-1">Hours</label><input
                     type="number" id="input-calc-hours" value="10" step="0.5"
                     class="w-full p-2.5 rounded-xl border border-[#E6E4DD] text-sm bg-white" /></div>
-                <div><label for="input-calc-wage" class="block text-[11px] font-semibold mb-1">Rate (₹/hr)</label><input
+                <div><label for="input-calc-wage" class="block text-xs font-semibold mb-1">Rate (₹/hr)</label><input
                     type="number" id="input-calc-wage" value="90"
                     class="w-full p-2.5 rounded-xl border border-[#E6E4DD] text-sm bg-white" /></div>
-                <div><label for="input-calc-overhead" class="block text-[11px] font-semibold mb-1">Packing + Other
+                <div><label for="input-calc-overhead" class="block text-xs font-semibold mb-1">Packing + Other
                     (₹)</label><input type="number" id="input-calc-overhead" value="100"
                     class="w-full p-2.5 rounded-xl border border-[#E6E4DD] text-sm bg-white" /></div>
               </div>
               <input type="hidden" id="input-calc-margin" value="20" />
+            </div>
+
+            <!-- Publish Channels (Simulated ONDC / Rajasthan e-Bazaar / IndiaHandmade) -->
+            <div class="p-5 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] space-y-3">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 class="font-serif font-bold text-sm sm:text-base text-[#292929]">Publish Channels</h3>
+                <span id="publish-channels-sim-badge" class="hidden px-2.5 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-bold">
+                  Queued (prototype simulation)
+                </span>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-[#E6E4DD] cursor-pointer">
+                  <input type="checkbox" id="chan-artisan" checked disabled class="w-4 h-4 accent-[#556436]" />
+                  <span><strong>ARTISAN Marketplace</strong> (Local catalog + QR seal)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-[#E6E4DD] cursor-pointer">
+                  <input type="checkbox" class="publish-channel-opt w-4 h-4 accent-[#556436]" value="ONDC" />
+                  <span><strong>ONDC</strong> (Prototype simulation)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-[#E6E4DD] cursor-pointer">
+                  <input type="checkbox" class="publish-channel-opt w-4 h-4 accent-[#556436]" value="Rajasthan e-Bazaar" />
+                  <span><strong>Rajasthan e-Bazaar</strong> (Prototype simulation)</span>
+                </label>
+                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-white border border-[#E6E4DD] cursor-pointer">
+                  <input type="checkbox" class="publish-channel-opt w-4 h-4 accent-[#556436]" value="IndiaHandmade" />
+                  <span><strong>IndiaHandmade</strong> (Prototype simulation)</span>
+                </label>
+              </div>
+              <pre id="publish-channels-preview" class="hidden p-3 rounded-xl bg-[#292929] text-[#FAFAF8] text-xs overflow-x-auto leading-relaxed"></pre>
+            </div>
+
+            <!-- Artisan Final Read-Back Approval Gate -->
+            <div id="wizard-readback-gate" class="p-4 rounded-2xl bg-[#DCE5C5]/45 border border-[#B8C77B] space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <div class="text-xs sm:text-sm font-bold text-[#292929]">Read back before publishing</div>
+                  <p class="text-xs text-[#5C5C57]">Listen to your listing read aloud or confirm you checked every detail before publishing.</p>
+                </div>
+                <span id="wizard-readback-status" class="px-2.5 py-1 rounded-full bg-white border border-[#E6E4DD] text-xs font-semibold text-[#5C5C57]">
+                  Pending review
+                </span>
+              </div>
+              <div class="flex flex-wrap gap-2.5">
+                <button type="button" id="btn-wizard-readback"
+                  class="min-h-[42px] px-4 py-2 rounded-xl bg-white hover:bg-[#FAFAF8] border border-[#E6E4DD] text-xs font-semibold text-[#292929] cursor-pointer">
+                  🔊 Read back listing
+                </button>
+                <button type="button" id="btn-confirm-checked-review"
+                  class="min-h-[42px] px-4 py-2 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-xs font-semibold text-[#292929] cursor-pointer">
+                  I have checked this ✓
+                </button>
+              </div>
             </div>
 
             <div class="flex flex-wrap items-center justify-between gap-3 pt-4 border-t border-[#E6E4DD]">
@@ -1680,9 +1836,9 @@
                 <button id="btn-save-draft-craft" type="button"
                   class="px-5 py-3 rounded-2xl bg-[#F0EFF5] hover:bg-[#E6E4DD] text-[#292929] font-semibold text-sm cursor-pointer">Save
                   as Draft</button>
-                <button id="btn-publish-craft" type="button"
-                  class="px-6 py-3 rounded-2xl bg-[#556436] hover:bg-[#46532c] text-white font-semibold text-sm cursor-pointer">✓
-                  Approve & Publish</button>
+                <button id="btn-publish-craft" type="button" disabled
+                  class="px-6 py-3 rounded-2xl bg-[#556436] hover:bg-[#46532c] disabled:opacity-45 disabled:cursor-not-allowed text-white font-semibold text-sm cursor-pointer">✓
+                  Approve &amp; Publish</button>
               </div>
             </div>
           </div>
@@ -1769,7 +1925,7 @@
         <section id="view-studio" class="tab-view hidden space-y-6">
           <div
             class="bg-white p-6 sm:p-8 rounded-3xl border border-[#E6E4DD] flex flex-col sm:flex-row items-center sm:items-start gap-6">
-            <img id="artisan-profile-avatar" src="./assets/sitadevi_profile.jpg" alt="Sitadevi Devi"
+            <img id="artisan-profile-avatar" src="./assets/sitadevi_profile.webp" alt="Sitadevi Devi"
               referrerpolicy="no-referrer" class="w-24 h-24 rounded-2xl object-cover border-2 border-[#B8C77B]" />
             <div class="flex-1 text-center sm:text-left">
               <div class="flex flex-wrap items-center justify-center sm:justify-start gap-2 mb-1.5">
@@ -1799,11 +1955,11 @@
               <div id="studio-inquiries-count" class="font-serif text-3xl font-bold mt-1">2</div>
             </div>
             <div class="bg-[#DCE5C5] p-5 rounded-2xl border border-[#E6E4DD]">
-              <div class="text-xs text-[#292929]">Fair Pay Kept</div>
+              <div class="text-xs text-[#292929]">Fair Pay Share (Sample)</div>
               <div class="font-serif text-3xl font-bold mt-1">100%</div>
             </div>
             <div class="bg-[#F0EFF5] p-5 rounded-2xl border border-[#E6E4DD]">
-              <div class="text-xs text-[#292929]">Trust Rating</div>
+              <div class="text-xs text-[#292929]">Trust Rating (Sample)</div>
               <div class="font-serif text-3xl font-bold mt-1">4.9 / 5</div>
             </div>
           </div>
@@ -1854,7 +2010,7 @@
 
           <form id="artisan-profile-form" class="bg-white rounded-3xl border border-[#E6E4DD] p-6 sm:p-8 space-y-6">
             <div class="flex flex-col sm:flex-row items-center gap-5 pb-5 border-b border-[#E6E4DD]">
-              <img id="prof-photo-preview" src="./assets/sitadevi_profile.jpg" alt="Artisan Photo"
+              <img id="prof-photo-preview" src="./assets/sitadevi_profile.webp" alt="Artisan Photo"
                 class="w-24 h-24 rounded-3xl object-cover border-2 border-[#B8C77B]" />
               <div class="text-center sm:text-left space-y-2">
                 <label
@@ -1862,7 +2018,7 @@
                   Upload New Photo
                   <input type="file" id="prof-photo-input" accept="image/*" class="hidden" />
                 </label>
-                <p class="text-[11px] text-[#5C5C57]">JPG or PNG image up to 5MB.</p>
+                <p class="text-xs text-[#5C5C57]">JPG or PNG image up to 5MB.</p>
               </div>
             </div>
 
@@ -2130,27 +2286,27 @@
     <nav
       class="lg:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-[#E6E4DD] px-2 py-1.5 flex items-center justify-around shadow-md">
       <button data-tab="home"
-        class="nav-tab-btn mobile-nav-btn is-active flex flex-col items-center py-1 px-2 text-[11px] font-medium"><span>Overview</span></button>
+        class="nav-tab-btn mobile-nav-btn is-active flex flex-col items-center py-1 px-2 text-xs font-medium"><span>Overview</span></button>
       <button data-tab="catalog"
-        class="nav-tab-btn mobile-nav-btn flex flex-col items-center py-1 px-2 text-[11px] font-medium"><span>Products</span></button>
+        class="nav-tab-btn mobile-nav-btn flex flex-col items-center py-1 px-2 text-xs font-medium"><span>Products</span></button>
       <button data-tab="cataloging"
         class="nav-tab-btn mobile-nav-btn -mt-3 px-4 py-2 rounded-2xl bg-[#556436] text-white font-semibold text-xs">+
         Add</button>
       <button data-tab="pricing-engine"
-        class="nav-tab-btn mobile-nav-btn flex flex-col items-center py-1 px-2 text-[11px] font-medium"><span>Pricing</span></button>
+        class="nav-tab-btn mobile-nav-btn flex flex-col items-center py-1 px-2 text-xs font-medium"><span>Pricing</span></button>
       <button data-tab="inquiries"
-        class="nav-tab-btn mobile-nav-btn flex flex-col items-center py-1 px-2 text-[11px] font-medium"><span>Enquiries</span></button>
+        class="nav-tab-btn mobile-nav-btn flex flex-col items-center py-1 px-2 text-xs font-medium"><span>Enquiries</span></button>
     </nav>
   </div>
 
   <!-- ===================================================================== -->
   <!-- SHARED MODALS (PRODUCT QUICK DETAIL, EDIT, ENQUIRY, CARD, INFO)       -->
   <!-- ===================================================================== -->
-  <div id="product-detail-modal"
+  <div id="product-detail-modal" role="dialog" aria-modal="true" aria-labelledby="detail-modal-title"
     class="hidden fixed inset-0 z-50 bg-[#292929]/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div
       class="bg-white max-w-2xl w-full max-h-[90vh] rounded-3xl overflow-y-auto shadow-xl p-6 sm:p-8 space-y-5 relative border border-[#E6E4DD]">
-      <button id="btn-close-detail-modal" type="button"
+      <button id="btn-close-detail-modal" type="button" aria-label="Close product details"
         class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
       <div class="aspect-[16/9] rounded-2xl overflow-hidden bg-[#F0EFF5] border border-[#E6E4DD]">
         <img id="detail-modal-img" class="w-full h-full object-cover" alt="Product detail" />
@@ -2171,10 +2327,10 @@
       <div
         class="p-4 rounded-2xl bg-[#DCE5C5]/60 border border-[#B8C77B]/40 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-3">
-          <img id="detail-modal-artisan-img" src="./assets/sitadevi_profile.jpg" alt="Artisan"
-            referrerpolicy="no-referrer" class="w-12 h-12 rounded-xl object-cover border border-[#B8C77B]" />
+          <img id="detail-modal-artisan-img" src="./assets/sitadevi_profile.webp" alt="Artisan"
+            class="w-12 h-12 rounded-xl object-cover border border-[#B8C77B]" />
           <div>
-            <div class="text-[10px] text-[#5C5C57] uppercase font-semibold">Artisan</div>
+            <div class="text-xs text-[#5C5C57] uppercase font-semibold">Artisan</div>
             <div id="detail-modal-artisan-name" class="font-serif font-bold text-[#292929] text-sm"></div>
             <div id="detail-modal-artisan-village" class="text-xs text-[#5C5C57]"></div>
           </div>
@@ -2192,11 +2348,11 @@
     </div>
   </div>
 
-  <div id="product-edit-modal"
+  <div id="product-edit-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-heading"
     class="hidden fixed inset-0 z-50 bg-[#292929]/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div
       class="bg-white max-w-xl w-full max-h-[90vh] rounded-3xl overflow-y-auto shadow-xl p-6 sm:p-8 relative border border-[#E6E4DD]">
-      <button id="btn-close-edit-modal" type="button"
+      <button id="btn-close-edit-modal" type="button" aria-label="Close product editor"
         class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
       <h3 id="product-modal-heading" class="font-serif text-xl font-bold text-[#292929] mb-1">Add New Product</h3>
       <p class="text-xs text-[#5C5C57]">Fill in your handmade craft details or save as a draft.</p>
@@ -2207,7 +2363,7 @@
         <div>
           <div class="flex items-center justify-between mb-1.5">
             <label for="edit-prod-photos-input" class="text-xs font-semibold text-[#292929]">Product Photographs</label>
-            <span class="text-[11px] text-[#5C5C57]">Up to 5 photos (JPG/PNG, max 5MB)</span>
+            <span class="text-xs text-[#5C5C57]">Up to 5 photos (JPG/PNG, max 5MB)</span>
           </div>
           <label
             class="flex items-center justify-center gap-2 p-3.5 rounded-xl border border-dashed border-[#B8C77B] bg-[#FAFAF8] hover:bg-[#DCE5C5]/30 text-xs font-semibold text-[#292929] cursor-pointer">
@@ -2269,10 +2425,10 @@
   </div>
 
   <!-- Safe Delete Confirmation Modal -->
-  <div id="product-delete-modal"
+  <div id="product-delete-modal" role="dialog" aria-modal="true" aria-labelledby="delete-modal-heading"
     class="hidden fixed inset-0 z-50 bg-[#292929]/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white max-w-sm w-full rounded-3xl shadow-xl p-6 relative border border-[#E6E4DD] space-y-4">
-      <h3 class="font-serif text-lg font-bold text-[#292929]">Delete Product?</h3>
+      <h3 id="delete-modal-heading" class="font-serif text-lg font-bold text-[#292929]">Delete Product?</h3>
       <p id="delete-prod-confirm-text" class="text-xs sm:text-sm text-[#5C5C57]">Are you sure you want to remove this
         product? This action cannot be undone.</p>
       <div class="flex justify-end gap-2.5 pt-2">
@@ -2284,12 +2440,12 @@
     </div>
   </div>
 
-  <div id="buyer-inquiry-modal"
+  <div id="buyer-inquiry-modal" role="dialog" aria-modal="true" aria-labelledby="buyer-inq-modal-heading"
     class="hidden fixed inset-0 z-50 bg-[#292929]/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white max-w-lg w-full rounded-3xl shadow-xl p-6 sm:p-8 relative border border-[#E6E4DD]">
-      <button id="btn-close-inquiry-modal" type="button"
+      <button id="btn-close-inquiry-modal" type="button" aria-label="Close buyer enquiry form"
         class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
-      <h3 class="font-serif text-lg sm:text-xl font-bold text-[#292929] mb-1">Send Direct Buyer Enquiry</h3>
+      <h3 id="buyer-inq-modal-heading" class="font-serif text-lg sm:text-xl font-bold text-[#292929] mb-1">Send Direct Buyer Enquiry</h3>
       <p class="text-xs text-[#5C5C57] mb-4">The artisan will reply to you directly via WhatsApp or phone.</p>
       <div
         class="p-3.5 rounded-2xl bg-[#DCE5C5]/60 border border-[#B8C77B]/40 mb-4 flex items-center justify-between text-xs">
@@ -2327,12 +2483,12 @@
   </div>
 
   <!-- Enquiry Detail & Response Modal -->
-  <div id="enquiry-response-modal"
+  <div id="enquiry-response-modal" role="dialog" aria-modal="true" aria-labelledby="enquiry-resp-heading"
     class="hidden fixed inset-0 z-50 bg-[#292929]/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white max-w-lg w-full rounded-3xl shadow-xl p-6 sm:p-8 relative border border-[#E6E4DD] space-y-4">
-      <button id="btn-close-enquiry-resp" type="button"
+      <button id="btn-close-enquiry-resp" type="button" aria-label="Close enquiry response dialog"
         class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
-      <h3 class="font-serif text-xl font-bold text-[#292929]">Enquiry Details & Reply</h3>
+      <h3 id="enquiry-resp-heading" class="font-serif text-xl font-bold text-[#292929]">Enquiry Details &amp; Reply</h3>
       <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] space-y-1.5 text-xs sm:text-sm">
         <div class="font-bold text-[#292929]" id="resp-inq-buyer"></div>
         <div class="text-[#5C5C57]" id="resp-inq-contact"></div>
@@ -2370,13 +2526,13 @@
     </div>
   </div>
 
-  <div id="market-card-modal"
+  <div id="market-card-modal" role="dialog" aria-modal="true" aria-labelledby="market-card-heading"
     class="hidden fixed inset-0 z-50 bg-[#292929]/60 backdrop-blur-xs flex items-center justify-center p-4">
     <div
       class="bg-white max-w-lg w-full max-h-[95vh] rounded-3xl overflow-y-auto shadow-xl p-6 sm:p-8 text-center space-y-4 relative border border-[#E6E4DD]">
-      <button id="btn-close-card-modal" type="button"
+      <button id="btn-close-card-modal" type="button" aria-label="Close printable card preview"
         class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
-      <h3 class="font-serif text-lg font-bold text-[#292929]">Printable Artisan Card</h3>
+      <h3 id="market-card-heading" class="font-serif text-lg font-bold text-[#292929]">Printable Artisan Card</h3>
       <div class="border border-[#E6E4DD] rounded-2xl overflow-hidden bg-[#FAFAF8] max-w-xs mx-auto">
         <img id="market-card-preview-img" class="w-full h-auto object-contain" alt="Printable Stall Card Preview" />
       </div>
@@ -2387,11 +2543,11 @@
   </div>
 
   <!-- Footer Info Modal (FAQs / Privacy / Terms) -->
-  <div id="info-policy-modal"
+  <div id="info-policy-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title"
     class="hidden fixed inset-0 z-50 bg-[#292929]/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div
       class="bg-white max-w-lg w-full max-h-[85vh] rounded-3xl overflow-y-auto shadow-xl p-6 sm:p-8 relative border border-[#E6E4DD] space-y-4">
-      <button id="btn-close-info-modal" type="button"
+      <button id="btn-close-info-modal" type="button" aria-label="Close dialog"
         class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
       <h3 id="info-modal-title" class="font-serif text-xl font-bold text-[#292929]"></h3>
       <div id="info-modal-body" class="text-sm text-[#5C5C57] space-y-3 leading-relaxed"></div>

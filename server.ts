@@ -1,4 +1,5 @@
-import express, { Request, Response } from "express";
+import express, { NextFunction, Request, Response } from "express";
+import rateLimit from "express-rate-limit";
 import fs from "fs";
 import path from "path";
 import crypto from "crypto";
@@ -35,9 +36,9 @@ app.use((req: Request, res: Response, next) => {
   next();
 });
 
-// Body parser with 50MB limit to handle high-resolution craft photos
-app.use(express.json({ limit: "50mb" }));
-app.use(express.urlencoded({ extended: true, limit: "50mb" }));
+// Body parser capped at 8MB to guard against oversized payload DoS
+app.use(express.json({ limit: "8mb" }));
+app.use(express.urlencoded({ extended: true, limit: "8mb" }));
 
 // Initialize Gemini Client Lazily & Safely
 let aiClient: GoogleGenAI | null = null;
@@ -259,6 +260,30 @@ function getAuthenticatedAccount(req: Request): StoredAccount | null {
   if (!userId) return null;
   return registeredAccounts.find(a => a.id === userId) || null;
 }
+
+const aiRateLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    success: false,
+    error: "Too many AI requests from this IP. Please wait a few minutes before trying again.",
+  },
+});
+
+function requireAiAuth(req: Request, res: Response, next: NextFunction) {
+  const acct = getAuthenticatedAccount(req);
+  if (!acct) {
+    return res.status(401).json({
+      success: false,
+      error: "Authentication required to call AI endpoints.",
+    });
+  }
+  return next();
+}
+
+app.use("/api/ai", aiRateLimiter, requireAiAuth);
 
 // ==============================================================================
 // 1. HEALTH & SYSTEM STATUS ENDPOINT
@@ -1141,12 +1166,12 @@ app.post("/api/auth/register", (req: Request, res: Response) => {
   if (!normalizedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(normalizedEmail)) {
     return res.status(400).json({ success: false, error: "Please enter a valid email address (e.g. name@example.com)." });
   }
-  const mobileDigits = String(mobileNumber || "").replace(/\D/g, "");
-  if (mobileDigits.length < 8) {
-    return res.status(400).json({ success: false, error: "Please enter a valid mobile number (at least 8 digits)." });
+  const mobileCleaned = String(mobileNumber || "").trim().replace(/[\s-]/g, "");
+  if (!/^(?:\+91)?[6-9]\d{9}$/.test(mobileCleaned)) {
+    return res.status(400).json({ success: false, error: "Please enter a valid 10-digit Indian mobile number (with optional +91)." });
   }
-  if (!password || String(password).length < 6) {
-    return res.status(400).json({ success: false, error: "Password must be at least 6 characters." });
+  if (!password || String(password).length < 8) {
+    return res.status(400).json({ success: false, error: "Password must be at least 8 characters." });
   }
   if (registeredAccounts.some(a => a.email === normalizedEmail)) {
     return res.status(409).json({ success: false, error: "An account with this email already exists." });
@@ -1291,8 +1316,8 @@ app.post("/api/auth/change-password", (req: Request, res: Response) => {
     return res.status(401).json({ success: false, error: "Please sign in to change your password." });
   }
   const { currentPassword, newPassword } = req.body || {};
-  if (!currentPassword || !newPassword || String(newPassword).length < 6) {
-    return res.status(400).json({ success: false, error: "Please enter your current password and a new password (at least 6 characters)." });
+  if (!currentPassword || !newPassword || String(newPassword).length < 8) {
+    return res.status(400).json({ success: false, error: "Please enter your current password and a new password (at least 8 characters)." });
   }
   const candidateHash = hashPassword(String(currentPassword), account.passwordSalt);
   const aBuf = Buffer.from(candidateHash, "hex");

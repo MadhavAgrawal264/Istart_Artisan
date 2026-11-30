@@ -16,6 +16,7 @@ export type RouteName =
   | "contact"
   | "login"
   | "register"
+  | "verify"
   | "artisan-dashboard"
   | "buyer-dashboard";
 
@@ -28,7 +29,7 @@ export interface ParsedRoute {
 
 export function getBasePath(): string {
   try {
-    const raw = (import.meta as any)?.env?.BASE_URL || "/";
+    const raw = import.meta.env.BASE_URL || "/";
     if (raw === "./" || raw === "") return "/";
     return raw.endsWith("/") ? raw : `${raw}/`;
   } catch {
@@ -59,7 +60,7 @@ export function buildFullPath(appPath: string): string {
 export function resolveApiUrl(apiPath: string): string {
   const clean = apiPath.startsWith("/") ? apiPath : `/${apiPath}`;
   try {
-    const rawBase = String((import.meta as any)?.env?.VITE_API_BASE_URL || "").trim();
+    const rawBase = String(import.meta.env.VITE_API_BASE_URL || "").trim();
     if (rawBase) {
       return `${rawBase.replace(/\/+$/, "")}${clean}`;
     }
@@ -115,6 +116,10 @@ export function parseCurrentLocation(): ParsedRoute {
   }
   if (path === "/register") {
     return { name: "register", path, params: {}, query };
+  }
+  if (path.startsWith("/verify/")) {
+    const id = decodeURIComponent(path.slice("/verify/".length));
+    return { name: "verify", path, params: { id }, query };
   }
   if (path === "/artisan/dashboard") {
     return { name: "artisan-dashboard", path, params: {}, query };

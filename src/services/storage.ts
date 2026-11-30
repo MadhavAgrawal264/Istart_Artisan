@@ -417,3 +417,221 @@ export class OfflineSyncManager {
     return this.queue;
   }
 }
+
+// ==============================================================================
+// IDEMPOTENT ACTION OUTBOX (OFFLINE PUBLISH & REPLY QUEUE WITH REPLAY DEDUP)
+// ==============================================================================
+
+export type OutboxActionType = "publish" | "reply";
+
+export interface OutboxActionItem<T = any> {
+  idempotencyKey: string;
+  actionType: OutboxActionType;
+  payload: T;
+  queuedAt: string;
+}
+
+const OUTBOX_DB_NAME = "ArtisanOutboxDB_v1";
+const OUTBOX_STORE = "pending_actions";
+const OUTBOX_LS_KEY = "artisan_idempotent_outbox_v1";
+const OUTBOX_PROCESSED_LS_KEY = "artisan_processed_outbox_keys_v1";
+
+export function generateIdempotencyKey(): string {
+  if (typeof crypto !== "undefined" && crypto.randomUUID) {
+    return crypto.randomUUID();
+  }
+  return `idemp-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+}
+
+export class IdempotentOutbox {
+  private simulatedOffline = false;
+  private memoryQueue: OutboxActionItem[] = [];
+  private processedKeys = new Set<string>();
+  private listener?: (waitingCount: number, isOffline: boolean) => void;
+
+  constructor(onUpdate?: (waitingCount: number, isOffline: boolean) => void) {
+    this.listener = onUpdate;
+    this.loadProcessedKeys();
+    this.loadInitialFallbackQueue();
+  }
+
+  public isOffline(): boolean {
+    const navOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+    return this.simulatedOffline || navOffline;
+  }
+
+  public isSimulatedOffline(): boolean {
+    return this.simulatedOffline;
+  }
+
+  public async setSimulatedOffline(offline: boolean): Promise<void> {
+    this.simulatedOffline = Boolean(offline);
+    const pending = await this.getAll();
+    this.emit(pending.length);
+  }
+
+  public async enqueue<T>(
+    actionType: OutboxActionType,
+    payload: T,
+    explicitKey?: string
+  ): Promise<OutboxActionItem<T>> {
+    const item: OutboxActionItem<T> = {
+      idempotencyKey: explicitKey || generateIdempotencyKey(),
+      actionType,
+      payload,
+      queuedAt: new Date().toISOString(),
+    };
+
+    const existing = await this.getAll();
+    // Deduplicate on identical idempotency key already waiting or already processed
+    if (
+      this.processedKeys.has(item.idempotencyKey) ||
+      existing.some((q) => q.idempotencyKey === item.idempotencyKey)
+    ) {
+      return item;
+    }
+
+    const db = await this.openIndexedDB();
+    if (db) {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction([OUTBOX_STORE], "readwrite");
+        tx.objectStore(OUTBOX_STORE).put(item);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error || new Error("Outbox write error"));
+      });
+    } else {
+      this.memoryQueue.push(item);
+      this.saveFallbackQueue(this.memoryQueue);
+    }
+
+    const updated = await this.getAll();
+    this.emit(updated.length);
+    return item;
+  }
+
+  public async getAll(): Promise<OutboxActionItem[]> {
+    const db = await this.openIndexedDB();
+    if (db) {
+      return new Promise((resolve, reject) => {
+        const tx = db.transaction([OUTBOX_STORE], "readonly");
+        const req = tx.objectStore(OUTBOX_STORE).getAll();
+        req.onsuccess = () => resolve((req.result || []) as OutboxActionItem[]);
+        req.onerror = () => reject(req.error || new Error("Outbox read error"));
+      });
+    }
+    return [...this.memoryQueue];
+  }
+
+  public async remove(idempotencyKey: string): Promise<void> {
+    const db = await this.openIndexedDB();
+    if (db) {
+      await new Promise<void>((resolve, reject) => {
+        const tx = db.transaction([OUTBOX_STORE], "readwrite");
+        tx.objectStore(OUTBOX_STORE).delete(idempotencyKey);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => reject(tx.error);
+      });
+    } else {
+      this.memoryQueue = this.memoryQueue.filter((i) => i.idempotencyKey !== idempotencyKey);
+      this.saveFallbackQueue(this.memoryQueue);
+    }
+  }
+
+  /**
+   * Replays all pending actions strictly once per idempotencyKey.
+   */
+  public async replayAll(
+    executor: (item: OutboxActionItem) => Promise<void>
+  ): Promise<{ replayed: number; skippedDuplicates: number }> {
+    if (this.isOffline()) {
+      return { replayed: 0, skippedDuplicates: 0 };
+    }
+
+    const items = await this.getAll();
+    let replayed = 0;
+    let skippedDuplicates = 0;
+
+    for (const item of items) {
+      if (this.processedKeys.has(item.idempotencyKey)) {
+        skippedDuplicates++;
+        await this.remove(item.idempotencyKey);
+        continue;
+      }
+      await executor(item);
+      this.processedKeys.add(item.idempotencyKey);
+      this.saveProcessedKeys();
+      await this.remove(item.idempotencyKey);
+      replayed++;
+    }
+
+    const remaining = await this.getAll();
+    this.emit(remaining.length);
+    return { replayed, skippedDuplicates };
+  }
+
+  private emit(waitingCount: number): void {
+    this.listener?.(waitingCount, this.isOffline());
+  }
+
+  private async openIndexedDB(): Promise<IDBDatabase | null> {
+    if (typeof window === "undefined" || !window.indexedDB) {
+      return null;
+    }
+    return new Promise((resolve) => {
+      try {
+        const req = window.indexedDB.open(OUTBOX_DB_NAME, 1);
+        req.onupgradeneeded = () => {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(OUTBOX_STORE)) {
+            db.createObjectStore(OUTBOX_STORE, { keyPath: "idempotencyKey" });
+          }
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch {
+        resolve(null);
+      }
+    });
+  }
+
+  private loadInitialFallbackQueue(): void {
+    try {
+      if (typeof localStorage === "undefined") return;
+      const parsed = JSON.parse(localStorage.getItem(OUTBOX_LS_KEY) || "[]");
+      if (Array.isArray(parsed)) this.memoryQueue = parsed;
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private saveFallbackQueue(items: OutboxActionItem[]): void {
+    try {
+      if (typeof localStorage === "undefined") return;
+      localStorage.setItem(OUTBOX_LS_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore storage errors
+    }
+  }
+
+  private loadProcessedKeys(): void {
+    try {
+      if (typeof localStorage === "undefined") return;
+      const parsed = JSON.parse(localStorage.getItem(OUTBOX_PROCESSED_LS_KEY) || "[]");
+      if (Array.isArray(parsed)) {
+        parsed.forEach((k) => this.processedKeys.add(String(k)));
+      }
+    } catch {
+      // Ignore
+    }
+  }
+
+  private saveProcessedKeys(): void {
+    try {
+      if (typeof localStorage === "undefined") return;
+      const tail = Array.from(this.processedKeys).slice(-200);
+      localStorage.setItem(OUTBOX_PROCESSED_LS_KEY, JSON.stringify(tail));
+    } catch {
+      // Ignore
+    }
+  }
+}

@@ -2,6 +2,8 @@
   "demoMeta": {
     "disclaimerEn": "Sample data for demonstration only. Changes stay isolated and real payments or external transactions are disabled.",
     "disclaimerHi": "केवल डेमो के लिए नमूना डेटा। बदलाव सुरक्षित और अलग रहते हैं तथा वास्तविक भुगतान व बाहरी लेन-देन बंद हैं।",
+    "demoSigningPrivateKeyHex": "4152544953414e2d4953544152542d44454d4f2d4b45592d5631000000000000",
+    "demoSigningKeyNote": "Demo signing key, not for production",
     "demoCredentials": {
       "email": "meera.demo@artisan.example",
       "password": "DemoCraft@2026"
@@ -31,6 +33,64 @@
     "isPublic": true,
     "preferredLanguage": "hi"
   },
+  "districtPriceBand": {
+    "district": "Jaipur, Rajasthan",
+    "category": "Ceramics & Pottery",
+    "lowInr": 950,
+    "typicalInr": 1450,
+    "highInr": 2400
+  },
+  "aiCanned": {
+    "sampleVoiceTranscriptHi": "नमस्ते, मैं मीरा देवी सांगानेर जयपुर से बोल रही हूँ। मैंने क्वार्ट्ज पाउडर, मुल्तानी मिट्टी और बिना सीसे वाले कोबाल्ट नीले ग्लेज़ से हाथ से बना 10 इंच का फूलदान तैयार किया है। इसे बनाने में 8 घंटे लगे हैं।",
+    "sampleVoiceTranscriptEn": "Namaste, I am Meera Devi from Sanganer, Jaipur. I made a 10-inch hand-painted Blue Pottery flower vase using quartz stone powder, multani mitti, and lead-free cobalt glaze over 8 workshop hours.",
+    "analysis": {
+      "title": "Handcrafted Sanganer Cobalt Blue Pottery Vase (10 in)",
+      "detected_category": "Ceramics & Pottery",
+      "detected_materials": [
+        "Quartz Stone Powder",
+        "Fuller's Earth (Multani Mitti)",
+        "Cobalt Oxide Pigment",
+        "Lead-Free Mineral Glaze"
+      ],
+      "missing_material_prompt": "",
+      "product_description": "An authentic Jaipur Blue Pottery flower vase sculpted by Meera Devi of Kalakar Mahila SHG using traditional non-clay quartz dough. Hand-brushed with cobalt and turquoise floral motifs and kiln-fired at 820°C for lasting sheen.",
+      "heritage_story": "Crafted in the Sanganer cluster of Jaipur, Rajasthan, continuing centuries-old glazed stoneware techniques while ensuring safe lead-free finishes for modern homes.",
+      "tags": ["BluePottery", "JaipurCraft", "Sanganer", "SHGMade", "LeadFreeGlaze"],
+      "keywords": ["jaipur blue pottery vase", "handcrafted ceramic vase", "sanganer pottery", "cobalt floral pot", "artisan home decor"],
+      "confidence_score": 0.94
+    },
+    "translations": {
+      "hi": "सांगानेर, जयपुर की कलाकार महिला SHG की मीरा देवी द्वारा पारंपरिक क्वार्ट्ज पाउडर, मुल्तानी मिट्टी और सीसा-मुक्त कोबाल्ट ग्लेज़ से हाथ से निर्मित 10 इंच का ब्लू पॉटरी गुलदस्ता।",
+      "bn": "সাঙ্গানের, জয়পুরের কলাকার মহিলা SHG-এর মীরা দেবীর হাতে তৈরি খাঁটি জয়পুর ব্লু পটারি ফুলদানি, কোয়ার্টজ পাউডার ও সীসা-মুক্ত কোবাল্ট গ্লেজ দিয়ে তৈরি।",
+      "mr": "सांगानेर, जयपूर येथील कलाकार महिला SHG मधील मीरा देवी यांनी पारंपारिक क्वार्टझ पावडर व कोबाल्ट ग्लेझपासून हाताने बनवलेला ब्लू पॉटरी फुलदाणी.",
+      "ta": "ஜெய்ப்பூர் சாங்கனேர் கலாகர் மகளிர் சுயஉதவிக் குழுவின் மீரா தேவி கையால் வடிவமைத்த பாரம்பரிய நீல மட்பாண்ட பூச்சாடி.",
+      "te": "జైపూర్ సంగనేర్ కళాకర్ మహిళా SHG సభ్యురాలు మీరా దేవి చేతితో తయారు చేసిన సంప్రదాయ బ్లూ పాటరీ పూలకుండీ.",
+      "gu": "જયપુરના સાંગાનેરની કલાકાર મહિલા SHG ના મીરા દેવી દ્વારા પરંપરાગત ક્વાર્ટ્ઝ અને કોબાલ્ટ ગ્લેઝમાંથી હાથથી બનાવેલ બ્લુ પોટરી ફૂલદાની.",
+      "kn": "ಜೈಪುರದ ಸಾಂಗನೇರ್‌ನ ಕಲಾಕರ್ ಮಹಿಳಾ SHG ಯ ಮೀರಾ ದೇವಿ ಅವರು ಕೈಯಿಂದ ತಯಾರಿಸಿದ ಸಾಂಪ್ರದಾಯಿಕ ಬ್ಲೂ ಪಾಟರಿ ಹೂದಾನಿ.",
+      "od": "ଜୟପୁର ସାଙ୍ଗାନେରର କଳାକାର ମହିଳା SHG ର ମୀରା ଦେବୀଙ୍କ ଦ୍ୱାରା ହାତରେ ତିଆରି ପାରମ୍ପରିକ ବ୍ଲୁ ପୋଟରୀ ଫୁଲଦାନୀ।",
+      "en": "An authentic Jaipur Blue Pottery flower vase sculpted by Meera Devi of Kalakar Mahila SHG using traditional quartz stone powder and lead-free cobalt glaze."
+    },
+    "advisorQa": [
+      {
+        "questionEn": "How should I price a 6-hour blue pottery vase?",
+        "answerEn": "**Demo Advisor (Offline Sample):** Start with raw material bills (quartz clay + cobalt oxide + kiln fuel ≈ ₹375), add 6.5 hours × Rajasthan living-wage floor (₹95/hr = ₹618) plus ₹180 packing/kiln share = **₹1,173 base cost**. With a 24% fair workshop margin, **₹1,450** keeps your price safely inside the Jaipur ₹950–₹2,400 district band.",
+        "questionHi": "6 घंटे में बने फूलदान का सही दाम कैसे तय करें?",
+        "answerHi": "**डेमो सलाहकार (ऑफलाइन नमूना):** कच्चे माल (क्वार्ट्ज + कोबाल्ट + भट्टी ईंधन ≈ ₹375), 6.5 घंटे श्रम (₹95/घंटा = ₹618) और ₹180 पैकिंग मिलाकर **₹1,173 लागत** आती है। 24% मुनाफे के साथ **₹1,450** जयपुर की उचित कीमत सीमा के भीतर है।"
+      },
+      {
+        "questionEn": "How do SHG members split a 40-set pooled order?",
+        "answerEn": "**Demo Advisor (Offline Sample):** Assign each artisan lot capacities upfront in **kalakar Mahila SHG** (e.g. 6 to 8 sets per member). If one member cannot complete a lot, the Saga Reallocation step reserves and shifts remaining sets to peers with open kiln capacity and splits payouts in exact integer paise.",
+        "questionHi": "40 सेट के SHG ऑर्डर को समूह में कैसे बाँटें?",
+        "answerHi": "**डेमो सलाहकार (ऑफलाइन नमूना):** हर सदस्य की भट्टी क्षमता के अनुसार 6–8 सेट का लॉट तय करें। यदि कोई सदस्य व्यस्त हो, तो सागा री-एलोकेशन से वह लॉट अन्य सदस्य को जाता है और UPI भुगतान पैसे-पैसे के सटीक हिसाब से बंटता है।"
+      },
+      {
+        "questionEn": "How does Tier T3 boost buyer trust?",
+        "answerEn": "**Demo Advisor (Offline Sample):** **Tier T3 (Bill + Photo Evidence)** pairs your raw material purchase receipts with workshop photos and binds each piece with an Ed25519 QR provenance seal so domestic boutiques and export buyers can verify authenticity instantly.",
+        "questionHi": "टियर T3 से खरीदारों का भरोसा कैसे बढ़ता है?",
+        "answerHi": "**डेमो सलाहकार (ऑफलाइन नमूना):** **टियर T3 (बिल + फोटो प्रमाण)** आपकी सामग्री रसीदों और कार्यशाला तस्वीरों को Ed25519 QR प्रमाणन सील से जोड़ता है जिससे थोक व खुदरा खरीदार तुरंत जांच कर सकते हैं।"
+      }
+    ]
+  },
   "products": [
     {
       "id": "demo-bp-vase-01",
@@ -57,6 +117,8 @@
       "marketBenchmarkPrice": 1680,
       "leadTimeDays": 7,
       "tier": "T3",
+      "madeAt": "2026-11-15",
+      "district": "Jaipur, Rajasthan",
       "batchCode": "ART-JPR-2026-041",
       "status": "published",
       "isApprovedByArtisan": true,
@@ -88,6 +150,8 @@
       "marketBenchmarkPrice": 2950,
       "leadTimeDays": 10,
       "tier": "T3",
+      "madeAt": "2026-11-16",
+      "district": "Jaipur, Rajasthan",
       "batchCode": "ART-JPR-2026-042",
       "status": "published",
       "isApprovedByArtisan": true,
@@ -119,6 +183,8 @@
       "marketBenchmarkPrice": 2100,
       "leadTimeDays": 9,
       "tier": "T4",
+      "madeAt": "2026-11-18",
+      "district": "Jaipur, Rajasthan",
       "batchCode": "ART-JPR-2026-043",
       "status": "published",
       "isApprovedByArtisan": true,
@@ -148,8 +214,10 @@
       "profitMarginPercent": 24,
       "finalPrice": 1150,
       "marketBenchmarkPrice": 1350,
-      "leadTimeDays": 6,
+      "leadTimeDays": 7,
       "tier": "T3",
+      "madeAt": "2026-11-19",
+      "district": "Jaipur, Rajasthan",
       "batchCode": "ART-JPR-2026-044",
       "status": "published",
       "isApprovedByArtisan": true,
@@ -179,8 +247,10 @@
       "profitMarginPercent": 22,
       "finalPrice": 780,
       "marketBenchmarkPrice": 920,
-      "leadTimeDays": 4,
+      "leadTimeDays": 7,
       "tier": "T2",
+      "madeAt": "2026-11-20",
+      "district": "Jaipur, Rajasthan",
       "batchCode": "ART-JPR-2026-045",
       "status": "draft",
       "isApprovedByArtisan": false,
@@ -261,12 +331,28 @@
       "type": "SHG Pooled",
       "customer": "Dastkar Craft Pool · New Delhi",
       "itemSummary": "40 × Tea Sets (Kalakar Mahila SHG · Meera share: 8 sets)",
-      "amount": 21200,
+      "amount": 106000,
       "status": "SHG Quality Checked",
       "tone": "lavender",
       "note": "Cluster Officer Tier 3 verified"
     }
   ],
+  "shgCollectiveOrder": {
+    "orderId": "ORD-SHG-5508",
+    "shgName": "Kalakar Mahila SHG",
+    "totalUnits": 40,
+    "totalAmountPaise": 10600007,
+    "unitLabel": "Tea Sets",
+    "demoUpiPayeeVpa": "demo-shg@okicici",
+    "members": [
+      { "id": "m1", "name": "Meera Devi", "role": "Lead Kiln Maker", "assignedUnits": 8, "maxCapacity": 12, "dropped": false },
+      { "id": "m2", "name": "Kanta Sharma", "role": "Brushwork Artisan", "assignedUnits": 7, "maxCapacity": 10, "dropped": false },
+      { "id": "m3", "name": "Rekha Prajapat", "role": "Glaze Specialist", "assignedUnits": 7, "maxCapacity": 11, "dropped": false },
+      { "id": "m4", "name": "Suman Verma", "role": "Molding & Shaping", "assignedUnits": 6, "maxCapacity": 9, "dropped": false },
+      { "id": "m5", "name": "Laxmi Rathore", "role": "Kiln Finishing", "assignedUnits": 6, "maxCapacity": 10, "dropped": false },
+      { "id": "m6", "name": "Geeta Kumhar", "role": "Quality & Packing", "assignedUnits": 6, "maxCapacity": 9, "dropped": false }
+    ]
+  },
   "incomeLedger": {
     "totalSixMonthEarnings": 148500,
     "months": [

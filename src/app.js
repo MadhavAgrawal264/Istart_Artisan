@@ -7,9 +7,24 @@ import { TRANSLATIONS, SUPPORTED_LANGUAGES } from "./translations.js";
 import { INITIAL_PRODUCTS, INITIAL_ARTISANS, CRAFT_CATEGORIES, INDIAN_STATES } from "./catalog-data.js";
 import { applyStudioEnhancement, generateMarketStallCard } from "./canvas-tools.js";
 import { MaterialPricingWizardController } from "./components/material-pricing-wizard.ts";
-import { authService, getDashboardRouteForRole, getDemoCredentials } from "./services/auth.ts";
+import { authService, getDashboardRouteForRole, getDemoCredentials, isValidIndianMobile } from "./services/auth.ts";
 import { parseCurrentLocation, navigateTo, buildFullPath, resolveApiUrl, isJsonResponse } from "./router.ts";
 import { scrollChoreographer } from "./services/scrollytelling.ts";
+import { getTierBadgeHTML, renderTierMeaningContentHTML } from "./services/tiers.ts";
+import {
+  setDemoSigningPrivateKeyHex,
+  signProvenanceRecord,
+  saveProvenanceEnvelope,
+  buildVerificationUrl,
+} from "./services/provenance.ts";
+import { IdempotentOutbox } from "./services/storage.ts";
+import {
+  simulateMemberDropoutSaga,
+  renderShgCollectivePanel,
+  renderVerifyProvenanceView,
+} from "./services/shg.ts";
+import { initGuidedTour, openGuidedTour } from "./tour.ts";
+import { SITE_CONFIG } from "./site-config.js";
 
 
 // ==============================================================================
@@ -33,6 +48,8 @@ const state = {
   demoOrders: [],
   demoIncomeLedger: null,
   demoDataset: null,
+  demoShgCollective: null,
+  wizardReadbackApproved: false,
 
   // Dashboard catalog filters
   searchQuery: "",
@@ -122,6 +139,52 @@ const DEMO_PRODUCTS_KEY = "artisan_demo_products_v1";
 const DEMO_INQUIRIES_KEY = "artisan_demo_inquiries_v1";
 const DEMO_PROFILE_KEY = "artisan_demo_profile_v1";
 
+function updateOutboxBadgeUI(waitingCount, isOffline) {
+  const badge = document.getElementById("dash-outbox-badge");
+  const simBtn = document.getElementById("dash-btn-simulate-offline");
+  if (simBtn) {
+    simBtn.setAttribute("aria-pressed", isOffline ? "true" : "false");
+    simBtn.textContent = isOffline ? "Offline Simulated (Reconnect)" : "Simulate offline";
+    simBtn.classList.toggle("bg-[#EBC5A9]", isOffline);
+    simBtn.classList.toggle("bg-white", !isOffline);
+  }
+  if (badge) {
+    const showBadge = isDemoMode() && (isOffline || waitingCount > 0);
+    badge.classList.toggle("hidden", !showBadge);
+    badge.textContent = `Offline: ${waitingCount} ${waitingCount === 1 ? "action" : "actions"} waiting`;
+  }
+}
+
+const demoOutbox = new IdempotentOutbox((waitingCount, isOffline) => {
+  updateOutboxBadgeUI(waitingCount, isOffline);
+});
+
+async function replayDemoOutboxActions() {
+  if (!isDemoMode() || demoOutbox.isOffline()) return;
+  const res = await demoOutbox.replayAll(async (item) => {
+    if (item.actionType === "publish" && item.payload) {
+      const prod = item.payload;
+      if (!state.myProducts.some((p) => p.id === prod.id)) {
+        state.myProducts.unshift(prod);
+        saveDemoProducts();
+      }
+    } else if (item.actionType === "reply" && item.payload) {
+      const { id, status, artisanReply } = item.payload;
+      const idx = state.inquiries.findIndex((i) => i.id === id);
+      if (idx >= 0) {
+        state.inquiries[idx] = { ...state.inquiries[idx], status, artisanReply };
+        saveDemoInquiries();
+      }
+    }
+  });
+  if (res.replayed > 0) {
+    showToast(`Replayed ${res.replayed} offline action(s) once (idempotent).`, "success");
+    renderDashboard();
+    renderCatalog();
+    renderArtisanStudio();
+  }
+}
+
 function isDemoMode() {
   return Boolean(state.authUser?.isDemo);
 }
@@ -192,16 +255,38 @@ async function loadDemoDashboardData() {
   }
   state.currentArtisan = savedDemoProfile ? { ...basePersona, ...savedDemoProfile, profileImage: savedDemoProfile.profileImage || avatarUrl } : basePersona;
 
-  const baseProducts = (Array.isArray(ds.products) ? ds.products : []).map((p) => {
+  setDemoSigningPrivateKeyHex(ds.demoMeta?.demoSigningPrivateKeyHex || null);
+
+  const baseProducts = [];
+  for (const p of Array.isArray(ds.products) ? ds.products : []) {
     const imgUrl = getPotteryArtDataUrl(p.artKey);
-    return {
+    const item = {
       ...p,
       artisanId: basePersona.id,
       images: [imgUrl],
       imageUrl: imgUrl,
       enhancedImageUrl: imgUrl,
     };
-  });
+    if (ds.demoMeta?.demoSigningPrivateKeyHex) {
+      try {
+        const env = await signProvenanceRecord({
+          productId: item.id,
+          artisanId: basePersona.id,
+          craft: item.title,
+          materials: item.materials || ["Quartz Clay"],
+          tier: item.tier || "T3",
+          madeAt: item.madeAt || "2026-11-15",
+          district: item.district || "Jaipur, Rajasthan",
+        });
+        saveProvenanceEnvelope(env);
+        item.provenanceSig = env.signatureHex;
+        item.provenanceUrl = env.verificationPath;
+      } catch {
+        // Ignore signing issues if unavailable
+      }
+    }
+    baseProducts.push(item);
+  }
 
   try {
     const savedDemoProds = JSON.parse(localStorage.getItem(DEMO_PRODUCTS_KEY) || "null");
@@ -209,6 +294,13 @@ async function loadDemoDashboardData() {
   } catch {
     state.myProducts = baseProducts;
   }
+
+  // Ensure every demo product in state has a verification link cached
+  state.myProducts.forEach((p) => {
+    if (p.provenanceSig && !p.provenanceUrl) {
+      p.provenanceUrl = buildVerificationUrl(p.id, p.provenanceSig);
+    }
+  });
 
   try {
     const savedDemoInq = JSON.parse(localStorage.getItem(DEMO_INQUIRIES_KEY) || "null");
@@ -219,6 +311,14 @@ async function loadDemoDashboardData() {
 
   state.demoOrders = Array.isArray(ds.orders) ? ds.orders : [];
   state.demoIncomeLedger = ds.incomeLedger || null;
+  if (ds.shgCollectiveOrder && !state.demoShgCollective) {
+    state.demoShgCollective = {
+      ...ds.shgCollectiveOrder,
+      members: ds.shgCollectiveOrder.members.map((m) => ({ ...m })),
+      sagaLog: [],
+      dropoutSimulated: false,
+    };
+  }
 }
 
 function saveDemoProducts() {
@@ -257,6 +357,25 @@ function clearDemoLocalOverrides() {
 
 function apiFetch(apiPath, options = {}) {
   return fetch(resolveApiUrl(apiPath), options);
+}
+
+async function fetchWithTimeout(apiPath, options = {}, timeoutMs = 4000) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await apiFetch(apiPath, { ...options, signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+function getDemoAiCanned() {
+  return state.demoDataset?.aiCanned || null;
+}
+
+function buildVerifyHref(product) {
+  const base = `/verify/${encodeURIComponent(product.id)}`;
+  return product.provenanceSig ? `${base}?sig=${encodeURIComponent(product.provenanceSig)}` : base;
 }
 
 function loadLocalOverrides() {
@@ -318,6 +437,8 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupAudioTTS();
 
   // Public site & authentication setup
+  applySiteConfig();
+  bindModalAccessibility();
   setupPublicRouter();
   setupPublicExploreFilters();
   setupPublicInteractions();
@@ -415,6 +536,8 @@ document.addEventListener("DOMContentLoaded", async () => {
     wizard.init(pricingMount);
   }
 
+  setupGuidedTourAndOffline();
+
   // Apply initial translations and render views
   applyTranslations();
   renderHomeFeaturedProducts();
@@ -423,6 +546,99 @@ document.addEventListener("DOMContentLoaded", async () => {
   renderCatalog();
   renderArtisanStudio();
 });
+
+function setupGuidedTourAndOffline() {
+  initGuidedTour([
+    {
+      number: 1,
+      title: "Artisan Studio Overview",
+      deckSlide: "Slide 1 · Problem",
+      summary: "Meera Devi (Sanganer, Jaipur) operates at Tier T3 (Bill + Photo Verified) within Kalakar Mahila SHG (14 members) with transparent listings, orders, and ledger.",
+      actionLabel: "Show Overview",
+      navigate: () => switchTab("home"),
+    },
+    {
+      number: 2,
+      title: "Voice + Photo Capture",
+      deckSlide: "Slide 2 · Capture",
+      summary: "Tap Use Sample Craft Photo + Tap to Speak (or sample Hindi voice note) to auto-detect materials & craft narrative offline in demo.",
+      actionLabel: "Open Capture",
+      navigate: () => { switchTab("cataloging"); goToWizardStep(1); },
+    },
+    {
+      number: 3,
+      title: "Studio Background Polish",
+      deckSlide: "Slide 3 · Studio",
+      summary: "Review AI/canned multilingual details, translate into 9 Indian languages, and apply clean Canvas studio lighting polish.",
+      actionLabel: "Open Step 2",
+      navigate: () => { switchTab("cataloging"); goToWizardStep(2); },
+    },
+    {
+      number: 4,
+      title: "Deterministic Fair-Price Check",
+      deckSlide: "Slide 4 · Fair Pricing",
+      summary: "Bill of Materials, Rajasthan living-wage floor, and Jaipur district price band calculated strictly in integer paise (no AI in money math).",
+      actionLabel: "Open Fair Pricing",
+      navigate: () => switchTab("pricing-engine"),
+    },
+    {
+      number: 5,
+      title: "Read-Back Gate & Channels",
+      deckSlide: "Slide 5 · Approve",
+      summary: "Publish remains locked until artisan hears audio read-back or confirms review; supports simulated ONDC, Rajasthan e-Bazaar, and IndiaHandmade feeds.",
+      actionLabel: "Open Step 3",
+      navigate: () => { switchTab("cataloging"); goToWizardStep(3); },
+    },
+    {
+      number: 6,
+      title: "Ed25519 QR Provenance Seal",
+      deckSlide: "Slide 6 · Verify",
+      summary: "Each published product generates a scannable QR linking to /verify/:id showing live Ed25519 signature verification and a Demo tamper-test toggle.",
+      actionLabel: "Open Verify Seal",
+      navigate: async () => { await navigateAndRender("/verify/demo-bp-vase-01"); },
+    },
+    {
+      number: 7,
+      title: "Buyer Discovery & Voice Search",
+      deckSlide: "Slide 7 · Buyer View",
+      summary: "Buyers search by voice or filter across states, inspect Four-Tier T1–T4 reliability badges and lead time, and send direct enquiries.",
+      actionLabel: "Open Explore",
+      navigate: async () => { await navigateAndRender("/explore"); },
+    },
+    {
+      number: 8,
+      title: "SHG Collective Pooling & UPI Split",
+      deckSlide: "Slide 8 · SHG Scale",
+      summary: "Inspect Kalakar Mahila SHG's 40-set pooled order, simulate a member dropping out via Saga Reallocation, and verify exact-paise UPI splits.",
+      actionLabel: "Back to SHG Panel",
+      navigate: async () => {
+        await navigateAndRender("/artisan/dashboard");
+        switchTab("home");
+        setTimeout(() => document.getElementById("dash-shg-collective-panel")?.scrollIntoView({ behavior: "smooth" }), 120);
+      },
+    },
+  ]);
+
+  document.getElementById("dash-btn-guided-tour")?.addEventListener("click", () => {
+    openGuidedTour(0);
+  });
+
+  document.getElementById("dash-btn-simulate-offline")?.addEventListener("click", async () => {
+    const nextOffline = !demoOutbox.isSimulatedOffline();
+    await demoOutbox.setSimulatedOffline(nextOffline);
+    if (!nextOffline) {
+      await replayDemoOutboxActions();
+    } else {
+      showToast("Offline simulation active. Publish or Enquiry Reply actions will queue in IndexedDB outbox.", "warning");
+    }
+  });
+
+  window.addEventListener("online", () => {
+    if (isDemoMode() && !demoOutbox.isSimulatedOffline()) {
+      replayDemoOutboxActions();
+    }
+  });
+}
 
 // ==============================================================================
 // 1. TRANSLATION ENGINE & ACCESSIBILITY
@@ -433,20 +649,35 @@ function t(key) {
 }
 
 function setupLanguageSelector() {
-  const select = document.getElementById("lang-select");
-  if (!select) return;
-
-  select.innerHTML = SUPPORTED_LANGUAGES.map(
+  const optionsHtml = SUPPORTED_LANGUAGES.map(
     l => `<option value="${l.code}" ${l.code === state.currentLang ? "selected" : ""}>${l.name} (${l.label})</option>`
   ).join("");
 
-  select.addEventListener("change", (e) => {
-    state.currentLang = e.target.value;
-    applyTranslations();
-    syncAdvisorLangToggle();
-    renderDashboard();
-    renderCatalog();
-    renderArtisanStudio();
+  const ids = ["lang-select", "public-lang-select", "public-mobile-lang-select"];
+  const syncAllSelects = () => {
+    ids.forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = state.currentLang;
+    });
+    const settingsSel = document.getElementById("settings-lang-select");
+    if (settingsSel) settingsSel.value = state.currentLang;
+  };
+
+  ids.forEach((id) => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = optionsHtml;
+    sel.addEventListener("change", (e) => {
+      state.currentLang = e.target.value;
+      syncAllSelects();
+      applyTranslations();
+      syncAdvisorLangToggle();
+      renderHomeFeaturedProducts();
+      renderPublicExplore();
+      renderDashboard();
+      renderCatalog();
+      renderArtisanStudio();
+    });
   });
 }
 
@@ -747,7 +978,7 @@ function setupPublicRouter() {
 
 function navigateAndRender(appPath, replace = false) {
   const route = navigateTo(appPath, replace);
-  applyRoute(route);
+  return applyRoute(route);
 }
 
 function syncPublicAuthHeader() {
@@ -783,12 +1014,24 @@ function syncPublicAuthHeader() {
   }
 }
 
-function prefillDemoLoginFields() {
+function prefillDemoLoginFields({ resetCleared = false } = {}) {
   const emailEl = document.getElementById("login-email");
   const passEl = document.getElementById("login-password");
   const creds = getDemoCredentials();
-  if (emailEl && !emailEl.dataset.userCleared) emailEl.value = creds.email;
-  if (passEl && !passEl.dataset.userCleared) passEl.value = creds.password;
+
+  if (resetCleared) {
+    if (emailEl) delete emailEl.dataset.userCleared;
+    if (passEl) delete passEl.dataset.userCleared;
+  }
+
+  if (emailEl && !emailEl.dataset.userCleared) {
+    emailEl.setAttribute("autocomplete", "off");
+    emailEl.value = creds.email;
+  }
+  if (passEl && !passEl.dataset.userCleared) {
+    passEl.setAttribute("autocomplete", "off");
+    passEl.value = creds.password;
+  }
 }
 
 async function applyRoute(route) {
@@ -885,8 +1128,28 @@ async function applyRoute(route) {
     renderPublicProductDetail(route.params.id);
   } else if (route.name === "public-artisan") {
     renderPublicArtisanPage(route.params.id);
+  } else if (route.name === "verify") {
+    const container = document.getElementById("public-verify-container");
+    if (container) {
+      if (route.params.id.startsWith("demo-") && state.myProducts.length === 0) {
+        await loadDemoDashboardData();
+      }
+      const allPool = [...state.myProducts, ...state.products];
+      const product = allPool.find(p => p.id === route.params.id) || null;
+      const artisan = product
+        ? (state.artisans.find(a => a.id === product.artisanId) || (state.currentArtisan?.id === product.artisanId ? state.currentArtisan : null))
+        : (route.params.id.startsWith("demo-") ? state.currentArtisan : null);
+      await renderVerifyProvenanceView({
+        container,
+        productId: route.params.id,
+        sigFromUrl: route.query?.get("sig") || "",
+        product,
+        artisan,
+        isDemoMode: isDemoMode(),
+      });
+    }
   } else if (route.name === "login") {
-    prefillDemoLoginFields();
+    prefillDemoLoginFields({ resetCleared: true });
   } else if (route.name === "register") {
     const typeParam = route.query?.get("type");
     const regSelect = document.getElementById("reg-account-type");
@@ -912,10 +1175,14 @@ function renderHomeFeaturedProducts() {
 
   container.innerHTML = published.map(p => {
     const artisan = state.artisans.find(a => a.id === p.artisanId) || state.currentArtisan;
+    const tierHtml = getTierBadgeHTML(p.tier || artisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
+    const leadTimeText = p.leadTime || "Made to order, 7–10 days";
+    const verifyHref = buildVerifyHref(p);
     return `
       <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
-        <div class="aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
-          <img src="${p.enhancedImageUrl || p.imageUrl}" alt="${escapeHtml(p.title)}" loading="lazy" class="w-full h-full object-cover" />
+        <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
+          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" loading="lazy" class="w-full h-full object-cover" />
+          <div class="absolute top-2.5 left-2.5">${tierHtml}</div>
         </div>
         <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
           <div>
@@ -924,9 +1191,13 @@ function renderHomeFeaturedProducts() {
               <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#292929] hover:underline">${escapeHtml(artisan.fullName)}</a>
               • ${escapeHtml(p.originState || artisan.state || "India")}
             </p>
+            <div class="text-xs text-[#3F4D22] font-medium mt-1">${escapeHtml(leadTimeText)}</div>
           </div>
           <div class="pt-3 border-t border-[#E6E4DD] flex items-center justify-between gap-2">
-            <span class="font-serif font-bold text-lg text-[#292929]">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
+            <div>
+              <span class="font-serif font-bold text-lg text-[#292929] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
+              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">Verify Seal →</a>
+            </div>
             <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="px-4 py-2 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] text-xs font-semibold transition-colors">
               View Product
             </a>
@@ -943,6 +1214,51 @@ function setupPublicExploreFilters() {
   const stateEl = document.getElementById("public-explore-state");
   const priceEl = document.getElementById("public-explore-price");
   const priceValEl = document.getElementById("public-explore-price-val");
+  const voiceBtn = document.getElementById("public-explore-voice-btn");
+  const sampleVoiceBtn = document.getElementById("public-explore-sample-voice-btn");
+
+  const runExploreSearch = (query) => {
+    state.publicFilters.search = query;
+    if (searchEl) searchEl.value = query;
+    renderPublicExplore();
+  };
+
+  voiceBtn?.addEventListener("click", () => {
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      showToast("Voice search not supported in this browser — using sample search.", "info");
+      runExploreSearch("Pottery");
+      return;
+    }
+    try {
+      const rec = new SpeechRecognition();
+      const localeMap = { hi: "hi-IN", bn: "bn-IN", mr: "mr-IN", ta: "ta-IN", te: "te-IN", gu: "gu-IN", kn: "kn-IN", od: "or-IN", en: "en-IN" };
+      rec.lang = localeMap[state.currentLang] || "hi-IN";
+      rec.interimResults = false;
+      voiceBtn.classList.add("ring-2", "ring-[#556436]");
+      rec.onresult = (ev) => {
+        const transcript = ev.results?.[0]?.[0]?.transcript || "";
+        if (transcript) {
+          runExploreSearch(transcript);
+          showToast(`Voice search: "${transcript}"`, "success");
+        }
+      };
+      rec.onerror = () => {
+        voiceBtn.classList.remove("ring-2", "ring-[#556436]");
+        showToast("Voice capture unavailable — tap Sample Voice Search or type to filter.", "warning");
+      };
+      rec.onend = () => voiceBtn.classList.remove("ring-2", "ring-[#556436]");
+      rec.start();
+    } catch {
+      voiceBtn.classList.remove("ring-2", "ring-[#556436]");
+      runExploreSearch("Pottery");
+    }
+  });
+
+  sampleVoiceBtn?.addEventListener("click", () => {
+    runExploreSearch("Jaipur Blue Pottery");
+    showToast('Simulated voice query: "Jaipur Blue Pottery"', "info");
+  });
 
   if (catEl) {
     catEl.innerHTML = CRAFT_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
@@ -1024,24 +1340,32 @@ function renderPublicExplore() {
 
   grid.innerHTML = filtered.map(p => {
     const artisan = state.artisans.find(a => a.id === p.artisanId) || state.currentArtisan;
+    const tierHtml = getTierBadgeHTML(p.tier || artisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
+    const leadTimeText = p.leadTime || "Made to order, 7–10 days";
+    const verifyHref = buildVerifyHref(p);
     return `
       <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
         <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
-          <img src="${p.enhancedImageUrl || p.imageUrl}" alt="${escapeHtml(p.title)}" loading="lazy" class="w-full h-full object-cover" />
-          <span class="absolute bottom-3 right-3 bg-white/95 text-[#292929] text-[11px] font-medium px-2.5 py-0.5 rounded-full border border-[#E6E4DD]">
+          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" loading="lazy" class="w-full h-full object-cover" />
+          <div class="absolute top-3 left-3">${tierHtml}</div>
+          <span class="absolute bottom-3 right-3 bg-white/95 text-[#292929] text-xs font-medium px-2.5 py-0.5 rounded-full border border-[#E6E4DD]">
             ${escapeHtml(p.originState || "India")}
           </span>
         </div>
         <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
           <div>
-            <div class="text-[11px] font-semibold text-[#3F4D22] uppercase tracking-wide">${escapeHtml(p.category)}</div>
+            <div class="text-xs font-semibold text-[#3F4D22] uppercase tracking-wide">${escapeHtml(p.category)}</div>
             <h3 class="font-serif font-bold text-[#292929] text-base leading-snug line-clamp-2 mt-1">${escapeHtml(p.title)}</h3>
             <p class="text-xs text-[#5C5C57] mt-1">
               <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#292929] hover:underline">${escapeHtml(artisan.fullName)}</a>
             </p>
+            <div class="text-xs text-[#3F4D22] font-medium mt-1">${escapeHtml(leadTimeText)}</div>
           </div>
           <div class="pt-3 border-t border-[#E6E4DD] flex items-center justify-between gap-2">
-            <span class="font-serif font-bold text-lg text-[#292929]">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
+            <div>
+              <span class="font-serif font-bold text-lg text-[#292929] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
+              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">Verify Seal →</a>
+            </div>
             <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="px-4 py-2 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs font-semibold transition-colors">
               View Product
             </a>
@@ -1056,7 +1380,7 @@ function renderPublicProductDetail(productId) {
   const container = document.getElementById("public-product-detail-container");
   if (!container) return;
 
-  const product = state.products.find(p => p.id === productId);
+  const product = state.products.find(p => p.id === productId) || state.myProducts.find(p => p.id === productId);
   if (!product) {
     container.innerHTML = `
       <div class="text-center py-12 space-y-3">
@@ -1072,26 +1396,34 @@ function renderPublicProductDetail(productId) {
   const mats = Array.isArray(product.materials) ? product.materials.join(", ") : (product.materials || "Natural Materials");
   const rawPhone = (artisan.phone || "").replace(/\D/g, "");
   const waText = encodeURIComponent(`Namaste ${artisan.fullName}! I saw "${product.title}" on ARTISAN (₹${product.finalPrice}) and would like to know more.`);
+  const tierHtml = getTierBadgeHTML(product.tier || artisan.tierCode || "T3", { showHelpTrigger: true });
+  const verifyHref = buildVerifyHref(product);
+  const leadTimeText = product.leadTime || "Made to order, 7–10 days";
 
   container.innerHTML = `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <div class="lg:col-span-6 space-y-4">
         <div class="aspect-[4/3] rounded-2xl overflow-hidden bg-[#F0EFF5] border border-[#E6E4DD]">
-          <img src="${product.enhancedImageUrl || product.imageUrl}" alt="${escapeHtml(product.title)}" class="w-full h-full object-cover" />
+          <img src="${escapeHtml(product.enhancedImageUrl || product.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(product.title)}" class="w-full h-full object-cover" />
         </div>
       </div>
 
       <div class="lg:col-span-6 space-y-5">
         <div class="flex flex-wrap items-center gap-2">
           <span class="px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">${escapeHtml(product.category)}</span>
+          ${tierHtml}
+          <span class="px-3 py-1 rounded-full bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] text-xs font-medium">${escapeHtml(leadTimeText)}</span>
           ${product.hasGiTag ? `<span class="px-3 py-1 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-semibold">GI Heritage</span>` : ""}
         </div>
 
         <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#292929] leading-snug">${escapeHtml(product.title)}</h1>
 
-        <div class="flex items-baseline gap-3">
-          <span class="font-serif text-3xl font-bold text-[#292929]">₹${Number(product.finalPrice).toLocaleString("en-IN")}</span>
-          ${product.marketBenchmarkPrice ? `<span class="text-sm text-[#5C5C57] line-through">₹${Number(product.marketBenchmarkPrice).toLocaleString("en-IN")}</span>` : ""}
+        <div class="flex flex-wrap items-center justify-between gap-3">
+          <div class="flex items-baseline gap-3">
+            <span class="font-serif text-3xl font-bold text-[#292929]">₹${Number(product.finalPrice).toLocaleString("en-IN")}</span>
+            ${product.marketBenchmarkPrice ? `<span class="text-sm text-[#5C5C57] line-through">₹${Number(product.marketBenchmarkPrice).toLocaleString("en-IN")}</span>` : ""}
+          </div>
+          <a href="${verifyHref}" data-route="${verifyHref}" class="px-3.5 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#DCE5C5] border border-[#E6E4DD] text-xs font-semibold text-[#3F4D22]">Verify Provenance QR Seal →</a>
         </div>
 
         <p class="text-sm text-[#5C5C57] leading-relaxed">${escapeHtml(product.description)}</p>
@@ -1108,14 +1440,14 @@ function renderPublicProductDetail(productId) {
 
         <div class="p-4 rounded-2xl bg-[#DCE5C5]/60 border border-[#B8C77B]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3">
-            <img src="${artisan.profileImage || "./assets/sitadevi_profile.jpg"}" alt="${escapeHtml(artisan.fullName)}" class="w-12 h-12 rounded-xl object-cover border border-[#B8C77B]" />
+            <img src="${escapeHtml(artisan.profileImage || "./assets/sitadevi_profile.webp")}" alt="${escapeHtml(artisan.fullName)}" class="w-12 h-12 rounded-xl object-cover border border-[#B8C77B]" />
             <div>
               <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="font-serif font-bold text-sm text-[#292929] hover:underline">${escapeHtml(artisan.fullName)}</a>
               <div class="text-xs text-[#5C5C57]">${escapeHtml(artisan.districtVillage || artisan.state || "India")}</div>
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
-            <a href="https://wa.me/${rawPhone || "919876543210"}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-white border border-[#E6E4DD] text-xs font-semibold text-[#292929]">WhatsApp</a>
+            ${rawPhone && !isDemoMode() ? `<a href="https://wa.me/${rawPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-white border border-[#E6E4DD] text-xs font-semibold text-[#292929]">WhatsApp</a>` : ""}
             <button type="button" id="public-detail-enquiry-btn" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-xs font-semibold text-[#292929] cursor-pointer">Send Enquiry</button>
           </div>
         </div>
@@ -1154,6 +1486,105 @@ function renderBuyerDashboard() {
       }).join("");
     }
   }
+}
+
+function applySiteConfig() {
+  const emailEl = document.getElementById("contact-support-email");
+  const phoneEl = document.getElementById("contact-support-phone");
+  const fallbackEl = document.getElementById("contact-support-fallback");
+  const emailVal = String(SITE_CONFIG.contactEmail || "").trim();
+  const phoneVal = String(SITE_CONFIG.contactPhone || "").trim();
+  if (emailEl) {
+    emailEl.textContent = emailVal;
+    emailEl.classList.toggle("hidden", !emailVal);
+  }
+  if (phoneEl) {
+    phoneEl.textContent = phoneVal;
+    phoneEl.classList.toggle("hidden", !phoneVal);
+  }
+  if (fallbackEl) {
+    fallbackEl.classList.toggle("hidden", Boolean(emailVal || phoneVal));
+  }
+
+  const connectCol = document.getElementById("public-footer-connect-col");
+  const socialWrap = document.getElementById("public-footer-social-links");
+  if (connectCol && socialWrap) {
+    const entries = [
+      { label: "Instagram", url: SITE_CONFIG.social?.instagram },
+      { label: "Facebook", url: SITE_CONFIG.social?.facebook },
+      { label: "YouTube", url: SITE_CONFIG.social?.youtube },
+    ].filter((s) => Boolean(String(s.url || "").trim()));
+
+    if (entries.length === 0) {
+      connectCol.classList.add("hidden");
+      socialWrap.innerHTML = "";
+    } else {
+      connectCol.classList.remove("hidden");
+      socialWrap.innerHTML = entries
+        .map(
+          (s) =>
+            `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] hover:bg-[#DCE5C5]">${escapeHtml(s.label)}</a>`
+        )
+        .join("");
+    }
+  }
+}
+
+function bindModalAccessibility() {
+  const modalIds = [
+    "product-detail-modal",
+    "product-edit-modal",
+    "product-delete-modal",
+    "buyer-inquiry-modal",
+    "enquiry-response-modal",
+    "market-card-modal",
+    "info-policy-modal",
+  ];
+  let lastTriggerEl = null;
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target?.closest?.("button, a, [role='button']");
+    if (btn && !btn.closest("[role='dialog']")) {
+      lastTriggerEl = btn;
+    }
+  }, true);
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      let closedAny = false;
+      modalIds.forEach((id) => {
+        const m = document.getElementById(id);
+        if (m && !m.classList.contains("hidden")) {
+          m.classList.add("hidden");
+          closedAny = true;
+        }
+      });
+      if (closedAny && lastTriggerEl && typeof lastTriggerEl.focus === "function") {
+        lastTriggerEl.focus();
+      }
+      return;
+    }
+
+    if (e.key === "Tab") {
+      const openModal = modalIds
+        .map((id) => document.getElementById(id))
+        .find((m) => m && !m.classList.contains("hidden"));
+      if (!openModal) return;
+      const focusable = Array.from(
+        openModal.querySelectorAll('a[href], button:not([disabled]), textarea, input:not([type="hidden"]), select')
+      ).filter((el) => el.offsetParent !== null);
+      if (focusable.length === 0) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
+  });
 }
 
 function setupPublicInteractions() {
@@ -1234,7 +1665,9 @@ function setupPublicInteractions() {
       contactForm.reset();
     } catch {
       if (feedback) {
-        feedback.textContent = "We could not submit online right now. Please email support@artisan-crafts.example directly.";
+        feedback.textContent = SITE_CONFIG.contactEmail
+          ? `We could not submit online right now. Please email ${SITE_CONFIG.contactEmail} directly.`
+          : "We could not submit online right now because the live messaging server is offline.";
         feedback.className = "text-xs font-medium p-3 rounded-xl bg-[#EBC5A9] text-[#292929]";
       }
     } finally {
@@ -1243,41 +1676,81 @@ function setupPublicInteractions() {
   });
 }
 
+function bindPasswordToggle(btnId, inputId) {
+  const btn = document.getElementById(btnId);
+  const input = document.getElementById(inputId);
+  if (!btn || !input) return;
+  btn.addEventListener("click", () => {
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    btn.setAttribute("aria-pressed", show ? "true" : "false");
+    btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+  });
+}
+
 function setupAuthForms() {
   const clearDemoBtn = document.getElementById("login-clear-demo-btn");
-  clearDemoBtn?.addEventListener("click", () => {
-    const emailEl = document.getElementById("login-email");
-    const passEl = document.getElementById("login-password");
-    if (emailEl) {
-      emailEl.dataset.userCleared = "true";
-      emailEl.value = "";
-      emailEl.focus();
+  const loginEmailEl = document.getElementById("login-email");
+  const loginPassEl = document.getElementById("login-password");
+
+  const markManualLoginInputs = () => {
+    if (loginEmailEl) {
+      loginEmailEl.dataset.userCleared = "true";
+      loginEmailEl.setAttribute("autocomplete", "username");
     }
-    if (passEl) {
-      passEl.dataset.userCleared = "true";
-      passEl.value = "";
+    if (loginPassEl) {
+      loginPassEl.dataset.userCleared = "true";
+      loginPassEl.setAttribute("autocomplete", "current-password");
+    }
+  };
+
+  loginEmailEl?.addEventListener("input", () => {
+    if (loginEmailEl.value !== getDemoCredentials().email) {
+      markManualLoginInputs();
     }
   });
-  prefillDemoLoginFields();
+  loginPassEl?.addEventListener("input", () => {
+    if (loginPassEl.value !== getDemoCredentials().password) {
+      markManualLoginInputs();
+    }
+  });
+
+  clearDemoBtn?.addEventListener("click", () => {
+    markManualLoginInputs();
+    if (loginEmailEl) {
+      loginEmailEl.value = "";
+      loginEmailEl.focus();
+    }
+    if (loginPassEl) {
+      loginPassEl.value = "";
+    }
+  });
+
+  bindPasswordToggle("login-toggle-password", "login-password");
+  bindPasswordToggle("reg-toggle-password", "reg-password");
+
+  window.addEventListener("pageshow", () => {
+    if (state.currentRoute?.name === "login" || !document.getElementById("public-page-login")?.classList.contains("hidden")) {
+      prefillDemoLoginFields({ resetCleared: true });
+    }
+  });
+
+  prefillDemoLoginFields({ resetCleared: true });
 
   const loginForm = document.getElementById("login-form");
-  loginForm?.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    const email = document.getElementById("login-email")?.value || "";
-    const password = document.getElementById("login-password")?.value || "";
+  const runLogin = async (email, password, btnEl) => {
     const errBox = document.getElementById("login-error-box");
-    const btn = document.getElementById("login-submit-btn");
-
     errBox?.classList.add("hidden");
-    if (btn) {
-      btn.disabled = true;
-      btn.textContent = "Signing in...";
+    const prevText = btnEl ? btnEl.textContent : "";
+    if (btnEl) {
+      btnEl.disabled = true;
+      btnEl.textContent = "Signing in...";
     }
 
     const result = await authService.login(email, password);
-    if (btn) {
-      btn.disabled = false;
-      btn.textContent = "Sign In";
+    if (btnEl) {
+      btnEl.disabled = false;
+      btnEl.textContent = prevText;
     }
 
     if (!result.success || !result.user) {
@@ -1291,8 +1764,60 @@ function setupAuthForms() {
     state.authUser = result.user;
     syncPublicAuthHeader();
     showToast(`Welcome back, ${result.user.fullName}!`, "success");
-    loginForm.reset();
-    navigateAndRender(getDashboardRouteForRole(result.user.accountType));
+    prefillDemoLoginFields({ resetCleared: true });
+    await navigateAndRender(getDashboardRouteForRole(result.user.accountType));
+  };
+
+  loginForm?.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const email = loginEmailEl?.value || "";
+    const password = loginPassEl?.value || "";
+    const btn = document.getElementById("login-submit-btn");
+    await runLogin(email, password, btn);
+  });
+
+  document.getElementById("login-direct-demo-btn")?.addEventListener("click", async (e) => {
+    const creds = getDemoCredentials();
+    if (loginEmailEl) loginEmailEl.value = creds.email;
+    if (loginPassEl) loginPassEl.value = creds.password;
+    await runLogin(creds.email, creds.password, e.currentTarget);
+  });
+
+  const regMobileEl = document.getElementById("reg-mobile");
+  const regMobileErrEl = document.getElementById("reg-mobile-error");
+  const regPassEl = document.getElementById("reg-password");
+  const regStrengthEl = document.getElementById("reg-password-strength");
+
+  regMobileEl?.addEventListener("input", () => {
+    if (!regMobileErrEl) return;
+    const val = regMobileEl.value.trim();
+    if (!val || isValidIndianMobile(val)) {
+      regMobileErrEl.classList.add("hidden");
+      regMobileErrEl.textContent = "";
+    }
+  });
+
+  regPassEl?.addEventListener("input", () => {
+    if (!regStrengthEl) return;
+    const v = regPassEl.value || "";
+    if (!v) {
+      regStrengthEl.textContent = "Use at least 8 characters (letters & numbers recommended).";
+      regStrengthEl.className = "mt-1 text-xs text-[#5C5C57]";
+      return;
+    }
+    const hasLetter = /[A-Za-z]/.test(v);
+    const hasNum = /\d/.test(v);
+    const hasSymbol = /[^A-Za-z0-9]/.test(v);
+    if (v.length < 8) {
+      regStrengthEl.textContent = "Strength: Too short (minimum 8 characters)";
+      regStrengthEl.className = "mt-1 text-xs font-medium text-[#9A3412]";
+    } else if (hasLetter && hasNum && (hasSymbol || v.length >= 10)) {
+      regStrengthEl.textContent = "Strength: Strong password";
+      regStrengthEl.className = "mt-1 text-xs font-semibold text-[#3F4D22]";
+    } else {
+      regStrengthEl.textContent = "Strength: Fair (add a number or symbol to strengthen)";
+      regStrengthEl.className = "mt-1 text-xs font-medium text-[#5C5C57]";
+    }
   });
 
   const regForm = document.getElementById("register-form");
@@ -1300,15 +1825,27 @@ function setupAuthForms() {
     e.preventDefault();
     const fullName = document.getElementById("reg-full-name")?.value || "";
     const email = document.getElementById("reg-email")?.value || "";
-    const mobileNumber = document.getElementById("reg-mobile")?.value || "";
+    const mobileNumber = regMobileEl?.value || "";
     const accountType = document.getElementById("reg-account-type")?.value || "buyer";
-    const password = document.getElementById("reg-password")?.value || "";
+    const password = regPassEl?.value || "";
     const errBox = document.getElementById("register-error-box");
     const okBox = document.getElementById("register-success-box");
     const btn = document.getElementById("register-submit-btn");
 
     errBox?.classList.add("hidden");
     okBox?.classList.add("hidden");
+    regMobileErrEl?.classList.add("hidden");
+
+    if (!isValidIndianMobile(mobileNumber)) {
+      const msg = "Enter a valid 10-digit Indian mobile number (optional +91, starting 6–9).";
+      if (regMobileErrEl) {
+        regMobileErrEl.textContent = msg;
+        regMobileErrEl.classList.remove("hidden");
+      }
+      regMobileEl?.focus();
+      return;
+    }
+
     if (btn) {
       btn.disabled = true;
       btn.textContent = "Creating account...";
@@ -1348,7 +1885,7 @@ function setupAuthForms() {
     syncPublicAuthHeader();
     showToast(`Welcome to ARTISAN, ${result.user.fullName}!`, "success");
     regForm.reset();
-    navigateAndRender(getDashboardRouteForRole(result.user.accountType));
+    await navigateAndRender(getDashboardRouteForRole(result.user.accountType));
   });
 }
 
@@ -1375,15 +1912,26 @@ function setupInfoModal() {
     }
   };
 
-  document.querySelectorAll("[data-info-modal]").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const key = btn.getAttribute("data-info-modal");
-      const entry = contentMap[key];
-      if (!entry || !modal || !titleEl || !bodyEl) return;
-      titleEl.textContent = entry.title;
-      bodyEl.innerHTML = entry.body;
+  document.addEventListener("click", (e) => {
+    const tierBtn = e.target.closest("[data-tier-info]");
+    if (tierBtn && modal && titleEl && bodyEl) {
+      e.preventDefault();
+      e.stopPropagation();
+      const code = tierBtn.getAttribute("data-tier-info");
+      titleEl.textContent = "Four-Tier Reliability Scale (T1–T4)";
+      bodyEl.innerHTML = renderTierMeaningContentHTML(code);
       modal.classList.remove("hidden");
-    });
+      return;
+    }
+
+    const btn = e.target.closest("[data-info-modal]");
+    if (!btn) return;
+    const key = btn.getAttribute("data-info-modal");
+    const entry = contentMap[key];
+    if (!entry || !modal || !titleEl || !bodyEl) return;
+    titleEl.textContent = entry.title;
+    bodyEl.innerHTML = entry.body;
+    modal.classList.remove("hidden");
   });
 }
 
@@ -1391,12 +1939,18 @@ function renderDashboard() {
   const demo = isDemoMode();
   const displayName = state.authUser?.fullName || state.currentArtisan?.fullName || "Artisan";
   const displayEmail = state.authUser?.email || state.currentArtisan?.email || "";
-  const avatarSrc = state.currentArtisan?.profileImage || (demo ? getMeeraAvatarDataUrl() : "./assets/sitadevi_profile.jpg");
+  const avatarSrc = state.currentArtisan?.profileImage || (demo ? getMeeraAvatarDataUrl() : "./assets/sitadevi_profile.webp");
 
   const demoBadge = document.getElementById("dash-demo-mode-badge");
+  const tourBtn = document.getElementById("dash-btn-guided-tour");
+  const simOfflineBtn = document.getElementById("dash-btn-simulate-offline");
   const topExitDemoBtn = document.getElementById("top-btn-exit-demo");
   const demoStrip = document.getElementById("dash-demo-profile-strip");
   const demoOrdersLedger = document.getElementById("dash-demo-orders-ledger");
+
+  if (tourBtn) tourBtn.classList.toggle("hidden", !demo);
+  if (simOfflineBtn) simOfflineBtn.classList.toggle("hidden", !demo);
+  demoOutbox.getAll().then((items) => updateOutboxBadgeUI(items.length, demoOutbox.isOffline()));
 
   if (demoBadge) {
     demoBadge.classList.toggle("hidden", !demo);
@@ -1414,7 +1968,7 @@ function renderDashboard() {
       const sPill = document.getElementById("dash-demo-shg-pill");
       if (cPill) cPill.textContent = `Craft: ${art.craftSpecialty || "Jaipur Blue Pottery"}`;
       if (lPill) lPill.textContent = `${art.districtVillage || "Jaipur"}, ${art.state || "Rajasthan"}`;
-      if (tPill) tPill.textContent = art.tierLabel || "T3 – Tier 3 Verified";
+      if (tPill) tPill.innerHTML = getTierBadgeHTML(art.tierCode || "T3", { showHelpTrigger: true });
       if (sPill) sPill.textContent = art.shgName || "Kalakar Mahila SHG";
     }
   }
@@ -1432,7 +1986,7 @@ function renderDashboard() {
             <div class="bg-white p-4 rounded-2xl border border-[#E6E4DD] space-y-1.5">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span class="font-bold text-[#3F4D22]">${escapeHtml(o.type)} · ${escapeHtml(o.id)}</span>
-                <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${pillCls}">${escapeHtml(o.status)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${pillCls}">${escapeHtml(o.status)}</span>
               </div>
               <div class="flex items-center justify-between gap-2">
                 <div>
@@ -1457,15 +2011,42 @@ function renderDashboard() {
               const pct = Math.max(18, Math.round((m.amount / maxAmt) * 100));
               return `
                 <div class="h-full flex flex-col items-center justify-end gap-1">
-                  <span class="text-[10px] font-bold text-[#292929]">₹${Math.round(m.amount / 1000)}k</span>
+                  <span class="text-xs font-bold text-[#292929]">₹${Math.round(m.amount / 1000)}k</span>
                   <div class="w-full max-w-[36px] rounded-t-lg bg-[#B8C77B] border border-[#3F4D22]/20" style="height:${pct}%"></div>
-                  <span class="text-[11px] font-medium text-[#5C5C57]">${escapeHtml(m.label)}</span>
+                  <span class="text-xs font-medium text-[#5C5C57]">${escapeHtml(m.label)}</span>
                 </div>
               `;
             }).join("")}
           </div>
-          <p class="text-[11px] text-[#5C5C57] pt-2 border-t border-[#E6E4DD]">Sample monthly workshop ledger (real payouts/transactions disabled in Demo Mode).</p>
+          <p class="text-xs text-[#5C5C57] pt-2 border-t border-[#E6E4DD]">Sample monthly workshop ledger (real payouts/transactions disabled in Demo Mode).</p>
         `;
+      }
+      const shgPanelEl = document.getElementById("dash-shg-collective-panel");
+      if (shgPanelEl && state.demoShgCollective) {
+        const rerenderShg = () => {
+          renderShgCollectivePanel(
+            shgPanelEl,
+            state.demoShgCollective,
+            () => {
+              state.demoShgCollective = simulateMemberDropoutSaga(state.demoShgCollective);
+              showToast("Pooled order reallocated across Kalakar Mahila SHG members via Saga!", "warning");
+              rerenderShg();
+            },
+            () => {
+              const ds = state.demoDataset;
+              if (ds?.shgCollectiveOrder) {
+                state.demoShgCollective = {
+                  ...ds.shgCollectiveOrder,
+                  members: ds.shgCollectiveOrder.members.map((m) => ({ ...m })),
+                  sagaLog: [],
+                  dropoutSimulated: false,
+                };
+                rerenderShg();
+              }
+            }
+          );
+        };
+        rerenderShg();
       }
     }
   }
@@ -1515,7 +2096,7 @@ function renderDashboard() {
         return `
           <div class="p-2.5 rounded-xl bg-[#FAFAF8] border border-[#E6E4DD]">
             <div class="font-semibold text-[#292929] truncate">${escapeHtml(inq.buyerName)} asked about ${escapeHtml(prod.title)}</div>
-            <div class="text-[11px] text-[#5C5C57] mt-0.5">${new Date(inq.createdAt).toLocaleDateString()}</div>
+            <div class="text-xs text-[#5C5C57] mt-0.5">${new Date(inq.createdAt).toLocaleDateString()}</div>
           </div>
         `;
       }).join("");
@@ -1536,22 +2117,28 @@ function renderDashboard() {
       recentGrid.innerHTML = recent.map(p => {
         const localizedTitle = (p.titleRegional && p.titleRegional[state.currentLang]) || p.title;
         const isPublished = p.status !== "draft" && p.isApprovedByArtisan !== false;
-        const coverImg = (Array.isArray(p.images) && p.images[0]) || p.enhancedImageUrl || p.imageUrl || "./assets/artisan_logo.jpg";
+        const coverImg = (Array.isArray(p.images) && p.images[0]) || p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp";
+        const tierHtml = getTierBadgeHTML(p.tier || state.currentArtisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
+        const verifyHref = buildVerifyHref(p);
         return `
           <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
             <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
-              <img src="${coverImg}" alt="${escapeHtml(localizedTitle)}" loading="lazy" class="w-full h-full object-cover" />
-              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold ${
+              <img src="${escapeHtml(coverImg)}" alt="${escapeHtml(localizedTitle)}" loading="lazy" class="w-full h-full object-cover" />
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                 isPublished ? "bg-[#DCE5C5] text-[#292929]" : "bg-[#F0EFF5] text-[#292929]"
               }">
                 ${isPublished ? "Published" : "Draft"}
               </span>
+              <div class="absolute top-2.5 right-2.5">${tierHtml}</div>
             </div>
             <div class="p-4 flex-1 flex flex-col justify-between gap-3">
               <div>
-                <div class="text-[11px] font-semibold text-[#3F4D22] uppercase tracking-wide truncate">${escapeHtml(p.category)}</div>
+                <div class="text-xs font-semibold text-[#3F4D22] uppercase tracking-wide truncate">${escapeHtml(p.category)}</div>
                 <h3 class="font-serif font-bold text-sm text-[#292929] line-clamp-1 mt-0.5">${escapeHtml(localizedTitle)}</h3>
-                <div class="font-serif text-base font-bold text-[#292929] mt-1">₹${Number(p.finalPrice).toLocaleString("en-IN")}</div>
+                <div class="flex items-center justify-between gap-2 mt-1">
+                  <div class="font-serif text-base font-bold text-[#292929]">₹${Number(p.finalPrice).toLocaleString("en-IN")}</div>
+                  <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">QR Seal</a>
+                </div>
               </div>
               <div class="flex items-center gap-2 pt-2 border-t border-[#E6E4DD]">
                 <button type="button" data-dash-action="view" data-id="${p.id}" class="flex-1 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#DCE5C5] text-[#292929] text-xs font-semibold border border-[#E6E4DD] cursor-pointer">View</button>
@@ -1595,9 +2182,9 @@ function renderDashboard() {
           <div class="p-3 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] flex items-start justify-between gap-2.5">
             <div class="min-w-0">
               <div class="text-xs font-bold text-[#292929] truncate">${escapeHtml(inq.buyerName)}</div>
-              <div class="text-[11px] text-[#5C5C57] truncate">${escapeHtml(prod.title)} • ${inq.quantity || 1} pc</div>
+              <div class="text-xs text-[#5C5C57] truncate">${escapeHtml(prod.title)} • ${inq.quantity || 1} pc</div>
             </div>
-            <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] flex-shrink-0">${st}</span>
+            <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] flex-shrink-0">${st}</span>
           </div>
         `;
       }).join("");
@@ -1827,25 +2414,25 @@ function setupSampleCraftButtons() {
 function loadSampleCraft(craftType) {
   const sampleMap = {
     madhubani: {
-      url: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=800&auto=format&fit=crop&q=80",
+      url: "./assets/craft_madhubani.webp",
       voice: "Yeh Madhubani Tree of Life painting hai, Bihar Mithila ki, natural dyes aur handmade paper par 24 ghante lage hain.",
       color: "#991b1b",
       title: "Madhubani Tree of Life"
     },
     channapatna: {
-      url: "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=800&auto=format&fit=crop&q=80",
+      url: "./assets/craft_channapatna.webp",
       voice: "Karnataka Channapatna wooden stacking toy, Hale wood aur vegetable lacquer use hua hai, bacchon ke liye 100% safe.",
       color: "#ea580c",
       title: "Channapatna Wooden Toy"
     },
     bluepottery: {
-      url: "https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c?w=800&auto=format&fit=crop&q=80",
+      url: "./assets/craft_pottery.webp",
       voice: "Jaipur Traditional Blue Pottery vase, quartz powder and cobalt blue glaze, hand-painted floral design.",
       color: "#1e40af",
       title: "Jaipur Blue Pottery Vase"
     },
     dhokra: {
-      url: "https://images.unsplash.com/photo-1582555172866-f73bb12a2ab3?w=800&auto=format&fit=crop&q=80",
+      url: "./assets/craft_dhokra.webp",
       voice: "Bastar Dhokra brass musician statue, Chhattisgarh lost-wax bell metal casting, 16 hours of handwork.",
       color: "#854d0e",
       title: "Bastar Dhokra Brass Statue"
@@ -1859,13 +2446,11 @@ function loadSampleCraft(craftType) {
     state.draft.voiceNotes = chosen.voice;
   }
 
-  // Pre-generate guaranteed local canvas artwork first for zero latency
+  // Pre-generate local canvas artwork first, then upgrade seamlessly to self-hosted WebP
   const localArt = createCraftSampleCanvas(chosen.title, chosen.color);
   setDraftImage(localArt);
 
-  // Attempt external high-res load asynchronously if CORS permits
   const img = new Image();
-  img.crossOrigin = "anonymous";
   img.onload = () => {
     try {
       const canvas = document.createElement("canvas");
@@ -1873,9 +2458,8 @@ function loadSampleCraft(craftType) {
       canvas.height = img.height;
       const ctx = canvas.getContext("2d");
       ctx.drawImage(img, 0, 0);
-      const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
-      setDraftImage(dataUrl);
-    } catch (e) {
+      setDraftImage(canvas.toDataURL("image/webp", 0.85));
+    } catch {
       // Local canvas art remains active
     }
   };
@@ -1973,9 +2557,106 @@ function setupWizardControls() {
     });
   });
 
-  // Save as Draft vs Explicit Approve & Publish
+  // Save as Draft vs Explicit Approve & Publish (with Read-Back Gate)
+  const publishBtn = document.getElementById("btn-publish-craft");
+  const readbackBtn = document.getElementById("btn-wizard-readback");
+  const checkedConfirmBtn = document.getElementById("btn-confirm-checked-review");
+  const readbackStatus = document.getElementById("wizard-readback-status");
+  const unlockPublish = (reasonText) => {
+    state.wizardReadbackApproved = true;
+    if (publishBtn) {
+      publishBtn.disabled = false;
+      publishBtn.classList.remove("opacity-50", "cursor-not-allowed");
+    }
+    if (readbackStatus) {
+      readbackStatus.textContent = reasonText;
+      readbackStatus.classList.remove("text-[#5C5C57]");
+      readbackStatus.classList.add("text-[#3F4D22]", "font-semibold");
+    }
+  };
+
+  readbackBtn?.addEventListener("click", () => {
+    const titleVal = document.getElementById("input-review-title")?.value.trim() || "your craft";
+    const priceVal = document.getElementById("input-review-price")?.value || state.draft.pricing.finalPrice || 500;
+    const descVal = document.getElementById("input-review-desc")?.value.trim() || "";
+    const summaryText = state.currentLang === "hi"
+      ? `उत्पाद ${titleVal}, कीमत ${priceVal} रुपये। ${descVal.slice(0, 140)}`
+      : `Craft listing ${titleVal}, fair price ${priceVal} rupees. ${descVal.slice(0, 140)}`;
+    if (window.speechSynthesis) {
+      try {
+        window.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(summaryText);
+        u.lang = state.currentLang === "hi" ? "hi-IN" : "en-IN";
+        u.rate = 0.95;
+        window.speechSynthesis.speak(u);
+      } catch {
+        // Fallback silently
+      }
+    }
+    unlockPublish("Read-back verified — ready to publish.");
+    showToast("Reading listing summary aloud & unlocked Publish.", "success");
+  });
+
+  checkedConfirmBtn?.addEventListener("click", () => {
+    unlockPublish("Artisan confirmed listing details — ready to publish.");
+    showToast("Details confirmed! You can now publish.", "success");
+  });
+
+  // Sample craft photo & voice note buttons in Step 1 (offline demo friendly)
+  document.getElementById("btn-use-sample-craft-photo")?.addEventListener("click", () => {
+    const localPottery = getPotteryArtDataUrl("vase");
+    setDraftImage(localPottery, false);
+    showToast("Sample Jaipur Blue Pottery photo loaded (works offline).", "success");
+  });
+
+  document.getElementById("btn-sample-voice-note")?.addEventListener("click", () => {
+    const canned = getDemoAiCanned();
+    const voiceInput = document.getElementById("voice-input-text");
+    const sampleText = state.currentLang === "hi"
+      ? (canned?.sampleVoiceTranscriptHi || "यह जयपुर की हाथ से बनी ब्लू पॉटरी फूलदान है, क्वार्ट्ज़ मिट्टी और कोबाल्ट रंग से बनी।")
+      : (canned?.sampleVoiceTranscriptEn || "Jaipur Blue Pottery hand-painted vase made with quartz clay clay and cobalt glaze.");
+    if (voiceInput) {
+      voiceInput.value = sampleText;
+      state.draft.voiceNotes = sampleText;
+    }
+    showToast("Sample artisan voice note filled!", "info");
+  });
+
+  // Publish Channels preview (Prototype simulation)
+  const updatePublishChannelsPreview = () => {
+    const checked = Array.from(document.querySelectorAll('input[name="publish-channel"]:checked')).map((el) => el.value);
+    const previewEl = document.getElementById("publish-channels-preview");
+    const simBadge = document.getElementById("publish-channels-sim-badge");
+    const externalChannels = checked.filter((c) => c !== "ARTISAN");
+    if (simBadge) {
+      simBadge.classList.toggle("hidden", externalChannels.length === 0);
+    }
+    if (previewEl) {
+      const titleVal = document.getElementById("input-review-title")?.value.trim() || "Jaipur Blue Pottery Vase";
+      const priceVal = Number(document.getElementById("input-review-price")?.value || state.draft.pricing.finalPrice || 1450);
+      const payloadPreview = {
+        channels: checked,
+        externalStatus: externalChannels.length > 0 ? "Queued (prototype simulation)" : "ARTISAN direct only",
+        becknContext: externalChannels.includes("ONDC") ? { domain: "ONDC:RET14", bpp_action: "on_search" } : undefined,
+        item: { title: titleVal, currency: "INR", value: priceVal, verifiedTier: state.currentArtisan?.tierCode || "T3" },
+      };
+      previewEl.textContent = JSON.stringify(payloadPreview, null, 2);
+      previewEl.classList.toggle("hidden", externalChannels.length === 0);
+    }
+  };
+  document.querySelectorAll('input[name="publish-channel"]').forEach((cb) => {
+    cb.addEventListener("change", updatePublishChannelsPreview);
+  });
+  updatePublishChannelsPreview();
+
   document.getElementById("btn-save-draft-craft")?.addEventListener("click", () => publishDraftProduct("draft"));
-  document.getElementById("btn-publish-craft")?.addEventListener("click", () => publishDraftProduct("published"));
+  publishBtn?.addEventListener("click", () => {
+    if (!state.wizardReadbackApproved) {
+      showToast('Please tap "Read back before publishing" or "I have checked this" first.', "warning");
+      return;
+    }
+    publishDraftProduct("published");
+  });
 
   // Translation in Review step
   const btnTranslate = document.getElementById("btn-translate-review");
@@ -2030,7 +2711,7 @@ async function runAIAnalysis() {
   if (loadingOverlay) loadingOverlay.classList.remove("hidden");
 
   try {
-    const res = await apiFetch("/api/ai/analyze-product", {
+    const res = await fetchWithTimeout("/api/ai/analyze-product", {
       method: "POST",
       headers: getAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
@@ -2038,7 +2719,7 @@ async function runAIAnalysis() {
         voiceDescription: state.draft.voiceNotes || enteredVoice,
         language: state.currentLang
       })
-    });
+    }, 4000);
 
     const data = isJsonResponse(res) ? await res.json().catch(() => ({})) : {};
     if (loadingOverlay) loadingOverlay.classList.add("hidden");
@@ -2049,6 +2730,13 @@ async function runAIAnalysis() {
       populateAnalysisResults(data.analysis);
       goToWizardStep(2);
       showToast("AI suggestions ready! Review and edit any detail below.", "success");
+    } else if (isDemoMode() && getDemoAiCanned()?.analysis) {
+      const cannedAnalysis = { ...getDemoAiCanned().analysis };
+      unavailableBanner?.classList.add("hidden");
+      state.draft.analysis = cannedAnalysis;
+      populateAnalysisResults(cannedAnalysis);
+      goToWizardStep(2);
+      showToast("Loaded offline Demo AI craft suggestions.", "success");
     } else {
       // Honest error fallback: no fake data, open manual fields cleanly
       if (unavailableBanner) unavailableBanner.classList.remove("hidden");
@@ -2062,6 +2750,15 @@ async function runAIAnalysis() {
   } catch (err) {
     console.error("AI Cataloging error:", err);
     if (loadingOverlay) loadingOverlay.classList.add("hidden");
+    if (isDemoMode() && getDemoAiCanned()?.analysis) {
+      const cannedAnalysis = { ...getDemoAiCanned().analysis };
+      unavailableBanner?.classList.add("hidden");
+      state.draft.analysis = cannedAnalysis;
+      populateAnalysisResults(cannedAnalysis);
+      goToWizardStep(2);
+      showToast("Offline Demo AI catalog suggestion applied (4s fallback).", "success");
+      return;
+    }
     if (unavailableBanner) unavailableBanner.classList.remove("hidden");
     if (unavailableReason) {
       unavailableReason.textContent = "Could not reach the AI service right now. Please enter your product details manually below.";
@@ -2083,24 +2780,31 @@ function populateAnalysisResults(analysis) {
   const confBadge = document.getElementById("res-confidence-badge");
   const confText = document.getElementById("res-confidence-text");
 
+  const normalizedCategory = analysis.category || analysis.detected_category || "";
+  const rawMaterials = Array.isArray(analysis.materials)
+    ? analysis.materials
+    : (Array.isArray(analysis.detected_materials) ? analysis.detected_materials : []);
+  const normalizedDesc = analysis.description || analysis.product_description || "";
+  const normalizedStory = analysis.culturalStory || analysis.heritage_story || "";
+
   if (titleInput) titleInput.value = analysis.title || "";
-  if (catSelect && analysis.category) {
+  if (catSelect && normalizedCategory) {
     const options = Array.from(catSelect.options).map(o => o.value);
-    if (options.includes(analysis.category)) {
-      catSelect.value = analysis.category;
+    if (options.includes(normalizedCategory)) {
+      catSelect.value = normalizedCategory;
     }
   }
 
-  const mats = Array.isArray(analysis.materials) ? analysis.materials.filter(Boolean) : [];
+  const mats = rawMaterials.filter(Boolean);
   if (matsInput) matsInput.value = mats.join(", ");
   if (matsPrompt) {
     const needsAsk = Boolean(analysis.materialsUnclear) || mats.length === 0;
-    matsPrompt.textContent = analysis.missingMaterialPrompt || "We could not see the materials clearly in the photo — please type what materials you used.";
+    matsPrompt.textContent = analysis.missingMaterialPrompt || analysis.missing_material_prompt || "We could not see the materials clearly in the photo — please type what materials you used.";
     matsPrompt.classList.toggle("hidden", !needsAsk);
   }
 
   if (descInput) {
-    const parts = [analysis.description, analysis.culturalStory].filter(Boolean);
+    const parts = [normalizedDesc, normalizedStory].filter(Boolean);
     descInput.value = parts.join("\n\n");
   }
 
@@ -2200,24 +2904,32 @@ async function translateReviewDetails() {
   if (btn) btn.textContent = "Translating...";
 
   try {
-    const res = await apiFetch("/api/ai/translate", {
+    const res = await fetchWithTimeout("/api/ai/translate", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         text: descInput.value,
         targetLanguage: targetLang
       })
-    });
+    }, 4000);
     const data = isJsonResponse(res) ? await res.json() : {};
     if (data.success && data.translatedText) {
       descInput.value = data.translatedText;
       showToast("Story translated!", "success");
+    } else if (isDemoMode() && getDemoAiCanned()?.translations?.[targetLang]) {
+      descInput.value = getDemoAiCanned().translations[targetLang];
+      showToast(`Translated (Demo offline ${targetLang.toUpperCase()})!`, "success");
     } else {
       showToast("Translation is unavailable right now.", "warning");
     }
   } catch (e) {
     console.warn("Translation failed:", e);
-    showToast("Could not connect to translation service.", "warning");
+    if (isDemoMode() && getDemoAiCanned()?.translations?.[targetLang]) {
+      descInput.value = getDemoAiCanned().translations[targetLang];
+      showToast(`Translated (Demo offline ${targetLang.toUpperCase()})!`, "success");
+    } else {
+      showToast("Could not connect to translation service.", "warning");
+    }
   } finally {
     if (btn) btn.textContent = "Translate";
   }
@@ -2281,7 +2993,7 @@ async function publishDraftProduct(targetStatus = "published") {
 
   const images = Array.isArray(state.draft.images) && state.draft.images.length > 0
     ? [...state.draft.images]
-    : [state.draft.enhancedImageBase64 || state.draft.rawImageBase64 || "./assets/artisan_logo.jpg"];
+    : [state.draft.enhancedImageBase64 || state.draft.rawImageBase64 || "./assets/logo.webp"];
 
   if (state.draft.enhancedImageBase64 && images[0]) {
     images[0] = state.draft.enhancedImageBase64;
@@ -2289,6 +3001,7 @@ async function publishDraftProduct(targetStatus = "published") {
 
   const status = targetStatus === "draft" ? "draft" : "published";
 
+  const selectedChannels = Array.from(document.querySelectorAll('input[name="publish-channel"]:checked')).map((el) => el.value);
   const payload = {
     artisanId: getMyArtisanId(),
     title,
@@ -2310,6 +3023,10 @@ async function publishDraftProduct(targetStatus = "published") {
     enhancedImageUrl: images[0],
     backgroundStyle: state.draft.backgroundStyle,
     originState: state.currentArtisan?.state || "India",
+    district: state.currentArtisan?.districtVillage || "Jaipur, Rajasthan",
+    tier: state.currentArtisan?.tierCode || "T3",
+    leadTime: "Made to order, 7–10 days",
+    channels: selectedChannels.length > 0 ? selectedChannels : ["ARTISAN"],
     status,
     isInStock: true,
     isApprovedByArtisan: status === "published"
@@ -2342,6 +3059,33 @@ async function publishDraftProduct(targetStatus = "published") {
     };
   }
 
+  if (status === "published") {
+    try {
+      const env = await signProvenanceRecord({
+        productId: createdProduct.id,
+        artisanId: createdProduct.artisanId,
+        craft: createdProduct.title,
+        materials: createdProduct.materials,
+        tier: createdProduct.tier || "T3",
+        madeAt: new Date().toISOString().slice(0, 10),
+        district: createdProduct.district || createdProduct.originState || "Jaipur, Rajasthan",
+      });
+      saveProvenanceEnvelope(env);
+      createdProduct.provenanceSig = env.signatureHex;
+      createdProduct.provenanceUrl = env.verificationPath;
+    } catch {
+      // Unsigned fallback when non-demo without demo key
+    }
+  }
+
+  if (isDemoMode() && demoOutbox.isOffline()) {
+    await demoOutbox.enqueue("publish", createdProduct);
+    showToast(`Offline Mode: "${title}" queued in IndexedDB outbox for sync!`, "warning");
+    resetWizard();
+    renderDashboard();
+    return;
+  }
+
   state.myProducts.unshift(createdProduct);
   if (isDemoMode()) {
     saveDemoProducts();
@@ -2353,10 +3097,12 @@ async function publishDraftProduct(targetStatus = "published") {
     renderHomeFeaturedProducts();
     renderPublicExplore();
   }
+  const externalChannels = payload.channels.filter((c) => c !== "ARTISAN");
+  const channelNotice = externalChannels.length > 0 ? ` (${externalChannels.join(", ")} queued — prototype simulation)` : "";
   showToast(
     status === "draft"
       ? `Saved "${title}" as a draft${isDemoMode() ? " (Demo Mode)" : ""}.`
-      : `Published "${title}"${isDemoMode() ? " to Meera's demo catalog!" : " to the marketplace!"}`,
+      : `Published "${title}"${isDemoMode() ? " to Meera's demo catalog!" : " to the marketplace!"}${channelNotice}`,
     "success"
   );
 
@@ -2377,6 +3123,18 @@ function resetWizard() {
   state.draft.enhancedImageBase64 = "";
   state.draft.images = [];
   state.draft.analysis = null;
+  state.wizardReadbackApproved = false;
+  const pubBtn = document.getElementById("btn-publish-craft");
+  if (pubBtn) {
+    pubBtn.disabled = true;
+    pubBtn.classList.add("opacity-50", "cursor-not-allowed");
+  }
+  const rbStatus = document.getElementById("wizard-readback-status");
+  if (rbStatus) {
+    rbStatus.textContent = "Read-back required before publishing.";
+    rbStatus.classList.add("text-[#5C5C57]");
+    rbStatus.classList.remove("text-[#3F4D22]", "font-semibold");
+  }
   const photoPreview = document.getElementById("photo-preview-container");
   if (photoPreview) photoPreview.classList.add("hidden");
   ["input-review-title", "input-review-materials", "input-review-desc", "input-review-tags", "input-review-keywords", "input-review-dimensions", "voice-input-text"].forEach(id => {
@@ -2558,24 +3316,27 @@ function renderCatalog() {
   grid.innerHTML = filtered.map(p => {
     const localizedTitle = (p.titleRegional && p.titleRegional[state.currentLang]) || p.title;
     const isPublished = p.status !== "draft" && p.isApprovedByArtisan !== false;
-    const images = Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.enhancedImageUrl || p.imageUrl || "./assets/artisan_logo.jpg"];
+    const images = Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp"];
+    const tierHtml = getTierBadgeHTML(p.tier || state.currentArtisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
+    const verifyHref = buildVerifyHref(p);
 
     return `
       <div class="craft-card rounded-2xl overflow-hidden flex flex-col group">
         <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
           <img
-            src="${images[0]}"
+            src="${escapeHtml(images[0])}"
             alt="${escapeHtml(localizedTitle)}"
             loading="lazy"
             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500 ease-out"
           />
-          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-[11px] font-semibold shadow-xs ${
+          <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold shadow-xs ${
             isPublished ? "bg-[#DCE5C5] text-[#292929]" : "bg-[#F0EFF5] text-[#292929]"
           }">
             ${isPublished ? "Published" : "Draft"}
           </span>
+          <div class="absolute top-3 right-3">${tierHtml}</div>
           ${images.length > 1 ? `
-            <span class="absolute bottom-3 right-3 bg-white/95 text-[#292929] text-[10px] font-semibold px-2.5 py-0.5 rounded-full border border-[#E6E4DD]">
+            <span class="absolute bottom-3 right-3 bg-white/95 text-[#292929] text-xs font-semibold px-2.5 py-0.5 rounded-full border border-[#E6E4DD]">
               ${images.length} Photos
             </span>
           ` : ""}
@@ -2583,15 +3344,16 @@ function renderCatalog() {
 
         <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
           <div>
-            <div class="text-[11px] text-[#3F4D22] font-semibold uppercase tracking-wide mb-1 truncate">${escapeHtml(p.category)}</div>
+            <div class="text-xs text-[#3F4D22] font-semibold uppercase tracking-wide mb-1 truncate">${escapeHtml(p.category)}</div>
             <h3 class="font-serif font-bold text-[#292929] text-base leading-snug line-clamp-2">
               ${escapeHtml(localizedTitle)}
             </h3>
+            <div class="text-xs text-[#5C5C57] mt-1">${escapeHtml(p.leadTime || "Made to order, 7–10 days")}</div>
           </div>
 
           <div class="space-y-3 pt-3 border-t border-[#E6E4DD]">
-            <div class="flex items-baseline justify-between">
-              <span class="text-xs text-[#5C5C57]">Price</span>
+            <div class="flex items-baseline justify-between gap-2">
+              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">Verify Seal →</a>
               <span class="font-serif text-lg font-bold text-[#292929]">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
             </div>
 
@@ -2638,13 +3400,13 @@ function renderEditModalPhotosPreview() {
   const wrap = document.getElementById("edit-prod-photos-preview");
   if (!wrap) return;
   if (state.editModalImages.length === 0) {
-    wrap.innerHTML = `<span class="text-[11px] text-[#5C5C57]">No photos selected yet.</span>`;
+    wrap.innerHTML = `<span class="text-xs text-[#5C5C57]">No photos selected yet.</span>`;
     return;
   }
   wrap.innerHTML = state.editModalImages.map((src, idx) => `
     <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-[#E6E4DD] bg-[#F0EFF5]">
-      <img src="${src}" alt="Product photo ${idx + 1}" class="w-full h-full object-cover" />
-      <button type="button" data-remove-photo="${idx}" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-white/90 text-[#292929] text-[10px] font-bold flex items-center justify-center border border-[#E6E4DD] cursor-pointer" title="Remove photo">✕</button>
+      <img src="${escapeHtml(src)}" alt="Product photo ${idx + 1}" class="w-full h-full object-cover" />
+      <button type="button" data-remove-photo="${idx}" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-white/90 text-[#292929] text-xs font-bold flex items-center justify-center border border-[#E6E4DD] cursor-pointer" title="Remove photo">✕</button>
     </div>
   `).join("");
 
@@ -2731,7 +3493,7 @@ function setupEditProductModal() {
     const materials = materialsText
       ? materialsText.split(",").map(m => m.trim()).filter(Boolean)
       : ["Natural Materials"];
-    const images = state.editModalImages.length > 0 ? [...state.editModalImages] : ["./assets/artisan_logo.jpg"];
+    const images = state.editModalImages.length > 0 ? [...state.editModalImages] : ["./assets/logo.webp"];
 
     const payload = {
       artisanId: getMyArtisanId(),
@@ -2933,7 +3695,7 @@ function openProductDetailModal(product) {
 
   const modalArtisanImg = document.getElementById("detail-modal-artisan-img");
   if (modalArtisanImg) {
-    modalArtisanImg.src = artisan.profileImage || "./assets/sitadevi_profile.jpg";
+    modalArtisanImg.src = artisan.profileImage || "./assets/sitadevi_profile.webp";
   }
 
   // WhatsApp click to chat
@@ -2941,17 +3703,27 @@ function openProductDetailModal(product) {
   if (waBtn) {
     const rawPhone = (artisan.phone || "").replace(/\D/g, "");
     const waText = encodeURIComponent(`Namaste ${artisan.fullName}! I am interested in your handcrafted item "${product.title}" listed on Artisan for ₹${product.finalPrice}. Is it available for order?`);
-    waBtn.onclick = () => {
-      window.open(`https://wa.me/${rawPhone || "919876543210"}?text=${waText}`, "_blank");
-    };
+    if (!rawPhone || isDemoMode()) {
+      waBtn.classList.add("hidden");
+    } else {
+      waBtn.classList.remove("hidden");
+      waBtn.onclick = () => {
+        window.open(`https://wa.me/${rawPhone}?text=${waText}`, "_blank", "noopener,noreferrer");
+      };
+    }
   }
 
   // Call Artisan
   const callBtn = document.getElementById("detail-btn-call");
   if (callBtn) {
-    callBtn.onclick = () => {
-      window.location.href = `tel:${artisan.phone || "+919876543210"}`;
-    };
+    if (!artisan.phone || isDemoMode()) {
+      callBtn.classList.add("hidden");
+    } else {
+      callBtn.classList.remove("hidden");
+      callBtn.onclick = () => {
+        window.location.href = `tel:${artisan.phone}`;
+      };
+    }
   }
 
   // Inquire button
@@ -3115,6 +3887,14 @@ function setupEnquiryFiltersAndResponseModal() {
     const artisanReply = document.getElementById("resp-inq-reply")?.value.trim() || "";
     if (!id) return;
 
+    if (isDemoMode() && demoOutbox.isOffline()) {
+      await demoOutbox.enqueue("reply", { id, status, artisanReply });
+      modal?.classList.add("hidden");
+      showToast("Offline Mode: Enquiry reply queued in IndexedDB outbox.", "warning");
+      renderDashboard();
+      return;
+    }
+
     const idx = state.inquiries.findIndex(i => i.id === id);
     if (idx >= 0) {
       state.inquiries[idx] = { ...state.inquiries[idx], status, artisanReply };
@@ -3238,8 +4018,8 @@ function buildInquiriesListHTML() {
         <div class="space-y-1.5 min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-serif font-bold text-[#292929] text-sm sm:text-base">${escapeHtml(inq.buyerName)}</span>
-            <span class="text-[11px] px-2.5 py-0.5 rounded-full font-semibold ${badgeCls}">${badgeLabel}</span>
-            <span class="text-[11px] text-[#5C5C57]">${new Date(inq.createdAt).toLocaleDateString()}</span>
+            <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${badgeCls}">${badgeLabel}</span>
+            <span class="text-xs text-[#5C5C57]">${new Date(inq.createdAt).toLocaleDateString()}</span>
           </div>
           <div class="text-xs sm:text-sm text-[#292929] font-medium">
             Product: ${escapeHtml(prod.title)} • ${inq.quantity || 1} unit(s)
@@ -3281,7 +4061,7 @@ function renderArtisanStudio() {
       : `${loc} • ${art.yearsExperience ?? 1} Years Experience`;
   }
   if (studioAvatar) {
-    studioAvatar.src = art.profileImage || (demo ? getMeeraAvatarDataUrl() : "./assets/sitadevi_profile.jpg");
+    studioAvatar.src = art.profileImage || (demo ? getMeeraAvatarDataUrl() : "./assets/sitadevi_profile.webp");
   }
 
   const myProds = getMyProducts();
@@ -3368,7 +4148,7 @@ function setupArtisanProfileEditor() {
       email: document.getElementById("prof-email")?.value.trim() || "",
       bio: document.getElementById("prof-bio")?.value.trim() || "",
       craftTradition: document.getElementById("prof-story")?.value.trim() || "",
-      profileImage: photoPreview?.src || state.currentArtisan?.profileImage || "./assets/sitadevi_profile.jpg",
+      profileImage: photoPreview?.src || state.currentArtisan?.profileImage || "./assets/sitadevi_profile.webp",
       isPublic: document.getElementById("prof-is-public")?.checked !== false,
     };
 
@@ -3423,7 +4203,7 @@ function renderArtisanProfilePage() {
   };
 
   const preview = document.getElementById("prof-photo-preview");
-  if (preview) preview.src = art.profileImage || "./assets/sitadevi_profile.jpg";
+  if (preview) preview.src = art.profileImage || "./assets/sitadevi_profile.webp";
   setVal("prof-full-name", state.authUser?.fullName || art.fullName || "");
   setVal("prof-specialty", art.craftSpecialty || "");
   setVal("prof-location", art.districtVillage || "");
@@ -3507,13 +4287,15 @@ async function renderPublicArtisanPage(artisanId) {
   const locationStr = [artisan.districtVillage, artisan.state].filter(Boolean).join(", ") || "India";
   const rawPhone = (artisan.phone || "").replace(/\D/g, "");
   const waText = encodeURIComponent(`Namaste ${artisan.fullName}! I saw your craft profile on ARTISAN and would love to know more.`);
+  const tierHtml = getTierBadgeHTML(artisan.tierCode || (isDemoProfile ? "T3" : "T2"), { showHelpTrigger: true });
 
   container.innerHTML = `
     <div class="bg-white rounded-3xl border border-[#E6E4DD] p-6 sm:p-10 flex flex-col md:flex-row items-center md:items-start gap-6 sm:gap-8">
-      <img src="${artisan.profileImage || "./assets/sitadevi_profile.jpg"}" alt="${escapeHtml(artisan.fullName)}" class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl object-cover border-2 border-[#B8C77B] flex-shrink-0" />
+      <img src="${escapeHtml(artisan.profileImage || "./assets/sitadevi_profile.webp")}" alt="${escapeHtml(artisan.fullName)}" class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl object-cover border-2 border-[#B8C77B] flex-shrink-0" />
       <div class="flex-1 space-y-3 text-center md:text-left">
         <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
           <span class="px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">${escapeHtml(artisan.craftSpecialty || "Indian Handicrafts")}</span>
+          ${tierHtml}
           <span class="px-3 py-1 rounded-full bg-[#FAFAF8] border border-[#E6E4DD] text-[#5C5C57] text-xs font-medium">${escapeHtml(locationStr)}</span>
           ${artisan.yearsExperience ? `<span class="px-3 py-1 rounded-full bg-[#EBC5A9]/60 text-[#292929] text-xs font-medium">${artisan.yearsExperience} Years Experience</span>` : ""}
         </div>
@@ -3539,23 +4321,32 @@ async function renderPublicArtisanPage(artisanId) {
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         ${artisanProducts.length === 0
           ? `<div class="col-span-full p-8 bg-white rounded-2xl border border-[#E6E4DD] text-center text-sm text-[#5C5C57]">No published products listed yet.</div>`
-          : artisanProducts.map(p => `
+          : artisanProducts.map(p => {
+              const pTierHtml = getTierBadgeHTML(p.tier || artisan.tierCode || "T3", { showHelpTrigger: true, compact: true });
+              const vHref = buildVerifyHref(p);
+              return `
               <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
-                <div class="aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
-                  <img src="${p.enhancedImageUrl || p.imageUrl}" alt="${escapeHtml(p.title)}" class="w-full h-full object-cover" />
+                <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
+                  <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" class="w-full h-full object-cover" />
+                  <div class="absolute top-2.5 left-2.5">${pTierHtml}</div>
                 </div>
                 <div class="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div>
-                    <div class="text-[11px] font-semibold text-[#3F4D22] uppercase">${escapeHtml(p.category)}</div>
+                    <div class="text-xs font-semibold text-[#3F4D22] uppercase">${escapeHtml(p.category)}</div>
                     <h3 class="font-serif font-bold text-sm text-[#292929] line-clamp-2 mt-0.5">${escapeHtml(p.title)}</h3>
+                    <div class="text-xs text-[#5C5C57] mt-1">${escapeHtml(p.leadTime || "Made to order, 7–10 days")}</div>
                   </div>
                   <div class="flex items-center justify-between pt-2 border-t border-[#E6E4DD]">
-                    <span class="font-serif font-bold text-base text-[#292929]">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
+                    <div>
+                      <span class="font-serif font-bold text-base text-[#292929] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
+                      <a href="${vHref}" data-route="${vHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">Verify Seal →</a>
+                    </div>
                     <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="px-3.5 py-1.5 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] text-xs font-semibold">View</a>
                   </div>
                 </div>
               </div>
-            `).join("")}
+            `;
+            }).join("")}
       </div>
     </div>
   `;
@@ -3640,8 +4431,8 @@ function renderSettingsPage() {
       const curPass = document.getElementById("settings-cur-password")?.value || "";
       const newPass = document.getElementById("settings-new-password")?.value || "";
       const msgBox = document.getElementById("settings-password-msg");
-      if (newPass.length < 6) {
-        showToast("New password must be at least 6 characters.", "warning");
+      if (newPass.length < 8) {
+        showToast("New password must be at least 8 characters.", "warning");
         return;
       }
       const res = await authService.changePassword(curPass, newPass);
@@ -3890,15 +4681,15 @@ async function submitAIChatMessage(messageText) {
   if (chatLoading) chatLoading.classList.remove("hidden");
 
   try {
-    const res = await apiFetch("/api/ai/chat", {
+    const res = await fetchWithTimeout("/api/ai/chat", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: getAuthHeaders({ "Content-Type": "application/json" }),
       body: JSON.stringify({
         message: messageText,
         history: aiChatHistory,
         language: state.currentLang
       })
-    });
+    }, 4000);
 
     if (!res.ok || !isJsonResponse(res)) {
       throw new Error(`HTTP ${res.status}`);
@@ -3921,7 +4712,7 @@ async function submitAIChatMessage(messageText) {
         AI
       </div>
       <div class="bg-white p-4 rounded-2xl rounded-tl-xs border border-[#E6E4DD] text-xs sm:text-sm text-[#292929] space-y-2 leading-relaxed">
-        <div class="flex items-center justify-between text-[11px] text-[#5C5C57] border-b border-[#E6E4DD] pb-1.5 mb-1 font-medium">
+        <div class="flex items-center justify-between text-xs text-[#5C5C57] border-b border-[#E6E4DD] pb-1.5 mb-1 font-medium">
           <span>Artisan Advisor</span>
           <button type="button" class="btn-copy-chat hover:text-[#292929] cursor-pointer" title="Copy answer">Copy</button>
         </div>
@@ -3945,9 +4736,16 @@ async function submitAIChatMessage(messageText) {
   } catch {
     if (chatLoading) chatLoading.classList.add("hidden");
     if (isDemoMode()) {
+      const qaList = getDemoAiCanned()?.advisorQa || [];
+      const qLower = messageText.toLowerCase();
+      const matched = qaList.find((item) => {
+        const hay = `${item.questionEn || ""} ${item.questionHi || ""}`.toLowerCase();
+        return qLower.split(/\s+/).some((w) => w.length > 3 && hay.includes(w));
+      }) || qaList[0];
+
       const sampleReply = state.currentLang === "hi"
-        ? "**डेमो सलाहकार (नमूना सुझाव):** जयपुर ब्लू पॉटरी के लिए अपनी लागत (क्वार्ट्ज़ मिट्टी + कोबाल्ट ग्लेज़ + भट्टी ईंधन) और राजस्थान न्यूनतम मजदूरी को Fair Pricing टैब में जोड़कर सुरक्षित बिक्री मूल्य तय करें। SHG थोक ऑर्डर के लिए बैच डिलीवरी 7–10 दिन रखें।"
-        : "**Demo Mode Advisor (Sample Guidance):** For Jaipur Blue Pottery, include quartz powder, cobalt glaze, kiln fuel, and your daily labour hours inside the Fair Pricing tab so your selling price stays within the ₹1,220–₹1,680 cluster band. Note B2B/SHG bulk orders carefully with 7–10 day lead times.";
+        ? (matched?.answerHi || matched?.answer || "**डेमो सलाहकार (नमूना सुझाव):** जयपुर ब्लू पॉटरी के लिए अपनी लागत (क्वार्ट्ज़ मिट्टी + कोबाल्ट ग्लेज़ + भट्टी ईंधन) और राजस्थान न्यूनतम मजदूरी को Fair Pricing टैब में जोड़कर सुरक्षित बिक्री मूल्य तय करें। SHG थोक ऑर्डर के लिए बैच डिलीवरी 7–10 दिन रखें।")
+        : (matched?.answerEn || matched?.answer || "**Demo Mode Advisor (Sample Guidance):** For Jaipur Blue Pottery, include quartz powder, cobalt glaze, kiln fuel, and your daily labour hours inside the Fair Pricing tab so your selling price stays within the ₹950–₹2,400 cluster band.");
       aiChatHistory.push({ role: "user", text: messageText });
       aiChatHistory.push({ role: "model", text: sampleReply });
       const demoBubble = document.createElement("div");
@@ -3955,7 +4753,7 @@ async function submitAIChatMessage(messageText) {
       demoBubble.innerHTML = `
         <div class="w-8 h-8 rounded-xl bg-[#B8C77B] text-[#292929] flex items-center justify-center text-xs font-bold flex-shrink-0">AI</div>
         <div class="bg-white p-4 rounded-2xl rounded-tl-xs border border-[#E6E4DD] text-xs sm:text-sm text-[#292929] space-y-2 leading-relaxed">
-          <div class="text-[11px] text-[#3F4D22] border-b border-[#E6E4DD] pb-1 font-semibold">Artisan Advisor · Demo Sample Response</div>
+          <div class="text-xs text-[#3F4D22] border-b border-[#E6E4DD] pb-1 font-semibold">Artisan Advisor · Offline Demo Answer (4s fallback)</div>
           <div class="chat-reply-content">${formatMarkdownSimple(sampleReply)}</div>
         </div>`;
       chatMessages.appendChild(demoBubble);

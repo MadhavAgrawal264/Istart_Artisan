@@ -11,7 +11,7 @@
 import { ProductListingPayload, MilestoneStatus } from "../types/artisan.ts";
 import { OfflineSyncManager } from "../services/storage.ts";
 import { INTERNAL_MATERIAL_BENCHMARKS } from "../services/validation.ts";
-import { calculateFairPriceSummary, FairPriceSummary } from "../services/pricing.ts";
+import { calculateFairPriceSummary, FairPriceSummary, WAGE_FLOOR_CONFIG, JAIPUR_DEFAULT_BAND, toPaise, formatPaiseInr, evaluateDistrictBandPaise } from "../services/pricing.ts";
 import { VillageAudioAssistant } from "../services/accessibility.ts";
 import { SupabaseArtisanService } from "../services/supabase.ts";
 import { renderFinancialTimelineHTML } from "./milestone-timeline.ts";
@@ -168,6 +168,58 @@ export function renderMaterialPricingWizardHTML(): string {
             </div>
 
             <p class="text-[11px] text-[#5C5C57]">Value of the time and skill you or family helpers spent making the piece.</p>
+
+            <!-- Living-Wage Floor Line & Warning -->
+            <div class="pt-2 border-t border-[#E6E4DD] space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <label for="living-wage-floor-input" class="font-semibold text-[#3F4D22]">
+                  ${WAGE_FLOOR_CONFIG.state} Living-Wage Floor (₹/hr)
+                </label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="living-wage-floor-input" min="20" step="0.25"
+                    value="${(WAGE_FLOOR_CONFIG.minimumHourlyFloorPaise / 100).toFixed(2)}"
+                    class="w-24 px-2.5 py-1.5 rounded-lg border border-[#E6E4DD] bg-white text-xs font-bold text-right text-[#292929]" />
+                  <span class="text-xs text-[#5C5C57]">(₹${WAGE_FLOOR_CONFIG.minimumDailyWageInr}/day)</span>
+                </div>
+              </div>
+              <div id="wage-floor-warning" class="hidden p-2.5 rounded-xl bg-[#EBC5A9]/75 border border-[#EBC5A9] text-xs font-semibold text-[#292929]">
+                ⚠ Hourly labour rate is below the Rajasthan living-wage floor (${formatPaiseInr(WAGE_FLOOR_CONFIG.minimumHourlyFloorPaise)}/hr). Consider raising your rate.
+              </div>
+            </div>
+          </div>
+
+          <!-- Bill of Materials Table (Deterministic Paise Line Items) -->
+          <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-semibold text-[#292929]">Bill of Materials (Auto-sums Raw Materials)</span>
+              <span class="text-xs font-medium text-[#5C5C57]">Deterministic paise math · No AI</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-xs text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-[#E6E4DD] text-[#5C5C57]">
+                    <th class="py-1.5 pr-2 font-semibold">Material</th>
+                    <th class="py-1.5 px-2 font-semibold w-16">Qty</th>
+                    <th class="py-1.5 px-2 font-semibold w-24">Unit (₹)</th>
+                    <th class="py-1.5 pl-2 text-right font-semibold">Total</th>
+                  </tr>
+                </thead>
+                <tbody id="bom-table-rows">
+                  <tr class="border-b border-[#E6E4DD]/60">
+                    <td class="py-2 pr-2"><input type="text" value="Quartz Powder &amp; Clay" class="bom-name w-full bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs" /></td>
+                    <td class="py-2 px-2"><input type="number" min="0" step="0.5" value="2" class="bom-qty w-16 bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs font-semibold" /></td>
+                    <td class="py-2 px-2"><input type="number" min="0" step="5" value="95" class="bom-unit w-20 bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs font-semibold" /></td>
+                    <td class="py-2 pl-2 text-right font-bold bom-line-total">₹190</td>
+                  </tr>
+                  <tr class="border-b border-[#E6E4DD]/60">
+                    <td class="py-2 pr-2"><input type="text" value="Cobalt Glaze &amp; Pigments" class="bom-name w-full bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs" /></td>
+                    <td class="py-2 px-2"><input type="number" min="0" step="0.5" value="1" class="bom-qty w-16 bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs font-semibold" /></td>
+                    <td class="py-2 px-2"><input type="number" min="0" step="5" value="185" class="bom-unit w-20 bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs font-semibold" /></td>
+                    <td class="py-2 pl-2 text-right font-bold bom-line-total">₹185</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </div>
 
           <!-- 3 & 4. Packaging & Other Production Expenses -->
@@ -341,8 +393,28 @@ export function renderMaterialPricingWizardHTML(): string {
                 />
               </div>
               <p class="text-[11px] text-[#5C5C57] leading-relaxed">
-                Formula: <strong>(Materials + Labour + Packaging + Other Expenses) × (1 + Profit% / 100)</strong>. This is a transparent guide based only on your numbers — you decide the final price.
+                Formula: <strong>(Materials + Labour + Packing + Other Expenses) × (1 + Profit% / 100)</strong>. Computed deterministically in integer paise.
               </p>
+            </div>
+
+            <!-- District Price Band Bar & Outlier Flag (Human-in-the-Loop) -->
+            <div id="district-band-card" class="bg-white rounded-2xl p-4 border border-[#E6E4DD] space-y-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-[#292929]">District Band (${JAIPUR_DEFAULT_BAND.district})</span>
+                <span id="district-band-status-pill" class="px-2.5 py-0.5 rounded-full bg-[#DCE5C5] text-[#3F4D22] text-xs font-bold">
+                  Within fair district band
+                </span>
+              </div>
+              <div class="relative pt-4 pb-1">
+                <div class="h-3 rounded-full bg-gradient-to-r from-[#EBC5A9] via-[#B8C77B] to-[#EBC5A9] border border-[#E6E4DD]"></div>
+                <div id="district-band-marker" class="absolute top-1 -translate-x-1/2 w-3.5 h-6 rounded-full bg-[#3F4D22] border-2 border-white shadow-xs transition-all" style="left: 50%;" title="Your price"></div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-[#5C5C57] font-medium">
+                <span>Low: ${formatPaiseInr(JAIPUR_DEFAULT_BAND.lowPaise)}</span>
+                <span>Typical: ${formatPaiseInr(JAIPUR_DEFAULT_BAND.typicalPaise)}</span>
+                <span>High: ${formatPaiseInr(JAIPUR_DEFAULT_BAND.highPaise)}</span>
+              </div>
+              <p id="district-band-detail" class="text-xs text-[#5C5C57] leading-relaxed"></p>
             </div>
           </div>
 
@@ -512,6 +584,27 @@ export class MaterialPricingWizardController {
       await this.applyPriceToSelectedProduct();
     });
 
+    document.querySelectorAll("#bom-table-rows .bom-qty, #bom-table-rows .bom-unit").forEach((inp) => {
+      inp.addEventListener("input", () => {
+        let bomTotalPaise = 0;
+        document.querySelectorAll("#bom-table-rows tr").forEach((row) => {
+          const qty = Math.max(0, Number((row.querySelector(".bom-qty") as HTMLInputElement | null)?.value) || 0);
+          const unitInr = Math.max(0, Number((row.querySelector(".bom-unit") as HTMLInputElement | null)?.value) || 0);
+          const linePaise = Math.round(qty * toPaise(unitInr));
+          bomTotalPaise += linePaise;
+          const totalCell = row.querySelector(".bom-line-total");
+          if (totalCell) totalCell.textContent = formatPaiseInr(linePaise);
+        });
+        const matInputEl = document.getElementById("material-cost-input") as HTMLInputElement | null;
+        if (matInputEl) matInputEl.value = String(Math.round(bomTotalPaise / 100));
+        this.recalculatePricing();
+      });
+    });
+
+    document.getElementById("living-wage-floor-input")?.addEventListener("input", () => {
+      this.recalculatePricing();
+    });
+
     form?.addEventListener("submit", async (e) => {
       e.preventDefault();
       await this.handleFormSubmit();
@@ -567,6 +660,32 @@ export class MaterialPricingWizardController {
     if (finalManualInput && !this.manualFinalPriceEdited) {
       finalManualInput.value = String(summary.suggestedSellingPrice);
     }
+
+    // Living-wage floor warning check (integer paise)
+    const floorInput = document.getElementById("living-wage-floor-input") as HTMLInputElement | null;
+    const wageInput = document.getElementById("hourly-wage-input") as HTMLInputElement | null;
+    const wageWarning = document.getElementById("wage-floor-warning");
+    const floorPaise = toPaise(Number(floorInput?.value) || 0) || WAGE_FLOOR_CONFIG.minimumHourlyFloorPaise;
+    const activeHourlyPaise = toPaise(Number(wageInput?.value) || 0);
+    if (wageWarning) {
+      const belowFloor = this.labourMode === "hours" && activeHourlyPaise < floorPaise;
+      wageWarning.classList.toggle("hidden", !belowFloor);
+    }
+
+    // District price band evaluation & outlier flag
+    const chosenPaise = toPaise(this.getFinalChosenPrice());
+    const bandEval = evaluateDistrictBandPaise(chosenPaise, JAIPUR_DEFAULT_BAND, summary.totalProductionCostPaise);
+    const pillEl = document.getElementById("district-band-status-pill");
+    const markerEl = document.getElementById("district-band-marker");
+    const detailEl = document.getElementById("district-band-detail");
+    if (pillEl) {
+      pillEl.textContent = bandEval.headline;
+      pillEl.className = bandEval.outlierFlagged
+        ? "px-2.5 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-bold"
+        : "px-2.5 py-0.5 rounded-full bg-[#DCE5C5] text-[#3F4D22] text-xs font-bold";
+    }
+    if (markerEl) markerEl.style.left = `${bandEval.markerPercent}%`;
+    if (detailEl) detailEl.textContent = bandEval.detail;
 
     const ttsFinalBtn = document.getElementById("btn-tts-final-price");
     if (ttsFinalBtn) {

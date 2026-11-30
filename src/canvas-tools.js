@@ -1,3 +1,6 @@
+import QRCode from "qrcode";
+import { buildVerificationUrl } from "./services/provenance.ts";
+
 /**
  * Artisan Canvas & Studio Enhancement Tools
  * Pure Vanilla JavaScript HTML5 Canvas utilities:
@@ -261,26 +264,26 @@ export function generateMarketStallCard(product, artisan, callback) {
     ctx.fillText(`${artisan.districtVillage || artisan.state} • ${artisan.yearsExperience || 10}+ Yrs Exp`, 420, 826);
     ctx.fillText(`UPI: ${artisan.upiId || "Available on order"}`, 420, 848);
 
-    // 10. QR Code & Direct Market Linkage Footer
+    // 10. Real Scannable QR Code & Direct Market Linkage Footer
     ctx.fillStyle = "#1e293b";
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(50, 880, 700, 190, 16) : ctx.rect(50, 880, 700, 190);
     ctx.fill();
 
-    // Draw stylized QR code pattern
-    drawQRCodePattern(ctx, 80, 905, 140);
-
     ctx.fillStyle = "#f8fafc";
     ctx.font = "bold 20px sans-serif";
-    ctx.fillText("Scan QR with any Smartphone Camera", 250, 935);
+    ctx.fillText("Scan QR to Verify Provenance Seal", 250, 935);
 
     ctx.fillStyle = "#cbd5e1";
     ctx.font = "15px sans-serif";
-    ctx.fillText("• Direct WhatsApp Chat with Artisan", 250, 968);
+    ctx.fillText("• Ed25519 Signed Material & Tier Record", 250, 968);
     ctx.fillText("• Verify Authentic Craft Heritage & GI Tag", 250, 996);
-    ctx.fillText(`• Phone / WhatsApp: ${artisan.phone || "+91 98765 43210"}`, 250, 1024);
+    ctx.fillText(`• Contact: ${artisan.phone || "Available via ARTISAN"}`, 250, 1024);
 
-    callback(canvas.toDataURL("image/png"));
+    const verifyUrl = product.provenanceUrl || buildVerificationUrl(product.id || "craft-item", product.provenanceSig || "");
+    drawRealQRCode(ctx, 80, 905, 140, verifyUrl).then(() => {
+      callback(canvas.toDataURL("image/png"));
+    });
   };
 
   img.src = product.enhancedImageUrl || product.imageUrl;
@@ -309,42 +312,25 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
 }
 
 /**
- * Generates an authentic visual QR pattern representation on canvas
+ * Generates a genuine scannable QR code on canvas using the bundled `qrcode` package.
  */
-function drawQRCodePattern(ctx, x, y, size) {
+async function drawRealQRCode(ctx, x, y, size, targetText) {
   ctx.save();
-  // White background card
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(x, y, size, size);
-
-  ctx.fillStyle = "#000000";
-  const cells = 15;
-  const cellSize = size / cells;
-
-  // Draw 3 corner position markers
-  function drawMarker(cx, cy) {
-    ctx.fillRect(cx * cellSize, cy * cellSize, 4 * cellSize, 4 * cellSize);
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect((cx + 1) * cellSize, (cy + 1) * cellSize, 2 * cellSize, 2 * cellSize);
-    ctx.fillStyle = "#000000";
-    ctx.fillRect((cx + 1.5) * cellSize, (cy + 1.5) * cellSize, 1 * cellSize, 1 * cellSize);
-  }
-
-  drawMarker(x / cellSize + 1, y / cellSize + 1);
-  drawMarker(x / cellSize + cells - 5, y / cellSize + 1);
-  drawMarker(x / cellSize + 1, y / cellSize + cells - 5);
-
-  // Deterministic pseudo-random pattern for recognizable QR aesthetics
-  for (let r = 0; r < cells; r++) {
-    for (let c = 0; c < cells; c++) {
-      // Avoid corner markers
-      if ((r < 6 && c < 6) || (r < 6 && c > cells - 7) || (r > cells - 7 && c < 6)) {
-        continue;
-      }
-      if ((r * 7 + c * 13 + (r % 3)) % 2 === 0) {
-        ctx.fillRect(x + c * cellSize, y + r * cellSize, cellSize, cellSize);
-      }
-    }
+  try {
+    const qrCanvas = document.createElement("canvas");
+    await QRCode.toCanvas(qrCanvas, String(targetText || "https://madhavagrawal264.github.io/Istart_Artisan/"), {
+      width: size,
+      margin: 1,
+      errorCorrectionLevel: "M",
+      color: { dark: "#292929", light: "#ffffff" },
+    });
+    ctx.drawImage(qrCanvas, x, y, size, size);
+  } catch {
+    ctx.fillStyle = "#292929";
+    ctx.font = "bold 12px sans-serif";
+    ctx.fillText("QR Ready", x + 36, y + size / 2);
   }
   ctx.restore();
 }

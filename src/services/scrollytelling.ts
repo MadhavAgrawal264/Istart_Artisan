@@ -60,10 +60,16 @@ export class ArtisanScrollChoreographer {
       return;
     }
 
-    // Only play the full loading curtain when opening the public homepage directly
+    // Only play the short preloader once on first visit when opening the public homepage directly
     const normalizedPath = window.location.pathname.replace(/\/+$/, "") || "/";
     const isRootLanding = normalizedPath === "/" || normalizedPath.endsWith("/Istart_Artisan") || normalizedPath.endsWith("/index.html");
-    if (!isRootLanding || this.reducedMotion) {
+    let hasSeen = false;
+    try {
+      hasSeen = localStorage.getItem("artisan_seen_preloader_v1") === "1";
+    } catch {
+      hasSeen = false;
+    }
+    if (!isRootLanding || this.reducedMotion || hasSeen) {
       preloader.classList.add("hidden");
       heroTitle?.classList.add("is-cracked-in");
       return;
@@ -73,7 +79,7 @@ export class ArtisanScrollChoreographer {
     const barEl = document.getElementById("preloader-bar");
     const ringEl = document.getElementById("preloader-ring") as unknown as SVGCircleElement | null;
     const circumference = 276.46;
-    const duration = 1150;
+    const duration = 420;
     const startTime = performance.now();
 
     const stepLoader = (now: number) => {
@@ -90,13 +96,18 @@ export class ArtisanScrollChoreographer {
       if (raw < 1) {
         window.requestAnimationFrame(stepLoader);
       } else {
+        try {
+          localStorage.setItem("artisan_seen_preloader_v1", "1");
+        } catch {
+          // ignore
+        }
         preloader.classList.add("is-loaded");
         window.setTimeout(() => {
           heroTitle?.classList.add("is-cracked-in");
-        }, 160);
+        }, 80);
         window.setTimeout(() => {
           preloader.classList.add("hidden");
-        }, 720);
+        }, 280);
       }
     };
 
@@ -313,25 +324,25 @@ export class ArtisanScrollChoreographer {
           badge: "01 • Earth & Raw Material",
           caption: "Clay, handspun yarn, seasoned wood, and natural dyes gathered with respect for nature.",
           bg: "#DCE5C5",
-          img: "https://images.unsplash.com/photo-1612196808214-b8e1d6145a8c?w=800&auto=format&fit=crop&q=80",
+          img: "./assets/craft_pottery.webp",
         },
         {
           badge: "02 • Master Hands",
           caption: "Days of patient craftsmanship shaped by techniques passed through generations.",
           bg: "#EBC5A9",
-          img: "https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=800&auto=format&fit=crop&q=80",
+          img: "./assets/craft_madhubani.webp",
         },
         {
           badge: "03 • Fair Living Wage",
           caption: "Every material cost and skilled hour is valued transparently—no hidden cuts.",
           bg: "#F0EFF5",
-          img: "https://images.unsplash.com/photo-1596461404969-9ae70f2830c1?w=800&auto=format&fit=crop&q=80",
+          img: "./assets/craft_channapatna.webp",
         },
         {
           badge: "04 • Direct Market",
           caption: "Artisans connect directly with conscious patrons around the world.",
           bg: "#B8C77B",
-          img: "https://images.unsplash.com/photo-1610030469983-98e550d6193c?w=800&auto=format&fit=crop&q=80",
+          img: "./assets/craft_textiles.webp",
         },
       ];
 

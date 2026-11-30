@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://madhavagrawal264.github.io/Istart_Artisan/sitemap.xml
