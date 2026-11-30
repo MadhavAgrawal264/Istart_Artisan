@@ -1,0 +1,62 @@
+/**
+ * ARTISAN — Rajasthani Heritage Design Tokens
+ * Single source of truth aligned with pitch deck palette & typography.
+ */
+
+:root {
+  /* Heritage Palette */
+  --color-navy: #12305A;
+  --color-navy-hover: #0B203E;
+  --color-navy-soft: rgba(18, 48, 90, 0.08);
+  --color-terracotta: #B5472F;
+  --color-terracotta-hover: #963723;
+  --color-terracotta-soft: rgba(181, 71, 47, 0.12);
+  --color-cream: #F8F3EA;
+  --color-cream-translucent: rgba(248, 243, 234, 0.88);
+  --color-sand: #EADDC8;
+  --color-sand-light: #F2EAE0;
+  --color-sky: #2E86C8;
+  --color-cobalt: #1B4F8A;
+
+  /* Verified / Success accent only */
+  --color-verified: #B8C77B;
+  --color-verified-ink: #2B3B14;
+
+  /* Ink & Surface Hierarchy (WCAG AA compliant on cream/sand) */
+  --color-ink: #1E1E1C;
+  --color-muted: #5A5A55;
+  --color-surface: #FFFDF9;
+  --color-border: #DFD5C3;
+  --color-border-strong: #C9BBA4;
+
+  /* Typography */
+  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-hindi: "Noto Sans Devanagari", "Inter", sans-serif;
+
+  /* Fluid Type Scale */
+  --text-hero: clamp(2.85rem, 6vw, 5.25rem);
+  --text-section: clamp(2rem, 3.6vw, 2.75rem);
+  --text-body-lg: clamp(1rem, 1.25vw, 1.125rem);
+
+  /* Tactile Shape & Depth */
+  --radius-card: 24px;
+  --radius-panel: 28px;
+  --radius-pill: 9999px;
+  --shadow-card: 0 2px 6px rgba(18, 48, 90, 0.04), 0 10px 26px -10px rgba(18, 48, 90, 0.08);
+  --shadow-card-hover: 0 6px 16px rgba(18, 48, 90, 0.08), 0 22px 44px -14px rgba(181, 71, 47, 0.14);
+  --shadow-arch: 0 20px 52px -18px rgba(18, 48, 90, 0.28);
+
+  /* Motion */
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Legacy alias mappings so existing modules transition cleanly */
+  --color-botanical: var(--color-verified);
+  --color-sage-light: var(--color-sand-light);
+  --color-peach-soft: var(--color-sand);
+  --color-lavender-pale: var(--color-cream);
+  --color-bg-primary: var(--color-cream);
+  --color-text-main: var(--color-ink);
+  --color-text-muted: var(--color-muted);
+  --color-botanical-deep: var(--color-navy);
+}

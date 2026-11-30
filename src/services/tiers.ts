@@ -25,8 +25,8 @@ export const RELIABILITY_TIERS: Record<ReliabilityTierCode, ReliabilityTierDefin
     title: "Tier 1 – Self-Declared",
     summary: "Artisan created a listing directly using voice or manual notes.",
     evidenceRequired: "Voice transcript or manual form entry by the craftsperson.",
-    badgeBgClass: "bg-[#F0EFF5]",
-    badgeTextClass: "text-[#292929]",
+    badgeBgClass: "bg-[#F2EAE0]",
+    badgeTextClass: "text-[#1E1E1C]",
   },
   T2: {
     code: "T2",
@@ -34,8 +34,8 @@ export const RELIABILITY_TIERS: Record<ReliabilityTierCode, ReliabilityTierDefin
     title: "Tier 2 – Photo Evidence",
     summary: "Workshop craft photographs verify technique and raw materials visually.",
     evidenceRequired: "Timestamped craft & workshop photos.",
-    badgeBgClass: "bg-[#EBC5A9]/75",
-    badgeTextClass: "text-[#292929]",
+    badgeBgClass: "bg-[#EADDC8]",
+    badgeTextClass: "text-[#12305A]",
   },
   T3: {
     code: "T3",
@@ -43,8 +43,8 @@ export const RELIABILITY_TIERS: Record<ReliabilityTierCode, ReliabilityTierDefin
     title: "Tier 3 – Bill + Photo Evidence",
     summary: "Raw material receipts matched against finished batch photos and cluster wage norms.",
     evidenceRequired: "Material purchase bills + workshop kiln/craft photos.",
-    badgeBgClass: "bg-[#DCE5C5]",
-    badgeTextClass: "text-[#3F4D22]",
+    badgeBgClass: "bg-[#B8C77B]/35",
+    badgeTextClass: "text-[#12305A]",
   },
   T4: {
     code: "T4",
@@ -53,7 +53,7 @@ export const RELIABILITY_TIERS: Record<ReliabilityTierCode, ReliabilityTierDefin
     summary: "Inspected on-site by a cluster officer or GI cooperative representative.",
     evidenceRequired: "Cluster-officer sign-off, material bills, photos, and Ed25519 provenance seal.",
     badgeBgClass: "bg-[#B8C77B]",
-    badgeTextClass: "text-[#292929]",
+    badgeTextClass: "text-[#1E1E1C]",
   },
 };
 
@@ -82,7 +82,7 @@ export function getTierBadgeHTML(
       ${
         showHelpTrigger
           ? `<button type="button" data-tier-info="${def.code}" aria-label="What does ${def.title} mean?"
-               class="w-4 h-4 rounded-full bg-white/85 hover:bg-white text-[#292929] text-[11px] font-bold inline-flex items-center justify-center border border-[#E6E4DD] cursor-pointer"
+               class="w-4 h-4 rounded-full bg-white/90 hover:bg-white text-[#12305A] text-xs font-bold inline-flex items-center justify-center border border-[#DFD5C3] cursor-pointer"
                title="What does this mean?">?</button>`
           : ""
       }

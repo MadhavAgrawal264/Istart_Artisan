@@ -20,6 +20,7 @@
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
     "express-rate-limit": "^8.7.5",
+    "motion": "^12.43.0",
     "qrcode": "^1.5.4"
   },
   "devDependencies": {

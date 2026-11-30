@@ -4,88 +4,116 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ARTISAN — Every Craft Has a Story. Every Artisan Deserves a Market.</title>
+  <title>ARTISAN — Rajasthani Craft House &amp; Artisan Marketplace</title>
   <meta name="description"
-    content="A digital platform that helps Indian artisans showcase traditional craftsmanship, calculate transparent product prices, and connect directly with buyers." />
-  <meta property="og:title" content="ARTISAN — Indian Handicrafts Marketplace" />
-  <meta property="og:description" content="Every Craft Has a Story. Every Artisan Deserves a Market." />
+    content="A voice-first Rajasthani and Indian heritage craft marketplace helping artisans calculate transparent fair pricing and connect directly with patrons." />
+  <meta property="og:title" content="ARTISAN — Rajasthani Craft House &amp; Marketplace" />
+  <meta property="og:description" content="Every Craft Has a Living Story. Every Artisan Thrives." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://madhavagrawal264.github.io/Istart_Artisan/" />
-  <meta property="og:image" content="https://madhavagrawal264.github.io/Istart_Artisan/assets/artisan_hero.webp" />
+  <meta property="og:image" content="https://madhavagrawal264.github.io/Istart_Artisan/assets/hero_rajasthan_craft.svg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="ARTISAN — Indian Handicrafts Marketplace" />
-  <meta name="twitter:description" content="Every Craft Has a Story. Every Artisan Deserves a Market." />
-  <meta name="twitter:image" content="https://madhavagrawal264.github.io/Istart_Artisan/assets/artisan_hero.webp" />
-  <meta name="theme-color" content="#B8C77B" />
+  <meta name="twitter:title" content="ARTISAN — Rajasthani Craft House &amp; Marketplace" />
+  <meta name="twitter:description" content="Every Craft Has a Living Story. Every Artisan Thrives." />
+  <meta name="twitter:image" content="https://madhavagrawal264.github.io/Istart_Artisan/assets/hero_rajasthan_craft.svg" />
+  <meta name="theme-color" content="#12305A" />
   <link rel="canonical" href="https://madhavagrawal264.github.io/Istart_Artisan/" />
 
-  <!-- Google Fonts: Lora (Serif Headings) + Inter (Clean Sans-Serif Body) -->
+  <!-- Google Fonts: Fraunces (Optical Display Serif) + Inter (UI) + Noto Sans Devanagari (Hindi) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preload" as="style"
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap" />
   <link
-    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Lora:ital,wght@0,500;0,600;0,700;1,500&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500..700;1,9..144,500..700&family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&display=swap"
     rel="stylesheet" />
 
-  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
+  <link rel="icon" type="image/svg+xml" href="./assets/logo.svg" />
   <link rel="alternate icon" type="image/png" href="./assets/favicon.png" />
   <link rel="apple-touch-icon" href="./assets/pwa-192.png" />
+
+  <!-- Inline Critical Preloader Styles (Zero FOUC, auto-hidden when already seen or reduced-motion) -->
+  <style>
+    #artisan-preloader {
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      background-color: #F8F3EA;
+      color: #12305A;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #artisan-preloader { display: none !important; }
+    }
+    @keyframes preloaderWheelTurn {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .preloader-wheel-ring {
+      transform-origin: center;
+      animation: preloaderWheelTurn 8s linear infinite;
+    }
+  </style>
+  <script>
+    try {
+      if (sessionStorage.getItem("artisan_preloader_done_v2") === "1") {
+        document.documentElement.classList.add("artisan-preloader-skip");
+      }
+    } catch (e) {}
+  </script>
+  <style>.artisan-preloader-skip #artisan-preloader { display: none !important; }</style>
   <link rel="stylesheet" href="/src/index.css" />
 </head>
 
-<body class="bg-[#FAFAF8] text-[#292929] min-h-screen antialiased selection:bg-[#DCE5C5] selection:text-[#292929]">
+<body class="bg-[#F8F3EA] text-[#1E1E1C] min-h-screen antialiased selection:bg-[#EADDC8] selection:text-[#12305A]">
+  <div class="heritage-grain-overlay" aria-hidden="true"></div>
 
   <!-- ===================================================================== -->
-  <!-- SHELL 1: PUBLIC-FACING ARTISAN WEBSITE                                -->
-  <!-- Default experience for /, /explore, /product/:id, /about, /contact,   -->
-  <!-- /login, /register, and /buyer/dashboard                               -->
+  <!-- SHELL 1: PUBLIC-FACING HERITAGE WEBSITE                               -->
   <!-- ===================================================================== -->
   <div id="public-site-shell" class="min-h-screen flex flex-col">
 
-    <!-- Corn Revolution-Inspired Heritage Preloader Curtain -->
-    <div id="artisan-preloader"
-      class="fixed inset-0 z-50 bg-[#FAFAF8] flex flex-col items-center justify-center px-6 transition-all duration-700"
-      aria-live="polite">
-      <div class="relative w-32 h-32 flex items-center justify-center">
-        <div class="absolute inset-0 rounded-full border border-dashed border-[#B8C77B]/70 preloader-spin"></div>
-        <svg class="w-28 h-28 -rotate-90" viewBox="0 0 100 100" aria-hidden="true">
-          <circle cx="50" cy="50" r="44" fill="none" stroke="#DCE5C5" stroke-width="2" />
-          <circle id="preloader-ring" cx="50" cy="50" r="44" fill="none" stroke="#B8C77B" stroke-width="2.5"
-            stroke-linecap="round" stroke-dasharray="276.46" stroke-dashoffset="276.46" />
-        </svg>
-        <div class="absolute inset-0 flex items-center justify-center">
-          <div
-            class="w-16 h-16 rounded-2xl bg-white border border-[#DCE5C5] shadow-xs flex items-center justify-center overflow-hidden p-1.5">
-            <img src="./assets/logo.webp" alt="ARTISAN" class="w-full h-full object-contain rounded-xl" />
-          </div>
+    <!-- Brand-Story Preloader: Potter's Wheel & Mandala + "कला · Craft · विरासत" -->
+    <div id="artisan-preloader">
+      <span class="sr-only" role="status">Loading ARTISAN Rajasthani Craft Marketplace</span>
+      <div aria-hidden="true" class="flex flex-col items-center justify-center text-center space-y-5">
+        <div class="relative w-36 h-36 flex items-center justify-center">
+          <svg class="w-36 h-36" viewBox="0 0 140 140" fill="none" aria-hidden="true">
+            <!-- Potter's Wheel Rim -->
+            <circle cx="70" cy="70" r="62" stroke="#B5472F" stroke-width="1.25" stroke-dasharray="5 5" opacity="0.45" class="preloader-wheel-ring"/>
+            <!-- Jali / Mandala Drawing Ring -->
+            <circle id="preloader-mandala-ring" cx="70" cy="70" r="49" stroke="#12305A" stroke-width="1.75" stroke-linecap="round"/>
+            <!-- Hand-Thrown Jaipur Vase Outline (Stroke-Drawn) -->
+            <path id="preloader-vase-path"
+              d="M57 38 L83 38 L78 51 C96 62, 99 90, 83 108 L57 108 C41 90, 44 62, 62 51 Z"
+              stroke="#B5472F" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" fill="#FFFDF9"/>
+            <circle cx="70" cy="79" r="5" fill="#2E86C8"/>
+          </svg>
         </div>
-      </div>
-
-      <div class="mt-6 text-center space-y-2.5 w-56">
-        <p class="font-serif text-xs font-bold tracking-[0.28em] uppercase text-[#292929]">ARTISAN</p>
-        <div class="h-1 w-full rounded-full bg-[#DCE5C5]/70 overflow-hidden">
-          <div id="preloader-bar" class="h-full bg-[#B8C77B] rounded-full origin-left transition-transform duration-100"
-            style="transform: scaleX(0);"></div>
-        </div>
-        <div class="flex items-center justify-between text-xs font-medium text-[#5C5C57]">
-          <span>Crafting Heritage</span>
-          <span id="preloader-percent" class="tabular-nums font-semibold text-[#292929]">0%</span>
+        <div id="preloader-wordmark" class="space-y-1.5">
+          <p class="font-serif text-xl font-bold tracking-[0.32em] uppercase text-[#12305A]">ARTISAN</p>
+          <p id="preloader-tagline" class="font-hindi text-xs font-semibold tracking-wider text-[#B5472F]">कला · Craft · विरासत</p>
         </div>
       </div>
     </div>
 
-    <!-- Scroll Progress Bar (Scrollytelling Playhead) -->
-    <div class="fixed top-0 inset-x-0 h-1 z-40 bg-[#DCE5C5]/40 pointer-events-none">
-      <div id="artisan-scroll-progress" class="h-full bg-[#B8C77B] origin-left" style="transform: scaleX(0);"></div>
+    <!-- Thin Terracotta Reading Progress Bar -->
+    <div class="fixed top-0 inset-x-0 h-[3px] z-50 bg-[#EADDC8]/50 pointer-events-none">
+      <div id="artisan-scroll-progress" class="h-full bg-[#B5472F] origin-left" style="transform: scaleX(0);"></div>
     </div>
 
-    <!-- Minimalist Editorial Navigation Bar (Inspired by uploaded reference) -->
-    <header class="sticky top-0 z-30 bg-[#FAFAF8]/90 backdrop-blur-md border-b border-[#E6E4DD]">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+    <!-- Compact Sticky Glass Navigation Bar -->
+    <header id="public-site-header" class="sticky top-0 z-30">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-4">
 
-        <!-- Left: Hamburger Trigger + ARTISAN Logo -->
+        <!-- Left: Mobile Hamburger (strictly below md) + Crisp Vector ARTISAN Emblem -->
         <div class="flex items-center gap-3">
           <button type="button" id="public-mobile-menu-btn"
-            class="md:hidden w-10 h-10 rounded-xl bg-white hover:bg-[#DCE5C5]/60 border border-[#E6E4DD] flex items-center justify-center text-[#292929] cursor-pointer transition-colors"
+            class="md:hidden w-11 h-11 rounded-xl bg-[#FFFDF9] hover:bg-[#EADDC8]/70 border border-[#DFD5C3] flex items-center justify-center text-[#12305A] cursor-pointer transition-colors"
             aria-label="Toggle navigation menu" aria-expanded="false">
             <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <line x1="3" y1="6" x2="21" y2="6" />
@@ -94,84 +122,88 @@
             </svg>
           </button>
 
-          <a href="/" data-route="/" class="flex items-center gap-2.5 group">
+          <a href="/" data-route="/" class="flex items-center gap-3 group">
             <div
-              class="w-9 h-9 rounded-xl bg-white p-0.5 border border-[#E6E4DD] flex items-center justify-center shadow-2xs">
-              <img src="./assets/logo.webp" alt="ARTISAN Logo"
-                class="w-full h-full object-contain rounded-lg" />
+              class="w-11 h-11 rounded-2xl bg-[#FFFDF9] p-1 border border-[#DFD5C3] flex items-center justify-center shadow-xs group-hover:border-[#B5472F] transition-colors">
+              <img src="./assets/logo.svg" alt="ARTISAN emblem" width="38" height="38"
+                class="w-full h-full object-contain" />
             </div>
-            <span class="font-serif font-bold text-lg sm:text-xl tracking-wider text-[#292929] uppercase">ARTISAN</span>
+            <div class="leading-tight">
+              <span class="font-serif font-bold text-xl sm:text-[22px] tracking-[0.14em] text-[#12305A] uppercase block">ARTISAN</span>
+              <span class="hidden sm:block font-hindi text-xs font-medium text-[#B5472F] tracking-wide">राजस्थानी शिल्प गृह</span>
+            </div>
           </a>
         </div>
 
-        <!-- Center Desktop Links -->
-        <nav class="hidden md:flex items-center gap-1.5 text-sm font-medium text-[#292929]"
+        <!-- Center Desktop Links with Sliding Terracotta Underline -->
+        <nav id="public-desktop-nav" class="relative hidden md:flex items-center gap-1.5 text-sm font-medium text-[#1E1E1C] pb-1"
           aria-label="Primary Navigation">
           <a href="/" data-route="/"
-            class="public-nav-link px-3.5 py-2 rounded-xl hover:bg-[#DCE5C5]/60 transition-colors">Home</a>
+            class="public-nav-link px-3.5 py-2 rounded-xl transition-colors">Home</a>
           <a href="/explore" data-route="/explore"
-            class="public-nav-link px-3.5 py-2 rounded-xl hover:bg-[#DCE5C5]/60 transition-colors">Explore Crafts</a>
+            class="public-nav-link px-3.5 py-2 rounded-xl transition-colors">Explore Crafts</a>
           <a href="/about" data-route="/about"
-            class="public-nav-link px-3.5 py-2 rounded-xl hover:bg-[#DCE5C5]/60 transition-colors">About Us</a>
+            class="public-nav-link px-3.5 py-2 rounded-xl transition-colors">About Us</a>
           <a href="/contact" data-route="/contact"
-            class="public-nav-link px-3.5 py-2 rounded-xl hover:bg-[#DCE5C5]/60 transition-colors">Contact</a>
+            class="public-nav-link px-3.5 py-2 rounded-xl transition-colors">Contact</a>
+          <span id="public-nav-underline" class="absolute bottom-0 left-0 h-[2.5px] rounded-full pointer-events-none opacity-0" aria-hidden="true"></span>
         </nav>
 
-        <!-- Right: Language Switcher + Auth / Account Actions -->
+        <!-- Right: Language Switcher + Primary Navy Auth Actions -->
         <div class="hidden md:flex items-center gap-2.5">
           <select id="public-lang-select" aria-label="Choose language"
-            class="text-xs font-semibold py-2 px-2.5 rounded-xl border border-[#E6E4DD] bg-white text-[#292929] cursor-pointer"
+            class="min-h-[40px] text-xs font-semibold py-2 px-3 rounded-xl border border-[#DFD5C3] bg-[#FFFDF9] text-[#12305A] cursor-pointer"
             title="Choose language"></select>
           <div id="public-auth-guest" class="flex items-center gap-2">
             <a href="/login" data-route="/login"
-              class="px-4 py-2 rounded-xl text-sm font-medium text-[#292929] hover:bg-[#DCE5C5]/60 transition-colors">Login</a>
+              class="min-h-[40px] inline-flex items-center px-4 py-2 rounded-xl text-sm font-semibold text-[#12305A] hover:bg-[#EADDC8]/70 transition-colors">Login</a>
             <a href="/register" data-route="/register"
-              class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-sm font-semibold shadow-2xs transition-colors">Sign
+              class="btn-heritage-primary min-h-[42px] inline-flex items-center px-5 py-2 rounded-xl text-sm font-semibold shadow-xs">Sign
               Up</a>
           </div>
           <div id="public-auth-user" class="hidden items-center gap-2.5">
             <a id="public-user-dashboard-link" href="/buyer/dashboard" data-route="/buyer/dashboard"
-              class="px-4 py-2 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] text-sm font-semibold transition-colors">
+              class="btn-heritage-primary px-4 py-2 rounded-xl text-sm font-semibold transition-colors">
               My Dashboard
             </a>
             <button type="button" id="public-btn-logout"
-              class="px-3.5 py-2 rounded-xl border border-[#E6E4DD] bg-white hover:bg-[#F0EFF5] text-xs font-semibold text-[#292929] cursor-pointer">
+              class="btn-press px-3.5 py-2 rounded-xl border border-[#DFD5C3] bg-[#FFFDF9] hover:bg-[#EADDC8]/60 text-xs font-semibold text-[#12305A] cursor-pointer">
               Logout
             </button>
           </div>
         </div>
       </div>
 
-      <!-- Expandable Navigation Drawer (Works cleanly across mobile & desktop menu icon) -->
+      <!-- Mobile Navigation Drawer (strictly below md) -->
       <div id="public-mobile-menu"
-        class="hidden border-t border-[#E6E4DD] bg-white px-4 sm:px-8 py-4 space-y-2 shadow-sm">
-        <div class="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-4 gap-2">
-          <a href="/" data-route="/" class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium">Home</a>
+        class="hidden md:hidden border-t border-[#DFD5C3] bg-[#FFFDF9] px-4 py-4 space-y-2 shadow-md">
+        <div class="grid grid-cols-1 gap-1.5">
+          <a href="/" data-route="/" class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-semibold">Home</a>
           <a href="/explore" data-route="/explore"
-            class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium">Explore Crafts</a>
+            class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-semibold">Explore Crafts</a>
           <a href="/about" data-route="/about"
-            class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium">About Us</a>
+            class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-semibold">About Us</a>
           <a href="/contact" data-route="/contact"
-            class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-medium">Contact</a>
+            class="public-nav-link block px-4 py-2.5 rounded-xl text-sm font-semibold">Contact</a>
         </div>
-        <div class="pt-2 border-t border-[#E6E4DD] flex items-center justify-between gap-2 md:hidden">
-          <label for="public-mobile-lang-select" class="text-xs font-semibold text-[#5C5C57]">Language</label>
+        <div class="pt-2 border-t border-[#DFD5C3] flex items-center justify-between gap-2">
+          <label for="public-mobile-lang-select" class="text-xs font-semibold text-[#5A5A55]">Language</label>
           <select id="public-mobile-lang-select" aria-label="Choose language"
-            class="text-xs font-semibold py-2 px-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-[#292929]"></select>
+            class="min-h-[40px] text-xs font-semibold py-2 px-3 rounded-xl border border-[#DFD5C3] bg-[#F8F3EA] text-[#12305A]"></select>
         </div>
-        <div id="public-mobile-auth-guest" class="md:hidden pt-2 border-t border-[#E6E4DD] grid grid-cols-2 gap-2">
+        <div id="public-mobile-auth-guest" class="pt-2 border-t border-[#DFD5C3] grid grid-cols-2 gap-2">
           <a href="/login" data-route="/login"
-            class="py-2.5 rounded-xl border border-[#E6E4DD] text-center text-sm font-medium">Login</a>
+            class="min-h-[44px] flex items-center justify-center py-2.5 rounded-xl border border-[#DFD5C3] text-sm font-semibold text-[#12305A]">Login</a>
           <a href="/register" data-route="/register"
-            class="py-2.5 rounded-xl bg-[#B8C77B] text-center text-sm font-semibold text-[#292929]">Sign Up</a>
+            class="btn-heritage-primary min-h-[44px] flex items-center justify-center py-2.5 rounded-xl text-sm font-semibold">Sign Up</a>
         </div>
         <div id="public-mobile-auth-user"
-          class="hidden md:hidden pt-2 border-t border-[#E6E4DD] flex items-center gap-2">
+          class="hidden pt-2 border-t border-[#DFD5C3] flex items-center gap-2">
           <a id="public-mobile-dashboard-link" href="/buyer/dashboard" data-route="/buyer/dashboard"
-            class="flex-1 py-2.5 rounded-xl bg-[#DCE5C5] text-center text-sm font-semibold text-[#292929]">My
+            class="btn-heritage-primary flex-1 min-h-[44px] flex items-center justify-center py-2.5 rounded-xl text-sm font-semibold">My
             Dashboard</a>
           <button type="button" id="public-mobile-btn-logout"
-            class="px-4 py-2.5 rounded-xl border border-[#E6E4DD] text-sm font-medium cursor-pointer">Logout</button>
+            class="min-h-[44px] px-4 py-2.5 rounded-xl border border-[#DFD5C3] text-sm font-semibold text-[#12305A] cursor-pointer">Logout</button>
         </div>
       </div>
     </header>
@@ -180,229 +212,283 @@
     <main class="flex-1">
 
       <!-- ================================================================= -->
-      <!-- PAGE 1: PUBLIC SCROLLING HOMEPAGE (/)                             -->
-      <!-- Centered editorial layout + Corn Revolution scroll choreography   -->
+      <!-- PAGE 1: RAJASTHANI HERITAGE HOMEPAGE (/)                          -->
       <!-- ================================================================= -->
       <section id="public-page-home" class="public-page pb-20">
 
-        <!-- B. Full-Viewport Centered Editorial Hero (Uploaded Image Composition + Our Palette) -->
+        <!-- B. Editorial Two-Column Heritage Hero -->
         <div id="artisan-hero-stage"
-          class="relative min-h-[calc(100vh-4rem)] flex flex-col items-center justify-center overflow-hidden px-4 sm:px-6 py-12 bg-[#FAFAF8]">
+          class="relative overflow-hidden bg-[#F8F3EA] pt-6 sm:pt-10 pb-10 sm:pb-14">
 
-          <!-- Soft Botanical & Peach Ambient Wash -->
+          <!-- Golden-hour radial sand backdrop -->
           <div class="absolute inset-0 pointer-events-none"
-            style="background: radial-gradient(circle at 50% 45%, #DCE5C5 0%, #FAFAF8 68%);"></div>
-          <div class="absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-[#EBC5A9]/45 blur-3xl pointer-events-none">
-          </div>
-          <div class="absolute top-12 right-1/4 w-80 h-80 rounded-full bg-[#F0EFF5]/80 blur-3xl pointer-events-none">
-          </div>
+            style="background: radial-gradient(circle at 74% 38%, rgba(234, 221, 200, 0.9) 0%, rgba(248, 243, 234, 0) 62%);"
+            aria-hidden="true"></div>
 
-          <!-- Floating Organic Particles Canvas -->
-          <canvas id="artisan-ambient-canvas" class="absolute inset-0 w-full h-full pointer-events-none"></canvas>
+          <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
 
-          <!-- Centerpiece Composition: Sculptural Handicraft + Centered Kinetic Crack Title -->
-          <div class="relative z-10 w-full max-w-5xl mx-auto flex items-center justify-center py-2 sm:py-4">
-            <!-- Centerpiece Sculptural Handicraft Visual (Parallax & Depth) -->
-            <div id="artisan-hero-sculpture"
-              class="relative flex items-center justify-center pointer-events-none will-change-transform">
-              <div
-                class="relative w-56 h-72 sm:w-72 sm:h-[360px] rounded-[46%_54%_50%_50%/40%_40%_60%_60%] overflow-hidden border-4 border-white shadow-2xl bg-[#EBC5A9]">
-                <img src="./assets/artisan_hero.webp"
-                  alt="Handcrafted Indian Ceramic Art" class="w-full h-full object-cover scale-105" />
-                <div class="absolute inset-0 bg-[#B8C77B]/20 mix-blend-multiply"></div>
+            <!-- Left Column: Unobstructed Editorial Typography & Magnetic CTAs -->
+            <div class="lg:col-span-7 space-y-5 sm:space-y-6 text-left">
+              <div class="inline-flex items-center gap-2.5 px-3.5 py-1.5 rounded-full bg-[#EADDC8] border border-[#DFD5C3] text-xs font-semibold text-[#12305A]">
+                <span class="w-2 h-2 rounded-full bg-[#B5472F]" aria-hidden="true"></span>
+                <span>Jaipur &amp; Pan-India Heritage Craft House</span>
               </div>
-              <!-- Subtle Orbital Halo Ring -->
-              <div class="absolute -inset-6 sm:-inset-10 rounded-full border border-[#B8C77B]/60 pointer-events-none">
-              </div>
-              <div
-                class="absolute -inset-12 sm:-inset-16 rounded-full border border-dashed border-[#292929]/15 pointer-events-none">
-              </div>
-            </div>
 
-            <!-- Bold Centered Display Title Across Centerpiece with Cracking Word Animation -->
-            <div class="absolute inset-x-0 z-20 flex justify-center px-2 pointer-events-auto">
-              <h1 id="artisan-hero-title" data-crack-text="true"
-                class="font-serif text-3xl sm:text-5xl lg:text-7xl font-bold tracking-tight text-[#292929] uppercase leading-none drop-shadow-xs will-change-transform px-4 py-2.5 rounded-2xl bg-[#FAFAF8]/80 backdrop-blur-xs text-center">
-                ARTISAN. REIMAGINED.
+              <h1 id="artisan-hero-title"
+                aria-label="Every Craft Has a Living Story. Every Artisan Thrives."
+                class="hero-editorial-title font-serif font-bold tracking-tight">
+                <span class="hero-line-mask"><span class="hero-line-inner" aria-hidden="true">Every Craft</span></span>
+                <span class="hero-line-mask"><span class="hero-line-inner" aria-hidden="true">Has a <em class="italic font-semibold text-[#B5472F]">Living</em> Story.</span></span>
+                <span class="hero-line-mask"><span class="hero-line-inner" aria-hidden="true">Every Artisan Thrives.</span></span>
               </h1>
+
+              <p id="hero-subcopy" class="text-base sm:text-lg text-[#5A5A55] max-w-xl leading-relaxed">
+                Voice-first AI cataloging in 9 Indian languages, deterministic living-wage pricing in paise, and signed Ed25519 QR provenance connecting rural ateliers directly to buyers.
+              </p>
+
+              <div id="hero-cta-group" class="flex flex-wrap items-center gap-4 pt-1">
+                <a id="hero-btn-explore" href="/explore" data-route="/explore"
+                  class="btn-heritage-primary min-h-[48px] inline-flex items-center gap-3 px-7 py-3.5 rounded-2xl font-semibold text-sm sm:text-base shadow-sm group">
+                  <span>Explore Handmade Crafts</span>
+                  <span class="inline-block transition-transform duration-200 group-hover:translate-x-1.5" aria-hidden="true">→</span>
+                </a>
+                <a href="/register?type=artisan" data-route="/register?type=artisan"
+                  class="btn-press min-h-[48px] inline-flex items-center gap-1.5 px-4 py-3 text-sm sm:text-base font-semibold text-[#12305A] hover:text-[#B5472F] underline decoration-[#B5472F]/50 underline-offset-4 transition-colors">
+                  <span>Join as an Artisan</span>
+                  <span aria-hidden="true">→</span>
+                </a>
+              </div>
+            </div>
+
+            <!-- Right Column: Jharokha-Arched Self-Hosted Craft Visual + Subtle Glass Badges -->
+            <div class="lg:col-span-5 relative flex items-center justify-center pt-2 lg:pt-0">
+              <!-- Subtle rotating jali mandala behind arch -->
+              <svg viewBox="0 0 360 360" aria-hidden="true"
+                class="hidden sm:block absolute w-[360px] h-[360px] text-[#2E86C8]/20 mandala-slow-spin pointer-events-none">
+                <circle cx="180" cy="180" r="168" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="6 6" />
+                <circle cx="180" cy="180" r="144" fill="none" stroke="#B5472F" stroke-opacity="0.22" stroke-width="1" />
+              </svg>
+
+              <!-- Arch showcase (sized on mobile 375x667 so headline + CTAs sit comfortably above the fold) -->
+              <div id="artisan-hero-arch"
+                class="relative w-full max-w-[235px] sm:max-w-[330px] lg:max-w-[385px] will-change-transform">
+                <div class="jharokha-frame overflow-hidden bg-[#EADDC8]">
+                  <!-- TODO_REPLACE_WITH_REAL_PHOTO: Supply photographed Jaipur Blue Pottery / artisan workshop craft files (public/assets/hero_rajasthan_craft.avif & .webp at 960x1140) -->
+                  <picture>
+                    <img id="hero-craft-img"
+                      src="./assets/hero_rajasthan_craft.svg"
+                      width="480" height="570"
+                      fetchpriority="high" decoding="async"
+                      alt="Hand-painted Jaipur Blue Pottery floral vase framed inside a traditional Rajasthani jharokha arch"
+                      class="w-full h-auto block object-cover aspect-[480/570]" />
+                  </picture>
+                </div>
+
+                <!-- Floating Trust Badge 1 (CSS Bobbing) -->
+                <div
+                  class="hero-chip-bob hidden sm:flex items-center gap-2 absolute -left-6 bottom-20 px-3.5 py-2 rounded-2xl bg-[#FFFDF9]/92 backdrop-blur-md border border-[#DFD5C3] shadow-md text-xs font-semibold text-[#12305A]">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#B8C77B]" aria-hidden="true"></span>
+                  <span>Tier 3 Verified Atelier</span>
+                </div>
+
+                <!-- Floating Trust Badge 2 (CSS Bobbing) -->
+                <div
+                  class="hero-chip-bob-delayed hidden sm:flex items-center gap-2 absolute -right-5 top-16 px-3.5 py-2 rounded-2xl bg-[#FFFDF9]/92 backdrop-blur-md border border-[#DFD5C3] shadow-md text-xs font-semibold text-[#12305A]">
+                  <span class="w-2.5 h-2.5 rounded-full bg-[#2E86C8]" aria-hidden="true"></span>
+                  <span>Signed QR Provenance</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <!-- Clean Editorial Copy & Actions (Strictly Below Image — No Overlapping Text) -->
-          <div class="relative z-20 mt-8 sm:mt-10 text-center max-w-2xl mx-auto space-y-4 hero-entrance">
-            <p class="text-base sm:text-lg text-[#292929] font-medium leading-relaxed">
-              Every Craft Has a Story. Every Artisan Deserves a Market.
-            </p>
-
-            <p class="text-xs sm:text-sm text-[#5C5C57] max-w-xl mx-auto leading-relaxed">
-              Discover authentic Indian handicrafts, celebrate traditional craftsmanship and connect directly with the
-              people who create them.
-            </p>
-
-            <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
-              <a href="/explore" data-route="/explore"
-                class="px-6 py-3.5 rounded-2xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-sm shadow-xs transition-colors">
-                Explore Handmade Products
-              </a>
-              <a href="/register?type=artisan" data-route="/register?type=artisan"
-                class="px-6 py-3.5 rounded-2xl bg-white hover:bg-[#EBC5A9] text-[#292929] border border-[#E6E4DD] font-semibold text-sm transition-colors">
-                Join Artisan
-              </a>
-            </div>
+          <!-- Craft Traditions Bilingual Marquee -->
+          <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-10 sm:mt-14 pt-6 border-t border-[#DFD5C3]">
+            <div id="hero-craft-marquee" aria-label="Indian craft traditions"></div>
           </div>
 
-          <!-- Bottom "SCROLL TO DISCOVER" Cue -->
-          <button type="button"
-            onclick="document.getElementById('artisan-scrolly-section')?.scrollIntoView({ behavior: 'smooth' })"
-            class="relative z-20 mt-8 sm:mt-10 flex flex-col items-center gap-2 text-xs font-semibold tracking-[0.22em] uppercase text-[#5C5C57] hover:text-[#292929] cursor-pointer">
-            <span>SCROLL TO DISCOVER</span>
-            <span class="w-px h-8 bg-[#292929]/50 scroll-indicator-line block"></span>
-          </button>
+          <!-- Cited Pitch-Deck Impact Counters -->
+          <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-8 grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div class="rounded-2xl bg-[#FFFDF9] border border-[#DFD5C3] p-5 shadow-xs space-y-1">
+              <div class="font-serif text-3xl sm:text-4xl font-bold text-[#12305A] tabular-nums">
+                <span class="heritage-stat-counter" data-target="64.66" data-decimals="2">64.66</span> <span class="text-xl sm:text-2xl text-[#B5472F]">Lakh</span>
+              </div>
+              <div class="text-sm font-semibold text-[#1E1E1C]">Handloom &amp; handicraft artisans across India</div>
+              <div class="text-xs text-[#5A5A55]">Source: Ministry of Textiles / PIB</div>
+            </div>
+
+            <div class="rounded-2xl bg-[#EADDC8]/70 border border-[#DFD5C3] p-5 shadow-xs space-y-1">
+              <div class="font-serif text-3xl sm:text-4xl font-bold text-[#12305A] tabular-nums">
+                <span class="heritage-stat-counter" data-target="64" data-decimals="0" data-suffix="%">64%</span>
+              </div>
+              <div class="text-sm font-semibold text-[#1E1E1C]">Women craftspeople leading home workshops</div>
+              <div class="text-xs text-[#5A5A55]">Source: Ministry of Textiles</div>
+            </div>
+
+            <div class="rounded-2xl bg-[#FFFDF9] border border-[#DFD5C3] p-5 shadow-xs space-y-1">
+              <div class="font-serif text-3xl sm:text-4xl font-bold text-[#12305A] tabular-nums">
+                <span class="heritage-stat-counter" data-target="7987" data-decimals="0" data-prefix="₹">₹7,987</span> <span class="text-xl sm:text-2xl text-[#B5472F]">Crore</span>
+              </div>
+              <div class="text-sm font-semibold text-[#1E1E1C]">Rajasthan handicraft exports (FY24)</div>
+              <div class="text-xs text-[#5A5A55]">Source: EPCH–EY Report</div>
+            </div>
+          </div>
         </div>
 
-        <!-- B2. Scrollytelling Narrative Cycle (Inspired by Corn Revolution Scroll Playhead) -->
-        <div id="artisan-scrolly-section" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
-          <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+        <!-- Inline Rajasthani Block-Print Section Divider -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2" aria-hidden="true">
+          <svg class="block-print-divider" viewBox="0 0 1200 22" preserveAspectRatio="none">
+            <pattern id="blockMotif" width="44" height="22" patternUnits="userSpaceOnUse">
+              <path d="M22 3 L27 11 L22 19 L17 11 Z" fill="none" stroke="currentColor" stroke-width="1.4"/>
+              <circle cx="22" cy="11" r="2" fill="currentColor"/>
+              <circle cx="4" cy="11" r="1.5" fill="currentColor"/>
+            </pattern>
+            <rect width="1200" height="22" fill="url(#blockMotif)"/>
+          </svg>
+        </div>
 
-            <!-- Sticky Centerpiece Visual Stage -->
-            <div class="lg:col-span-6 lg:sticky lg:top-24">
-              <div class="rounded-3xl bg-white border border-[#E6E4DD] p-6 sm:p-10 shadow-sm text-center space-y-6">
-                <div class="relative w-56 h-56 sm:w-72 sm:h-72 mx-auto flex items-center justify-center">
-                  <div id="scrolly-stage-ring"
-                    class="absolute inset-0 rounded-full border-2 border-dashed border-[#B8C77B] transition-transform duration-150 will-change-transform">
+        <!-- B2. Scrollytelling Narrative Cycle -->
+        <div id="artisan-scrolly-section" class="bg-[#EADDC8]/45 border-y border-[#DFD5C3]">
+          <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16 sm:py-24">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 items-start">
+
+              <!-- Sticky Centerpiece Visual Stage -->
+              <div class="lg:col-span-6 lg:sticky lg:top-24">
+                <div class="rounded-[28px] bg-[#FFFDF9] border border-[#DFD5C3] p-6 sm:p-10 shadow-sm text-center space-y-6">
+                  <div class="relative w-56 h-56 sm:w-72 sm:h-72 mx-auto flex items-center justify-center">
+                    <div id="scrolly-stage-ring"
+                      class="absolute inset-0 rounded-full border-2 border-dashed border-[#B5472F]/60 will-change-transform">
+                    </div>
+                    <div id="scrolly-stage-orb"
+                      class="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-[#EADDC8] p-3 transition-colors duration-500 flex items-center justify-center overflow-hidden shadow-inner will-change-transform">
+                      <img id="scrolly-stage-img"
+                        src="./assets/craft_pottery.webp"
+                        loading="lazy" width="320" height="320"
+                        alt="Artisan Craft Journey" class="w-full h-full object-cover rounded-full transition-opacity duration-300" />
+                    </div>
                   </div>
-                  <div id="scrolly-stage-orb"
-                    class="w-48 h-48 sm:w-64 sm:h-64 rounded-full bg-[#DCE5C5] p-3 transition-colors duration-500 flex items-center justify-center overflow-hidden shadow-inner will-change-transform">
-                    <img id="scrolly-stage-img"
-                      src="./assets/craft_pottery.webp"
-                      alt="Artisan Craft Journey" class="w-full h-full object-cover rounded-full" />
+                  <div class="space-y-2 max-w-md mx-auto">
+                    <span id="scrolly-stage-badge"
+                      class="inline-block px-3.5 py-1 rounded-full bg-[#12305A] text-[#FFFDF9] text-xs font-semibold">
+                      01 • Earth &amp; Raw Material
+                    </span>
+                    <p id="scrolly-stage-caption" class="text-sm sm:text-base text-[#5A5A55] leading-relaxed">
+                      Quartz stone, handspun yarn, seasoned wood, and natural dyes gathered with respect for nature.
+                    </p>
                   </div>
                 </div>
-                <div class="space-y-2 max-w-md mx-auto">
-                  <span id="scrolly-stage-badge"
-                    class="inline-block px-3.5 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">
-                    01 • Earth & Raw Material
-                  </span>
-                  <p id="scrolly-stage-caption" class="text-sm text-[#5C5C57] leading-relaxed">
-                    Clay, handspun yarn, seasoned wood, and natural dyes gathered with respect for nature.
+              </div>
+
+              <!-- Scrolling Narrative Chapters -->
+              <div class="lg:col-span-6 space-y-6 lg:py-8">
+                <div
+                  class="scrolly-step-card is-active-chapter rounded-[24px] bg-[#FFFDF9] border border-[#DFD5C3] p-7 sm:p-8 space-y-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#B5472F]">Chapter 01</span>
+                  <h2 class="font-serif text-2xl font-bold text-[#12305A]">From Natural Earth &amp; Fiber</h2>
+                  <p class="text-sm sm:text-base text-[#5A5A55] leading-relaxed">
+                    Every piece begins in rural workshops—riverbed clay, quartz stone, natural indigo, and sustainably harvested wood prepared by hand.
+                  </p>
+                </div>
+
+                <div class="scrolly-step-card rounded-[24px] bg-[#FFFDF9] border border-[#DFD5C3] p-7 sm:p-8 space-y-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#B5472F]">Chapter 02</span>
+                  <h2 class="font-serif text-2xl font-bold text-[#12305A]">Shaped by Master Hands</h2>
+                  <p class="text-sm sm:text-base text-[#5A5A55] leading-relaxed">
+                    Generations of heritage craftspeople spend hours painting, carving, weaving, and casting—supported by voice cataloging in their mother tongue.
+                  </p>
+                </div>
+
+                <div class="scrolly-step-card rounded-[24px] bg-[#FFFDF9] border border-[#DFD5C3] p-7 sm:p-8 space-y-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#B5472F]">Chapter 03</span>
+                  <h2 class="font-serif text-2xl font-bold text-[#12305A]">Deterministic Living Wages</h2>
+                  <p class="text-sm sm:text-base text-[#5A5A55] leading-relaxed">
+                    Bill of Materials and skilled hours are calculated deterministically in integer paise above Rajasthan wage floors—no hidden middleman cuts.
+                  </p>
+                </div>
+
+                <div class="scrolly-step-card rounded-[24px] bg-[#FFFDF9] border border-[#DFD5C3] p-7 sm:p-8 space-y-2">
+                  <span class="text-xs font-bold uppercase tracking-wider text-[#B5472F]">Chapter 04</span>
+                  <h2 class="font-serif text-2xl font-bold text-[#12305A]">Direct Provenance &amp; Scale</h2>
+                  <p class="text-sm sm:text-base text-[#5A5A55] leading-relaxed">
+                    Signed Ed25519 QR seals verify origin and SHG collective orders connect rural workshops directly with global buyers.
                   </p>
                 </div>
               </div>
             </div>
-
-            <!-- Scrolling Narrative Chapters -->
-            <div class="lg:col-span-6 space-y-8 lg:py-8">
-              <div
-                class="scrolly-step-card is-active-chapter rounded-3xl bg-white/80 border border-[#E6E4DD] p-7 sm:p-8 space-y-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#3F4D22]">Chapter 01</span>
-                <h2 class="font-serif text-2xl font-bold text-[#292929]">From Natural Earth & Fiber</h2>
-                <p class="text-sm text-[#5C5C57] leading-relaxed">
-                  Every piece begins in rural workshops—riverbed clay, natural indigo, wild beeswax, and sustainably
-                  harvested wood prepared by hand.
-                </p>
-              </div>
-
-              <div class="scrolly-step-card rounded-3xl bg-white/80 border border-[#E6E4DD] p-7 sm:p-8 space-y-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#3F4D22]">Chapter 02</span>
-                <h2 class="font-serif text-2xl font-bold text-[#292929]">Shaped by Master Hands</h2>
-                <p class="text-sm text-[#5C5C57] leading-relaxed">
-                  Generations of heritage craftspeople spend hours painting, carving, weaving, and casting—supported by
-                  simple AI cataloging in their own language.
-                </p>
-              </div>
-
-              <div class="scrolly-step-card rounded-3xl bg-white/80 border border-[#E6E4DD] p-7 sm:p-8 space-y-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#3F4D22]">Chapter 03</span>
-                <h2 class="font-serif text-2xl font-bold text-[#292929]">Transparent Fair Living Wages</h2>
-                <p class="text-sm text-[#5C5C57] leading-relaxed">
-                  Material expenses and skilled hours are calculated openly so craftspeople earn fair value for every
-                  hour of work.
-                </p>
-              </div>
-
-              <div class="scrolly-step-card rounded-3xl bg-white/80 border border-[#E6E4DD] p-7 sm:p-8 space-y-2">
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#3F4D22]">Chapter 04</span>
-                <h2 class="font-serif text-2xl font-bold text-[#292929]">Direct to Conscious Patrons</h2>
-                <p class="text-sm text-[#5C5C57] leading-relaxed">
-                  No middlemen stand between creator and buyer. Every enquiry reaches the artisan studio directly.
-                </p>
-              </div>
-            </div>
           </div>
         </div>
 
-        <!-- C. Explore Indian Crafts (6 Categories) -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 py-10" data-reveal>
+        <!-- C. Explore Indian Crafts (6 Categories with Jharokha Arch Thumbnails) -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 py-14" data-reveal>
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <span class="text-xs font-semibold uppercase tracking-wider text-[#3F4D22]">Craft Traditions</span>
-              <h2 data-crack-text="true" class="font-serif text-2xl sm:text-3xl font-bold text-[#292929] mt-1">Explore
+              <span class="text-xs font-bold uppercase tracking-wider text-[#B5472F]">Craft Traditions</span>
+              <h2 class="section-editorial-title font-serif font-bold mt-1">Explore
                 Indian Crafts</h2>
             </div>
-            <a href="/explore" data-route="/explore" class="text-sm font-semibold text-[#3F4D22] hover:underline">
+            <a href="/explore" data-route="/explore" class="text-sm font-semibold text-[#12305A] hover:text-[#B5472F] transition-colors">
               Browse all crafts →
             </a>
           </div>
 
-          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            <a href="/explore?category=Pottery" data-route="/explore?category=Pottery" data-reveal
-              class="craft-card rounded-2xl overflow-hidden group block">
-              <div class="aspect-square bg-[#F0EFF5] overflow-hidden">
-                <img src="./assets/craft_pottery.webp"
+          <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4" data-reveal-stagger>
+            <a href="/explore?category=Pottery" data-route="/explore?category=Pottery"
+              class="craft-card p-2.5 overflow-hidden group block">
+              <div class="aspect-[4/5] jharokha-pill-mask bg-[#EADDC8] overflow-hidden">
+                <img src="./assets/craft_pottery.webp" loading="lazy" width="320" height="400"
                   alt="Pottery"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  class="craft-card-media w-full h-full object-cover" />
               </div>
-              <div class="p-3.5 text-center font-serif font-semibold text-sm text-[#292929]">Pottery</div>
+              <div class="pt-3 pb-1.5 text-center font-serif font-bold text-sm text-[#12305A]">Pottery</div>
             </a>
 
-            <a href="/explore?category=Textiles" data-route="/explore?category=Textiles" data-reveal="delay-1"
-              class="craft-card rounded-2xl overflow-hidden group block">
-              <div class="aspect-square bg-[#DCE5C5] overflow-hidden">
-                <img src="./assets/craft_textiles.webp"
+            <a href="/explore?category=Textiles" data-route="/explore?category=Textiles"
+              class="craft-card p-2.5 overflow-hidden group block">
+              <div class="aspect-[4/5] jharokha-pill-mask bg-[#F2EAE0] overflow-hidden">
+                <img src="./assets/craft_textiles.webp" loading="lazy" width="320" height="400"
                   alt="Textiles"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  class="craft-card-media w-full h-full object-cover" />
               </div>
-              <div class="p-3.5 text-center font-serif font-semibold text-sm text-[#292929]">Textiles</div>
+              <div class="pt-3 pb-1.5 text-center font-serif font-bold text-sm text-[#12305A]">Textiles</div>
             </a>
 
-            <a href="/explore?category=Woodwork" data-route="/explore?category=Woodwork" data-reveal="delay-2"
-              class="craft-card rounded-2xl overflow-hidden group block">
-              <div class="aspect-square bg-[#EBC5A9] overflow-hidden">
-                <img src="./assets/craft_channapatna.webp"
+            <a href="/explore?category=Woodwork" data-route="/explore?category=Woodwork"
+              class="craft-card p-2.5 overflow-hidden group block">
+              <div class="aspect-[4/5] jharokha-pill-mask bg-[#EADDC8] overflow-hidden">
+                <img src="./assets/craft_channapatna.webp" loading="lazy" width="320" height="400"
                   alt="Woodwork"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  class="craft-card-media w-full h-full object-cover" />
               </div>
-              <div class="p-3.5 text-center font-serif font-semibold text-sm text-[#292929]">Woodwork</div>
+              <div class="pt-3 pb-1.5 text-center font-serif font-bold text-sm text-[#12305A]">Woodwork</div>
             </a>
 
-            <a href="/explore?category=Bamboo+and+Cane" data-route="/explore?category=Bamboo+and+Cane" data-reveal
-              class="craft-card rounded-2xl overflow-hidden group block">
-              <div class="aspect-square bg-[#DCE5C5] overflow-hidden">
-                <img src="./assets/craft_bamboo.webp"
+            <a href="/explore?category=Bamboo+and+Cane" data-route="/explore?category=Bamboo+and+Cane"
+              class="craft-card p-2.5 overflow-hidden group block">
+              <div class="aspect-[4/5] jharokha-pill-mask bg-[#F2EAE0] overflow-hidden">
+                <img src="./assets/craft_bamboo.webp" loading="lazy" width="320" height="400"
                   alt="Bamboo and Cane"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  class="craft-card-media w-full h-full object-cover" />
               </div>
-              <div class="p-3.5 text-center font-serif font-semibold text-sm text-[#292929]">Bamboo and Cane</div>
+              <div class="pt-3 pb-1.5 text-center font-serif font-bold text-sm text-[#12305A]">Bamboo &amp; Cane</div>
             </a>
 
-            <a href="/explore?category=Jewellery" data-route="/explore?category=Jewellery" data-reveal="delay-1"
-              class="craft-card rounded-2xl overflow-hidden group block">
-              <div class="aspect-square bg-[#F0EFF5] overflow-hidden">
-                <img src="./assets/craft_dhokra.webp"
+            <a href="/explore?category=Jewellery" data-route="/explore?category=Jewellery"
+              class="craft-card p-2.5 overflow-hidden group block">
+              <div class="aspect-[4/5] jharokha-pill-mask bg-[#EADDC8] overflow-hidden">
+                <img src="./assets/craft_dhokra.webp" loading="lazy" width="320" height="400"
                   alt="Jewellery"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  class="craft-card-media w-full h-full object-cover" />
               </div>
-              <div class="p-3.5 text-center font-serif font-semibold text-sm text-[#292929]">Jewellery</div>
+              <div class="pt-3 pb-1.5 text-center font-serif font-bold text-sm text-[#12305A]">Jewellery</div>
             </a>
 
-            <a href="/explore?category=Folk+Art" data-route="/explore?category=Folk+Art" data-reveal="delay-2"
-              class="craft-card rounded-2xl overflow-hidden group block">
-              <div class="aspect-square bg-[#EBC5A9] overflow-hidden">
-                <img src="./assets/craft_madhubani.webp"
+            <a href="/explore?category=Folk+Art" data-route="/explore?category=Folk+Art"
+              class="craft-card p-2.5 overflow-hidden group block">
+              <div class="aspect-[4/5] jharokha-pill-mask bg-[#F2EAE0] overflow-hidden">
+                <img src="./assets/craft_madhubani.webp" loading="lazy" width="320" height="400"
                   alt="Folk Art"
-                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
+                  class="craft-card-media w-full h-full object-cover" />
               </div>
-              <div class="p-3.5 text-center font-serif font-semibold text-sm text-[#292929]">Folk Art</div>
+              <div class="pt-3 pb-1.5 text-center font-serif font-bold text-sm text-[#12305A]">Folk Art</div>
             </a>
           </div>
         </div>
@@ -411,74 +497,73 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 py-10" data-reveal>
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
             <div>
-              <span class="text-xs font-semibold uppercase tracking-wider text-[#3F4D22]">Curated Pieces</span>
-              <h2 data-crack-text="true" class="font-serif text-2xl sm:text-3xl font-bold text-[#292929] mt-1">Featured
+              <span class="text-xs font-bold uppercase tracking-wider text-[#B5472F]">Curated Pieces</span>
+              <h2 class="section-editorial-title font-serif font-bold mt-1">Featured
                 Products</h2>
             </div>
-            <a href="/explore" data-route="/explore" class="text-sm font-semibold text-[#3F4D22] hover:underline">
+            <a href="/explore" data-route="/explore" class="text-sm font-semibold text-[#12305A] hover:text-[#B5472F] transition-colors">
               View all products →
             </a>
           </div>
 
           <div id="home-featured-products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            <!-- Populated dynamically from API / catalog -->
+            <!-- Populated dynamically from API / catalog with shimmer fallback -->
           </div>
         </div>
 
         <!-- E. About Artisan -->
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8" data-reveal>
           <div
-            class="rounded-3xl bg-[#F0EFF5] border border-[#E6E4DD] p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            class="rounded-[28px] bg-[#EADDC8] border border-[#DFD5C3] p-8 sm:p-12 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
             <div class="lg:col-span-7 space-y-4">
               <span
-                class="inline-block px-3 py-1 rounded-full bg-white text-[#292929] text-xs font-semibold border border-[#E6E4DD]">
+                class="inline-block px-3.5 py-1 rounded-full bg-[#FFFDF9] text-[#B5472F] text-xs font-bold border border-[#DFD5C3]">
                 About ARTISAN
               </span>
-              <h2 data-crack-text="true" class="font-serif text-2xl sm:text-3xl font-bold text-[#292929]">
+              <h2 class="section-editorial-title font-serif font-bold">
                 Preserving Tradition. Creating Opportunities.
               </h2>
-              <p class="text-sm sm:text-base text-[#5C5C57] leading-relaxed">
-                ARTISAN empowers traditional Indian craftspeople with effortless digital cataloging, transparent
-                fair-price calculation, and direct buyer connections—ensuring heritage skills thrive with dignity.
+              <p class="text-base text-[#1E1E1C] leading-relaxed">
+                ARTISAN empowers traditional Indian craftspeople with effortless voice cataloging, deterministic fair-price calculation in paise, and direct buyer connections—ensuring heritage ateliers thrive with dignity.
               </p>
               <a href="/about" data-route="/about"
-                class="inline-block px-5 py-2.5 rounded-xl bg-white hover:bg-[#DCE5C5] text-[#292929] text-sm font-semibold border border-[#E6E4DD] transition-colors">
+                class="btn-press inline-block px-5 py-2.5 rounded-xl bg-[#FFFDF9] hover:bg-[#12305A] text-[#12305A] hover:text-[#FFFDF9] text-sm font-semibold border border-[#DFD5C3] transition-colors">
                 Read Our Story →
               </a>
             </div>
             <div class="lg:col-span-5 grid grid-cols-2 gap-4">
-              <div class="bg-white rounded-2xl p-5 border border-[#E6E4DD]">
-                <div class="font-serif text-2xl font-bold text-[#292929]">Direct</div>
-                <p class="text-xs text-[#5C5C57] mt-1">Buyers connect directly with craftspeople.</p>
+              <div class="bg-[#FFFDF9] rounded-2xl p-5 border border-[#DFD5C3]">
+                <div class="font-serif text-2xl font-bold text-[#12305A]">Direct</div>
+                <p class="text-xs sm:text-sm text-[#5A5A55] mt-1">Buyers connect straight to workshops.</p>
               </div>
-              <div class="bg-[#DCE5C5] rounded-2xl p-5 border border-[#B8C77B]/50">
-                <div class="font-serif text-2xl font-bold text-[#292929]">Fair Pay</div>
-                <p class="text-xs text-[#292929]/80 mt-1">Transparent material & living-wage pricing.</p>
+              <div class="bg-[#FFFDF9] rounded-2xl p-5 border border-[#DFD5C3]">
+                <div class="font-serif text-2xl font-bold text-[#B5472F]">Fair Pay</div>
+                <p class="text-xs sm:text-sm text-[#5A5A55] mt-1">Bill-of-materials &amp; living-wage math.</p>
               </div>
-              <div class="bg-[#EBC5A9] rounded-2xl p-5 border border-[#E6E4DD] col-span-2">
-                <div class="font-serif text-xl font-bold text-[#292929]">9 Indian Languages</div>
-                <p class="text-xs text-[#292929]/85 mt-1">Simple voice and regional language support built for rural
-                  workshops.</p>
+              <div class="bg-[#12305A] text-[#FFFDF9] rounded-2xl p-5 col-span-2">
+                <div class="font-serif text-xl font-bold">9 Indian Languages</div>
+                <p class="text-xs sm:text-sm text-[#EADDC8] mt-1">Voice and regional language support built for rural craft clusters.</p>
               </div>
             </div>
           </div>
         </div>
 
-        <!-- F. Join Artisan -->
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4" data-reveal>
+        <!-- F. Join Artisan CTA Banner -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-6" data-reveal>
           <div
-            class="rounded-3xl bg-[#B8C77B] p-8 sm:p-12 border border-[#a6b668] flex flex-col md:flex-row items-center justify-between gap-6">
+            class="rounded-[28px] bg-[#12305A] p-8 sm:p-12 border border-[#1B4F8A] flex flex-col md:flex-row items-center justify-between gap-6 text-[#FFFDF9] shadow-lg">
             <div class="space-y-2 text-center md:text-left max-w-2xl">
-              <h2 class="font-serif text-2xl sm:text-3xl font-bold text-[#292929]">
-                Are you a craftsperson or craft collective?
+              <span class="font-hindi text-xs font-semibold text-[#EADDC8] uppercase tracking-wider">कारीगर एवं स्वयं सहायता समूह (SHG)</span>
+              <h2 class="font-serif text-2xl sm:text-4xl font-bold">
+                Are you a craftsperson or SHG collective?
               </h2>
-              <p class="text-sm sm:text-base text-[#292929]/85">
-                List your handmade creations in minutes, calculate honest prices, and receive direct buyer enquiries.
+              <p class="text-sm sm:text-base text-[#EADDC8]">
+                Catalog your handmade creations by voice in minutes, guarantee living wages, and accept direct &amp; SHG collective orders.
               </p>
             </div>
             <a href="/register?type=artisan" data-route="/register?type=artisan"
-              class="px-7 py-3.5 rounded-2xl bg-white hover:bg-[#FAFAF8] text-[#292929] font-semibold text-sm shadow-xs transition-colors flex-shrink-0">
-              Join as an Artisan
+              class="btn-press px-7 py-3.5 rounded-2xl bg-[#B5472F] hover:bg-[#963723] text-[#FFFDF9] font-semibold text-sm sm:text-base shadow-md transition-colors flex-shrink-0">
+              Join as an Artisan →
             </a>
           </div>
         </div>
@@ -669,166 +754,200 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- PAGE 6: LOGIN (/login)                                            -->
+      <!-- PAGE 6: SPLIT-SCREEN LOGIN (/login)                               -->
       <!-- ================================================================= -->
-      <section id="public-page-login" class="public-page hidden max-w-md mx-auto px-4 py-12">
-        <div class="bg-white rounded-3xl border border-[#E6E4DD] p-6 sm:p-8 shadow-xs space-y-6">
-          <div class="text-center space-y-1">
-            <span class="inline-block px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">Welcome
-              Back</span>
-            <h1 class="font-serif text-2xl font-bold text-[#292929] pt-1">Login to ARTISAN</h1>
-            <p class="text-xs sm:text-sm text-[#5C5C57]">Access your Artisan Studio or Buyer account</p>
+      <section id="public-page-login" class="public-page hidden max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div class="grid grid-cols-1 lg:grid-cols-12 rounded-[28px] overflow-hidden bg-[#FFFDF9] border border-[#DFD5C3] shadow-lg">
+          <!-- Left Heritage Artwork Panel -->
+          <div class="lg:col-span-5 bg-[#12305A] text-[#FFFDF9] p-8 sm:p-10 flex flex-col justify-between gap-8 relative overflow-hidden">
+            <div class="space-y-2 relative z-10">
+              <span class="inline-block px-3 py-1 rounded-full bg-[#B5472F] text-[#FFFDF9] text-xs font-semibold">Jaipur Heritage Studio</span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-snug pt-2">Empowering Master Hands Across India</h2>
+            </div>
+            <div class="relative z-10 mx-auto w-44 sm:w-52 jharokha-frame overflow-hidden bg-[#EADDC8]">
+              <img src="./assets/hero_rajasthan_craft.svg" width="480" height="570" loading="lazy" alt="Rajasthani craft arch artwork" class="w-full h-auto block" />
+            </div>
+            <blockquote class="relative z-10 border-l-2 border-[#B5472F] pl-4 space-y-1">
+              <p class="font-hindi text-sm text-[#F8F3EA]">“जब कारीगर को उचित मूल्य मिलता है, तब संस्कृति जीवित रहती है।”</p>
+              <footer class="text-xs text-[#EADDC8]">Fair pricing preserves generational craft.</footer>
+            </blockquote>
           </div>
 
-          <form id="login-form" class="space-y-4">
-            <div id="login-demo-hint" class="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-xl bg-[#DCE5C5]/45 border border-[#B8C77B]/60 text-xs">
-              <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
-                <span class="px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-bold uppercase tracking-wide shrink-0">
-                  Demo Account
-                </span>
-                <span class="text-[#292929] leading-snug">Demo Account: prefilled for quick preview. Just press Sign In.</span>
-              </div>
-              <button type="button" id="login-clear-demo-btn"
-                class="text-xs font-semibold text-[#3F4D22] hover:underline cursor-pointer shrink-0">
-                Use my account
-              </button>
+          <!-- Right Form Column -->
+          <div class="lg:col-span-7 p-6 sm:p-10 space-y-6">
+            <div class="space-y-1">
+              <span class="inline-block px-3 py-1 rounded-full bg-[#EADDC8] text-[#12305A] text-xs font-semibold">Welcome Back</span>
+              <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#12305A] pt-1">Login to ARTISAN</h1>
+              <p class="text-sm text-[#5A5A55]">Access your Artisan Studio or Buyer account</p>
             </div>
-            <div>
-              <label for="login-email" class="block text-xs font-semibold text-[#292929] mb-1">Email Address</label>
-              <input id="login-email" type="email" required autocomplete="off"
-                value="meera.demo@artisan.example"
-                class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
-                placeholder="you@example.com" />
-            </div>
-            <div>
-              <label for="login-password" class="block text-xs font-semibold text-[#292929] mb-1">Password</label>
-              <div class="relative">
-                <input id="login-password" type="password" required autocomplete="off"
-                  value="DemoCraft@2026"
-                  class="w-full p-3 pr-11 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
-                  placeholder="Enter your password" />
-                <button type="button" id="login-toggle-password" aria-label="Show password" aria-pressed="false"
-                  class="absolute inset-y-0 right-2 my-auto w-9 h-9 rounded-lg flex items-center justify-center text-[#5C5C57] hover:text-[#292929] hover:bg-[#DCE5C5]/50 cursor-pointer">
-                  <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
+
+            <form id="login-form" class="space-y-4">
+              <div id="login-demo-hint" class="flex flex-wrap items-center justify-between gap-2 px-3.5 py-3 rounded-xl bg-[#F2EAE0] border border-[#DFD5C3] text-xs">
+                <div class="flex flex-wrap items-center gap-2 min-w-0 flex-1">
+                  <span class="demo-badge-pulse px-2.5 py-0.5 rounded-full bg-[#B5472F] text-[#FFFDF9] text-xs font-bold uppercase tracking-wide shrink-0">
+                    Demo Account
+                  </span>
+                  <span class="text-[#1E1E1C] leading-snug">Demo Account: prefilled for quick preview. Just press Sign In.</span>
+                </div>
+                <button type="button" id="login-clear-demo-btn"
+                  class="text-xs font-semibold text-[#12305A] hover:text-[#B5472F] hover:underline cursor-pointer shrink-0">
+                  Use my account
                 </button>
               </div>
-            </div>
+              <div class="auth-stagger-field">
+                <label for="login-email" class="block text-xs font-semibold text-[#12305A] mb-1">Email Address</label>
+                <input id="login-email" type="email" required autocomplete="off"
+                  value="meera.demo@artisan.example"
+                  class="w-full p-3.5 rounded-xl border border-[#DFD5C3] bg-[#F8F3EA]/60 text-sm text-[#1E1E1C]"
+                  placeholder="you@example.com" />
+              </div>
+              <div class="auth-stagger-field">
+                <label for="login-password" class="block text-xs font-semibold text-[#12305A] mb-1">Password</label>
+                <div class="relative">
+                  <input id="login-password" type="password" required autocomplete="off"
+                    value="DemoCraft@2026"
+                    class="w-full p-3.5 pr-11 rounded-xl border border-[#DFD5C3] bg-[#F8F3EA]/60 text-sm text-[#1E1E1C]"
+                    placeholder="Enter your password" />
+                  <button type="button" id="login-toggle-password" aria-label="Show password" aria-pressed="false"
+                    class="absolute inset-y-0 right-2 my-auto w-9 h-9 rounded-lg flex items-center justify-center text-[#5A5A55] hover:text-[#12305A] hover:bg-[#EADDC8]/60 cursor-pointer">
+                    <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
 
-            <div id="login-error-box"
-              class="hidden p-3 rounded-xl bg-[#EBC5A9]/60 border border-[#EBC5A9] text-xs text-[#292929] font-medium">
-            </div>
+              <div id="login-error-box"
+                class="hidden p-3 rounded-xl bg-[#EADDC8] border border-[#B5472F]/40 text-xs text-[#1E1E1C] font-medium">
+              </div>
 
-            <div class="space-y-2.5">
-              <button type="submit" id="login-submit-btn"
-                class="w-full py-3.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-sm cursor-pointer">
-                Sign In
-              </button>
-              <button type="button" id="login-direct-demo-btn"
-                class="w-full py-3 rounded-xl bg-[#556436] hover:bg-[#3F4D22] text-white font-semibold text-xs sm:text-sm cursor-pointer transition-colors">
-                Start Demo as Meera Devi
-              </button>
-            </div>
-          </form>
+              <div class="space-y-2.5 auth-stagger-field">
+                <button type="submit" id="login-submit-btn"
+                  class="btn-heritage-primary w-full min-h-[46px] py-3.5 rounded-xl font-semibold text-sm cursor-pointer">
+                  Sign In
+                </button>
+                <button type="button" id="login-direct-demo-btn"
+                  class="btn-press w-full min-h-[44px] py-3 rounded-xl bg-[#B5472F] hover:bg-[#963723] text-[#FFFDF9] font-semibold text-xs sm:text-sm cursor-pointer transition-colors">
+                  Start Demo as Meera Devi
+                </button>
+              </div>
+            </form>
 
-          <p class="text-center text-xs text-[#5C5C57]">
-            New to ARTISAN?
-            <a href="/register" data-route="/register" class="font-semibold text-[#3F4D22] hover:underline">Create an
-              account</a>
-          </p>
+            <p class="text-center text-xs text-[#5A5A55]">
+              New to ARTISAN?
+              <a href="/register" data-route="/register" class="font-semibold text-[#12305A] hover:text-[#B5472F] hover:underline">Create an
+                account</a>
+            </p>
+          </div>
         </div>
       </section>
 
       <!-- ================================================================= -->
-      <!-- PAGE 7: REGISTRATION (/register)                                  -->
+      <!-- PAGE 7: SPLIT-SCREEN REGISTRATION (/register)                     -->
       <!-- ================================================================= -->
-      <section id="public-page-register" class="public-page hidden max-w-lg mx-auto px-4 py-12">
-        <div class="bg-white rounded-3xl border border-[#E6E4DD] p-6 sm:p-8 shadow-xs space-y-6">
-          <div class="text-center space-y-1">
-            <span class="inline-block px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">Join
-              ARTISAN</span>
-            <h1 class="font-serif text-2xl font-bold text-[#292929] pt-1">Create Your Account</h1>
-            <p class="text-xs sm:text-sm text-[#5C5C57]">Register as an Artisan seller or a conscious Buyer</p>
+      <section id="public-page-register" class="public-page hidden max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+        <div class="grid grid-cols-1 lg:grid-cols-12 rounded-[28px] overflow-hidden bg-[#FFFDF9] border border-[#DFD5C3] shadow-lg">
+          <!-- Left Heritage Quote & Arch Panel -->
+          <div class="lg:col-span-5 bg-[#12305A] text-[#FFFDF9] p-8 sm:p-10 flex flex-col justify-between gap-8">
+            <div class="space-y-2">
+              <span class="inline-block px-3 py-1 rounded-full bg-[#B5472F] text-[#FFFDF9] text-xs font-semibold">Join Our Craft Guild</span>
+              <h2 class="font-serif text-2xl sm:text-3xl font-bold leading-snug pt-2">Direct Market Access With Zero Middlemen</h2>
+            </div>
+            <div class="mx-auto w-44 sm:w-52 jharokha-frame overflow-hidden bg-[#EADDC8]">
+              <img src="./assets/craft_pottery.webp" width="320" height="240" loading="lazy" alt="Blue Pottery studio craft" class="w-full h-auto block object-cover" />
+            </div>
+            <blockquote class="border-l-2 border-[#B8C77B] pl-4 space-y-1">
+              <p class="text-sm text-[#F8F3EA]">“From Jaipur workshops to conscious collectors worldwide, every piece carries its maker's signature.”</p>
+              <footer class="text-xs text-[#EADDC8]">Transparent billing · Verified Craft Tiers</footer>
+            </blockquote>
           </div>
 
-          <form id="register-form" class="space-y-4">
-            <div>
-              <label for="reg-full-name" class="block text-xs font-semibold text-[#292929] mb-1">Full Name</label>
-              <input id="reg-full-name" type="text" required
-                class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
-                placeholder="e.g. Meera Devi" />
+          <!-- Right Registration Form -->
+          <div class="lg:col-span-7 p-6 sm:p-10 space-y-6">
+            <div class="space-y-1">
+              <span class="inline-block px-3 py-1 rounded-full bg-[#EADDC8] text-[#12305A] text-xs font-semibold">Join ARTISAN</span>
+              <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#12305A] pt-1">Create Your Account</h1>
+              <p class="text-sm text-[#5A5A55]">Register as an Artisan seller or a conscious Buyer</p>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="reg-email" class="block text-xs font-semibold text-[#292929] mb-1">Email Address</label>
-                <input id="reg-email" type="email" required autocomplete="email"
-                  class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
-                  placeholder="you@example.com" />
+
+            <form id="register-form" class="space-y-4">
+              <div class="auth-stagger-field">
+                <label for="reg-full-name" class="block text-xs font-semibold text-[#12305A] mb-1">Full Name</label>
+                <input id="reg-full-name" type="text" required
+                  class="w-full p-3 rounded-xl border border-[#DFD5C3] bg-[#F8F3EA]/60 text-sm"
+                  placeholder="e.g. Meera Devi" />
               </div>
-              <div>
-                <label for="reg-mobile" class="block text-xs font-semibold text-[#292929] mb-1">Mobile Number</label>
-                <input id="reg-mobile" type="tel" required inputmode="tel"
-                  class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
-                  placeholder="+91 98765 43210" />
-                <p id="reg-mobile-error" class="hidden mt-1 text-xs font-medium text-[#9A3412]" role="alert"></p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 auth-stagger-field">
+                <div>
+                  <label for="reg-email" class="block text-xs font-semibold text-[#12305A] mb-1">Email Address</label>
+                  <input id="reg-email" type="email" required autocomplete="email"
+                    class="w-full p-3 rounded-xl border border-[#DFD5C3] bg-[#F8F3EA]/60 text-sm"
+                    placeholder="you@example.com" />
+                </div>
+                <div>
+                  <label for="reg-mobile" class="block text-xs font-semibold text-[#12305A] mb-1">Mobile Number</label>
+                  <input id="reg-mobile" type="tel" required inputmode="tel"
+                    class="w-full p-3 rounded-xl border border-[#DFD5C3] bg-[#F8F3EA]/60 text-sm"
+                    placeholder="+91 98765 43210" />
+                  <p id="reg-mobile-error" class="hidden mt-1 text-xs font-medium text-[#B5472F]" role="alert"></p>
+                </div>
               </div>
-            </div>
-            <div>
-              <label for="reg-account-type" class="block text-xs font-semibold text-[#292929] mb-1">Account Type</label>
-              <select id="reg-account-type"
-                class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm font-medium text-[#292929]">
-                <option value="artisan">Artisan (Sell handmade products &amp; manage studio)</option>
-                <option value="buyer">Buyer (Explore crafts &amp; connect with artisans)</option>
-              </select>
-            </div>
-            <div>
-              <label for="reg-password" class="block text-xs font-semibold text-[#292929] mb-1">Password</label>
-              <div class="relative">
-                <input id="reg-password" type="password" required minlength="8" autocomplete="new-password"
-                  class="w-full p-3 pr-11 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm"
-                  placeholder="Minimum 8 characters" />
-                <button type="button" id="reg-toggle-password" aria-label="Show password" aria-pressed="false"
-                  class="absolute inset-y-0 right-2 my-auto w-9 h-9 rounded-lg flex items-center justify-center text-[#5C5C57] hover:text-[#292929] hover:bg-[#DCE5C5]/50 cursor-pointer">
-                  <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                    <circle cx="12" cy="12" r="3" />
-                  </svg>
-                </button>
+              <div class="auth-stagger-field">
+                <label for="reg-account-type" class="block text-xs font-semibold text-[#12305A] mb-1">Account Type</label>
+                <select id="reg-account-type"
+                  class="w-full p-3 rounded-xl border border-[#DFD5C3] bg-[#F8F3EA]/60 text-sm font-medium text-[#1E1E1C]">
+                  <option value="artisan">Artisan (Sell handmade products &amp; manage studio)</option>
+                  <option value="buyer">Buyer (Explore crafts &amp; connect with artisans)</option>
+                </select>
               </div>
-              <p id="reg-password-strength" class="mt-1 text-xs text-[#5C5C57]">Use at least 8 characters (letters &amp; numbers recommended).</p>
+              <div class="auth-stagger-field">
+                <label for="reg-password" class="block text-xs font-semibold text-[#12305A] mb-1">Password</label>
+                <div class="relative">
+                  <input id="reg-password" type="password" required minlength="8" autocomplete="new-password"
+                    class="w-full p-3 pr-11 rounded-xl border border-[#DFD5C3] bg-[#F8F3EA]/60 text-sm"
+                    placeholder="Minimum 8 characters" />
+                  <button type="button" id="reg-toggle-password" aria-label="Show password" aria-pressed="false"
+                    class="absolute inset-y-0 right-2 my-auto w-9 h-9 rounded-lg flex items-center justify-center text-[#5A5A55] hover:text-[#12305A] hover:bg-[#EADDC8]/60 cursor-pointer">
+                    <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                      <circle cx="12" cy="12" r="3" />
+                    </svg>
+                  </button>
+                </div>
+                <p id="reg-password-strength" class="mt-1 text-xs text-[#5A5A55]">Use at least 8 characters (letters &amp; numbers recommended).</p>
+              </div>
+
+              <div id="register-error-box"
+                class="hidden p-3 rounded-xl bg-[#EADDC8] border border-[#B5472F]/40 text-xs text-[#1E1E1C] font-medium">
+              </div>
+              <div id="register-success-box"
+                class="hidden p-3 rounded-xl bg-[#B8C77B]/35 border border-[#B8C77B] text-xs text-[#1E1E1C] font-medium">
+              </div>
+
+              <p class="text-xs text-[#5A5A55] leading-relaxed">
+                By creating an account you agree to the
+                <button type="button" data-info-modal="privacy" class="font-semibold text-[#12305A] hover:underline cursor-pointer">Privacy Policy</button>
+                and
+                <button type="button" data-info-modal="terms" class="font-semibold text-[#12305A] hover:underline cursor-pointer">Terms</button>
+                (DPDP Act consent).
+              </p>
+
+              <button type="submit" id="register-submit-btn"
+                class="btn-heritage-primary w-full min-h-[46px] py-3.5 rounded-xl font-semibold text-sm cursor-pointer">
+                Create Account
+              </button>
+            </form>
+
+            <div class="text-center space-y-2 text-xs text-[#5A5A55]">
+              <p>
+                Already have an account?
+                <a href="/login" data-route="/login" class="font-semibold text-[#12305A] hover:underline">Login here</a>
+              </p>
+              <p>
+                <a href="/login" data-route="/login" class="font-semibold text-[#B5472F] hover:underline">Just want a look? Try the demo account</a>
+              </p>
             </div>
-
-            <div id="register-error-box"
-              class="hidden p-3 rounded-xl bg-[#EBC5A9]/60 border border-[#EBC5A9] text-xs text-[#292929] font-medium">
-            </div>
-            <div id="register-success-box"
-              class="hidden p-3 rounded-xl bg-[#DCE5C5] border border-[#B8C77B] text-xs text-[#292929] font-medium">
-            </div>
-
-            <p class="text-xs text-[#5C5C57] leading-relaxed">
-              By creating an account you agree to the
-              <button type="button" data-info-modal="privacy" class="font-semibold text-[#3F4D22] hover:underline cursor-pointer">Privacy Policy</button>
-              and
-              <button type="button" data-info-modal="terms" class="font-semibold text-[#3F4D22] hover:underline cursor-pointer">Terms</button>
-              (DPDP Act consent).
-            </p>
-
-            <button type="submit" id="register-submit-btn"
-              class="w-full py-3.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-sm cursor-pointer">
-              Create Account
-            </button>
-          </form>
-
-          <div class="text-center space-y-2 text-xs text-[#5C5C57]">
-            <p>
-              Already have an account?
-              <a href="/login" data-route="/login" class="font-semibold text-[#3F4D22] hover:underline">Login here</a>
-            </p>
-            <p>
-              <a href="/login" data-route="/login" class="font-semibold text-[#3F4D22] hover:underline">Just want a look? Try the demo account</a>
-            </p>
           </div>
         </div>
       </section>
@@ -894,44 +1013,58 @@
 
     </main>
 
-    <!-- G. Public Footer -->
-    <footer class="bg-white border-t border-[#E6E4DD] mt-auto">
+    <!-- G. Public Heritage Footer -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full pt-8" aria-hidden="true">
+      <svg class="block-print-divider" viewBox="0 0 1200 22" preserveAspectRatio="none">
+        <pattern id="footerBlockMotif" width="44" height="22" patternUnits="userSpaceOnUse">
+          <path d="M22 3 L27 11 L22 19 L17 11 Z" fill="none" stroke="currentColor" stroke-width="1.4"/>
+          <circle cx="22" cy="11" r="2" fill="currentColor"/>
+          <circle cx="4" cy="11" r="1.5" fill="currentColor"/>
+        </pattern>
+        <rect width="1200" height="22" fill="url(#footerBlockMotif)"/>
+      </svg>
+    </div>
+    <footer class="bg-[#FFFDF9] border-t border-[#DFD5C3] mt-2">
       <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 grid grid-cols-1 md:grid-cols-4 gap-8 text-sm">
-        <div class="space-y-2">
-          <div class="font-serif font-bold text-lg text-[#292929]">ARTISAN</div>
-          <p class="text-xs text-[#5C5C57] leading-relaxed">
-            Every Craft Has a Story. Every Artisan Deserves a Market.
+        <div class="space-y-2.5">
+          <div class="flex items-center gap-2.5">
+            <img src="./assets/logo.svg" alt="ARTISAN emblem" width="28" height="28" class="w-7 h-7" />
+            <span class="font-serif font-bold text-lg text-[#12305A] tracking-wider">ARTISAN</span>
+          </div>
+          <p class="font-hindi text-xs text-[#B5472F] font-semibold">कला · Craft · विरासत</p>
+          <p class="text-xs text-[#5A5A55] leading-relaxed">
+            Every Craft Has a Living Story. Preserving Rajasthani and pan-Indian craftsmanship with fair pricing and signed QR provenance.
           </p>
         </div>
 
         <div class="space-y-2">
-          <div class="font-semibold text-xs uppercase tracking-wider text-[#292929]">Marketplace</div>
-          <ul class="space-y-1.5 text-xs text-[#5C5C57]">
-            <li><a href="/about" data-route="/about" class="hover:text-[#292929]">About</a></li>
-            <li><a href="/explore" data-route="/explore" class="hover:text-[#292929]">Explore Crafts</a></li>
-            <li><a href="/contact" data-route="/contact" class="hover:text-[#292929]">Contact</a></li>
+          <div class="font-semibold text-xs uppercase tracking-wider text-[#12305A]">Marketplace</div>
+          <ul class="space-y-1.5 text-xs text-[#5A5A55]">
+            <li><a href="/about" data-route="/about" class="hover:text-[#B5472F]">About</a></li>
+            <li><a href="/explore" data-route="/explore" class="hover:text-[#B5472F]">Explore Crafts</a></li>
+            <li><a href="/contact" data-route="/contact" class="hover:text-[#B5472F]">Contact</a></li>
           </ul>
         </div>
 
         <div class="space-y-2">
-          <div class="font-semibold text-xs uppercase tracking-wider text-[#292929]">Information</div>
-          <ul class="space-y-1.5 text-xs text-[#5C5C57]">
-            <li><button type="button" data-info-modal="faqs" class="hover:text-[#292929] cursor-pointer">FAQs</button>
+          <div class="font-semibold text-xs uppercase tracking-wider text-[#12305A]">Information</div>
+          <ul class="space-y-1.5 text-xs text-[#5A5A55]">
+            <li><button type="button" data-info-modal="faqs" class="hover:text-[#B5472F] cursor-pointer">FAQs</button>
             </li>
-            <li><button type="button" data-info-modal="privacy" class="hover:text-[#292929] cursor-pointer">Privacy
+            <li><button type="button" data-info-modal="privacy" class="hover:text-[#B5472F] cursor-pointer">Privacy
                 Policy</button></li>
-            <li><button type="button" data-info-modal="terms" class="hover:text-[#292929] cursor-pointer">Terms and
+            <li><button type="button" data-info-modal="terms" class="hover:text-[#B5472F] cursor-pointer">Terms and
                 Conditions</button></li>
           </ul>
         </div>
 
         <div id="public-footer-connect-col" class="hidden space-y-2">
-          <div class="font-semibold text-xs uppercase tracking-wider text-[#292929]">Connect</div>
+          <div class="font-semibold text-xs uppercase tracking-wider text-[#12305A]">Connect</div>
           <div id="public-footer-social-links" class="flex flex-wrap items-center gap-2.5 text-xs"></div>
         </div>
       </div>
-      <div class="border-t border-[#E6E4DD] py-4 text-center text-xs text-[#5C5C57]">
-        © 2026 ARTISAN • Preserving Indian Handicraft Traditions
+      <div class="border-t border-[#DFD5C3] py-4 text-center text-xs text-[#5A5A55]">
+        © 2026 ARTISAN • Rajasthani Heritage Craft House
       </div>
     </footer>
   </div>
@@ -940,30 +1073,30 @@
   <!-- SHELL 2: AUTHENTICATED ARTISAN DASHBOARD (/artisan/dashboard)         -->
   <!-- Preserves all existing studio, AI advisor, pricing & leads features   -->
   <!-- ===================================================================== -->
-  <div id="artisan-dashboard-shell" class="hidden min-h-screen flex bg-[#FAFAF8]">
+  <div id="artisan-dashboard-shell" class="hidden min-h-screen flex bg-[#F8F3EA]">
 
     <!-- Mobile Drawer Backdrop -->
-    <div id="artisan-drawer-backdrop" class="hidden fixed inset-0 z-30 bg-[#292929]/45 backdrop-blur-xs lg:hidden">
+    <div id="artisan-drawer-backdrop" class="hidden fixed inset-0 z-30 bg-[#12305A]/45 backdrop-blur-xs lg:hidden">
     </div>
 
     <!-- Responsive Collapsible Sidebar / Mobile Drawer -->
     <aside id="artisan-sidebar"
-      class="fixed inset-y-0 left-0 z-40 w-68 lg:w-64 bg-white border-r border-[#E6E4DD] flex flex-col -translate-x-full lg:translate-x-0 transition-all duration-200"
+      class="fixed inset-y-0 left-0 z-40 w-68 lg:w-64 bg-[#FFFDF9] border-r border-[#DFD5C3] flex flex-col -translate-x-full lg:translate-x-0 transition-all duration-200"
       aria-label="Artisan Sidebar">
       <!-- 1. ARTISAN Logo & Collapse Button -->
       <div id="artisan-sidebar-brand"
-        class="px-4 py-4 border-b border-[#E6E4DD] flex items-center justify-between gap-2">
+        class="px-4 py-4 border-b border-[#DFD5C3] flex items-center justify-between gap-2">
         <div class="flex items-center gap-3 min-w-0 cursor-pointer"
           onclick="window.scrollTo({top:0, behavior:'smooth'})">
           <div
-            class="w-9 h-9 rounded-xl bg-[#FAFAF8] p-1 border border-[#E6E4DD] flex items-center justify-center flex-shrink-0">
-            <img src="./assets/logo.webp" alt="Artisan Logo"
-              class="w-full h-full object-contain rounded-lg" />
+            class="w-9 h-9 rounded-xl bg-[#F8F3EA] p-1 border border-[#DFD5C3] flex items-center justify-center flex-shrink-0">
+            <img src="./assets/logo.svg" alt="Artisan Logo"
+              class="w-full h-full object-contain" />
           </div>
           <div class="sidebar-text min-w-0">
-            <div class="font-serif font-bold text-[#292929] text-lg leading-tight truncate" data-i18n="appTitle">
+            <div class="font-serif font-bold text-[#12305A] text-lg leading-tight truncate" data-i18n="appTitle">
               ARTISAN.</div>
-            <div class="text-xs font-medium text-[#5C5C57] truncate">Artisan Studio</div>
+            <div class="text-xs font-medium text-[#B5472F] truncate">Artisan Studio</div>
           </div>
         </div>
         <button id="btn-toggle-sidebar" type="button"
@@ -1155,22 +1288,22 @@
 
           <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
             <button type="button" id="dash-btn-guided-tour" title="Start guided tour (Shift+T)"
-              class="hidden px-3 py-1.5 rounded-xl bg-[#556436] hover:bg-[#3F4D22] text-white text-xs font-semibold cursor-pointer transition-colors">
+              class="btn-heritage-primary hidden px-3 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-colors">
               Start guided tour
             </button>
             <button type="button" id="dash-btn-simulate-offline" aria-pressed="false"
-              class="hidden px-3 py-1.5 rounded-xl border border-[#E6E4DD] bg-white hover:bg-[#EBC5A9]/40 text-xs font-semibold text-[#292929] cursor-pointer transition-colors">
+              class="btn-press hidden px-3 py-1.5 rounded-xl border border-[#DFD5C3] bg-[#FFFDF9] hover:bg-[#EADDC8] text-xs font-semibold text-[#12305A] cursor-pointer transition-colors">
               Simulate offline
             </button>
             <span id="dash-outbox-badge"
-              class="hidden px-2.5 py-1 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-bold">
+              class="hidden px-2.5 py-1 rounded-full bg-[#EADDC8] text-[#B5472F] text-xs font-bold">
               Offline: 0 actions waiting
             </span>
             <div id="dash-demo-mode-badge"
-              class="hidden items-center gap-2 px-2.5 py-1 rounded-full bg-[#EBC5A9] border border-[#292929]/15 text-xs font-bold text-[#292929]">
+              class="demo-badge-pulse hidden items-center gap-2 px-2.5 py-1 rounded-full bg-[#EADDC8] border border-[#B5472F]/30 text-xs font-bold text-[#12305A]">
               <span>DEMO MODE – Sample Data</span>
               <button type="button" id="dash-btn-exit-demo"
-                class="px-2 py-0.5 rounded-full bg-white hover:bg-[#FAFAF8] text-[#292929] font-semibold text-xs border border-[#E6E4DD] cursor-pointer">
+                class="px-2 py-0.5 rounded-full bg-[#FFFDF9] hover:bg-[#F8F3EA] text-[#B5472F] font-semibold text-xs border border-[#DFD5C3] cursor-pointer">
                 Exit Demo
               </button>
             </div>
@@ -1266,62 +1399,62 @@
             </div>
           </div>
 
-          <!-- 4 Clean Statistic Cards (Real Data) -->
+          <!-- 4 Clean Heritage Statistic Cards -->
           <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            <div class="rounded-2xl bg-[#DCE5C5]/60 p-5 border border-[#B8C77B]/50 space-y-2">
-              <div class="w-8 h-8 rounded-xl bg-white/80 text-[#3F4D22] flex items-center justify-center">
-                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="rounded-2xl bg-[#FFFDF9] p-5 border border-[#DFD5C3] shadow-xs space-y-2">
+              <div class="w-8 h-8 rounded-xl bg-[#EADDC8] text-[#12305A] flex items-center justify-center">
+                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path
                     d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
                 </svg>
               </div>
-              <div id="dash-total-products" class="font-serif text-3xl sm:text-4xl font-bold text-[#292929]">0</div>
-              <div class="text-xs sm:text-sm font-medium text-[#3F4D22]">Total Products</div>
+              <div id="dash-total-products" class="font-serif text-3xl sm:text-4xl font-bold text-[#12305A]">0</div>
+              <div class="text-xs sm:text-sm font-semibold text-[#5A5A55]">Total Products</div>
             </div>
 
-            <div class="rounded-2xl bg-[#EBC5A9]/55 p-5 border border-[#EBC5A9] space-y-2">
-              <div class="w-8 h-8 rounded-xl bg-white/80 text-[#292929] flex items-center justify-center">
-                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="rounded-2xl bg-[#EADDC8]/70 p-5 border border-[#DFD5C3] shadow-xs space-y-2">
+              <div class="w-8 h-8 rounded-xl bg-[#FFFDF9] text-[#B5472F] flex items-center justify-center">
+                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                 </svg>
               </div>
-              <div id="dash-buyer-enquiries" class="font-serif text-3xl sm:text-4xl font-bold text-[#292929]">0</div>
-              <div class="text-xs sm:text-sm font-medium text-[#292929]">New Enquiries</div>
+              <div id="dash-buyer-enquiries" class="font-serif text-3xl sm:text-4xl font-bold text-[#12305A]">0</div>
+              <div class="text-xs sm:text-sm font-semibold text-[#1E1E1C]">New Enquiries</div>
             </div>
 
-            <div class="rounded-2xl bg-white p-5 border border-[#E6E4DD] space-y-2">
-              <div class="w-8 h-8 rounded-xl bg-[#DCE5C5]/60 text-[#3F4D22] flex items-center justify-center">
-                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="rounded-2xl bg-[#FFFDF9] p-5 border border-[#DFD5C3] shadow-xs space-y-2">
+              <div class="w-8 h-8 rounded-xl bg-[#B8C77B]/35 text-[#2B3B14] flex items-center justify-center">
+                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                   <polyline points="22 4 12 14.01 9 11.01" />
                 </svg>
               </div>
-              <div id="dash-published-products" class="font-serif text-3xl sm:text-4xl font-bold text-[#292929]">0</div>
-              <div class="text-xs sm:text-sm font-medium text-[#5C5C57]">Published Products</div>
+              <div id="dash-published-products" class="font-serif text-3xl sm:text-4xl font-bold text-[#12305A]">0</div>
+              <div class="text-xs sm:text-sm font-semibold text-[#5A5A55]">Published Products</div>
             </div>
 
-            <div class="rounded-2xl bg-[#F0EFF5]/85 p-5 border border-[#E6E4DD] space-y-2">
-              <div class="w-8 h-8 rounded-xl bg-white/85 text-[#292929] flex items-center justify-center">
-                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <div class="rounded-2xl bg-[#F2EAE0] p-5 border border-[#DFD5C3] shadow-xs space-y-2">
+              <div class="w-8 h-8 rounded-xl bg-[#FFFDF9] text-[#B5472F] flex items-center justify-center">
+                <svg class="w-4.5 h-4.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
                   <path d="M12 20h9" />
                   <path d="M16.5 3.5a2.121 2.121 0 1 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
                 </svg>
               </div>
-              <div id="dash-pending-approvals" class="font-serif text-3xl sm:text-4xl font-bold text-[#292929]">0</div>
-              <div class="text-xs sm:text-sm font-medium text-[#5C5C57]">Saved Drafts</div>
+              <div id="dash-pending-approvals" class="font-serif text-3xl sm:text-4xl font-bold text-[#12305A]">0</div>
+              <div class="text-xs sm:text-sm font-semibold text-[#5A5A55]">Saved Drafts</div>
             </div>
           </div>
 
-          <!-- Prominent Full-Width Botanical Banner Button (Matches Reference Layout) -->
+          <!-- Prominent Full-Width Heritage Navy Banner Button -->
           <button id="hero-cta-catalog" type="button"
-            class="w-full rounded-2xl bg-[#556436] hover:bg-[#46532c] text-white px-6 py-5 flex items-center justify-between gap-4 shadow-xs transition-colors cursor-pointer text-left">
+            class="btn-heritage-primary w-full rounded-2xl px-6 py-5 flex items-center justify-between gap-4 shadow-sm cursor-pointer text-left">
             <div class="flex items-center gap-4">
               <div
                 class="w-11 h-11 rounded-full bg-white/15 flex items-center justify-center flex-shrink-0 text-xl font-bold">
                 +</div>
               <div>
                 <div class="font-serif text-lg sm:text-xl font-bold leading-snug">+ Add New Product</div>
-                <div class="text-xs sm:text-sm text-white/85">Create your digital product listing with photos & AI
+                <div class="text-xs sm:text-sm text-[#EADDC8]">Create your digital product listing with photos &amp; AI
                   helper</div>
               </div>
             </div>

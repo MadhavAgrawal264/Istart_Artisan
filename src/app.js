@@ -25,6 +25,13 @@ import {
 } from "./services/shg.ts";
 import { initGuidedTour, openGuidedTour } from "./tour.ts";
 import { SITE_CONFIG } from "./site-config.js";
+import { animate, stagger } from "motion";
+import { runHeritagePreloader } from "./ui/preloader.ts";
+import { playHeroEntrance, initHeroInteractions } from "./ui/hero.ts";
+import { initScrollReveals } from "./ui/reveal.ts";
+import { initCraftMarquee } from "./ui/marquee.ts";
+import { initHeroStatCounters, animateCounterValue } from "./ui/counters.ts";
+import { initStickyNavbar, syncPublicNavUnderline, runRouteTransition } from "./ui/nav.ts";
 
 
 // ==============================================================================
@@ -109,12 +116,12 @@ export function showToast(message, type = "info", duration = 3500) {
   const icon = type === "error" ? "⚠️" : type === "success" ? "✅" : type === "warning" ? "🔔" : "✨";
   toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-xl shadow-lg border text-xs sm:text-sm font-semibold transition-all transform translate-y-3 opacity-0 ${
     type === "error"
-      ? "bg-[#EBC5A9] text-[#292929] border-[#292929]/20"
+      ? "bg-[#B5472F] text-[#FFFDF9] border-[#963723]"
       : type === "success"
-      ? "bg-[#B8C77B] text-[#292929] border-[#a6b668]"
+      ? "bg-[#12305A] text-[#FFFDF9] border-[#1B4F8A]"
       : type === "warning"
-      ? "bg-[#DCE5C5] text-[#292929] border-[#B8C77B]"
-      : "bg-white text-[#292929] border-[#E6E4DD]"
+      ? "bg-[#EADDC8] text-[#12305A] border-[#DFD5C3]"
+      : "bg-[#FFFDF9] text-[#1E1E1C] border-[#DFD5C3]"
   }`;
   toast.innerHTML = `<span class="text-base">${icon}</span><span class="flex-1">${message}</span>`;
   container.appendChild(toast);
@@ -456,11 +463,22 @@ document.addEventListener("DOMContentLoaded", async () => {
   state.authUser = await authService.getCurrentUser();
   syncPublicAuthHeader();
 
+  // Render initial skeleton shimmers before hydrating featured crafts
+  renderCatalogSkeletons();
+
   // Apply route immediately (defaults to public homepage '/')
   await applyRoute(parseCurrentLocation());
 
-  // Initialize Corn Revolution-inspired scrollytelling & particle choreography
+  // Heritage UI choreography: sticky nav, marquee, hero reveal, counters, and scroll reveals
+  initStickyNavbar();
+  initHeroInteractions();
+  initCraftMarquee();
+  initHeroStatCounters();
+  initScrollReveals();
   scrollChoreographer.init();
+  runHeritagePreloader({
+    onRevealComplete: () => playHeroEntrance(),
+  });
 
   // Fetch live backend products/inquiries ONLY when not in isolated Demo Mode
   if (!isDemoMode()) {
@@ -907,6 +925,9 @@ function switchTab(tabName) {
   const activeView = document.getElementById(`view-${tabName}`);
   if (activeView) {
     activeView.classList.remove("hidden");
+    activeView.classList.remove("tab-view-enter");
+    void activeView.offsetWidth;
+    activeView.classList.add("tab-view-enter");
   }
 
   document.querySelectorAll(".nav-tab-btn").forEach(btn => {
@@ -914,11 +935,11 @@ function switchTab(tabName) {
     btn.classList.toggle("is-active", isCurrent);
     if (!btn.classList.contains("mobile-nav-btn")) {
       if (isCurrent) {
-        btn.classList.add("text-[#292929]", "font-bold");
-        btn.classList.remove("text-[#5C5C57]");
+        btn.classList.add("text-[#12305A]", "font-bold");
+        btn.classList.remove("text-[#5C5C57]", "text-[#5A5A55]");
       } else {
-        btn.classList.remove("text-[#292929]", "font-bold");
-        btn.classList.add("text-[#5C5C57]");
+        btn.classList.remove("text-[#12305A]", "text-[#292929]", "font-bold");
+        btn.classList.add("text-[#5A5A55]");
       }
     }
   });
@@ -976,9 +997,24 @@ function setupPublicRouter() {
   });
 }
 
+function renderCatalogSkeletons() {
+  const skeletonCard = `
+    <div class="rounded-[24px] overflow-hidden bg-[#FFFDF9] border border-[#DFD5C3] p-3 space-y-3" aria-hidden="true">
+      <div class="aspect-[4/3] rounded-2xl skeleton-shimmer"></div>
+      <div class="h-4 w-3/4 rounded-md skeleton-shimmer"></div>
+      <div class="h-3 w-1/2 rounded-md skeleton-shimmer"></div>
+      <div class="h-8 w-full rounded-xl skeleton-shimmer"></div>
+    </div>
+  `;
+  const feat = document.getElementById("home-featured-products");
+  if (feat && feat.children.length === 0) {
+    feat.innerHTML = skeletonCard.repeat(4);
+  }
+}
+
 function navigateAndRender(appPath, replace = false) {
   const route = navigateTo(appPath, replace);
-  return applyRoute(route);
+  return runRouteTransition(() => applyRoute(route));
 }
 
 function syncPublicAuthHeader() {
@@ -1113,9 +1149,13 @@ async function applyRoute(route) {
       (route.name === "contact" && linkRoute === "/contact");
     link.classList.toggle("is-active", active);
   });
+  syncPublicNavUnderline();
 
   if (route.name === "home") {
     renderHomeFeaturedProducts();
+    initScrollReveals();
+    initHeroStatCounters();
+    playHeroEntrance();
   } else if (route.name === "explore") {
     const catParam = route.query?.get("category");
     if (catParam) {
@@ -1150,11 +1190,19 @@ async function applyRoute(route) {
     }
   } else if (route.name === "login") {
     prefillDemoLoginFields({ resetCleared: true });
+    const fields = document.querySelectorAll("#public-page-login .auth-stagger-field");
+    if (fields.length > 0 && !(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)) {
+      animate(fields, { y: [14, 0], opacity: [0, 1] }, { duration: 0.35, delay: stagger(0.05) });
+    }
   } else if (route.name === "register") {
     const typeParam = route.query?.get("type");
     const regSelect = document.getElementById("reg-account-type");
     if (regSelect && (typeParam === "artisan" || typeParam === "buyer")) {
       regSelect.value = typeParam;
+    }
+    const fields = document.querySelectorAll("#public-page-register .auth-stagger-field");
+    if (fields.length > 0 && !(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)) {
+      animate(fields, { y: [14, 0], opacity: [0, 1] }, { duration: 0.35, delay: stagger(0.05) });
     }
   } else if (route.name === "buyer-dashboard") {
     renderBuyerDashboard();
@@ -1179,27 +1227,27 @@ function renderHomeFeaturedProducts() {
     const leadTimeText = p.leadTime || "Made to order, 7–10 days";
     const verifyHref = buildVerifyHref(p);
     return `
-      <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
-        <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
-          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" loading="lazy" class="w-full h-full object-cover" />
+      <div class="craft-card overflow-hidden flex flex-col">
+        <div class="relative aspect-[4/3] bg-[#F2EAE0] overflow-hidden">
+          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
           <div class="absolute top-2.5 left-2.5">${tierHtml}</div>
         </div>
         <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
           <div>
-            <h3 class="font-serif font-bold text-[#292929] text-base leading-snug line-clamp-2">${escapeHtml(p.title)}</h3>
-            <p class="text-xs text-[#5C5C57] mt-1">
-              <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#292929] hover:underline">${escapeHtml(artisan.fullName)}</a>
+            <h3 class="font-serif font-bold text-[#12305A] text-base leading-snug line-clamp-2">${escapeHtml(p.title)}</h3>
+            <p class="text-xs text-[#5A5A55] mt-1">
+              <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#B5472F] hover:underline">${escapeHtml(artisan.fullName)}</a>
               • ${escapeHtml(p.originState || artisan.state || "India")}
             </p>
-            <div class="text-xs text-[#3F4D22] font-medium mt-1">${escapeHtml(leadTimeText)}</div>
+            <div class="text-xs text-[#B5472F] font-semibold mt-1">${escapeHtml(leadTimeText)}</div>
           </div>
-          <div class="pt-3 border-t border-[#E6E4DD] flex items-center justify-between gap-2">
+          <div class="pt-3 border-t border-[#DFD5C3] flex items-center justify-between gap-2">
             <div>
-              <span class="font-serif font-bold text-lg text-[#292929] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
-              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">Verify Seal →</a>
+              <span class="font-serif font-bold text-lg text-[#12305A] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
+              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#12305A] hover:text-[#B5472F] hover:underline">Verify Seal →</a>
             </div>
-            <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="px-4 py-2 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] text-xs font-semibold transition-colors">
-              View Product
+            <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="craft-view-chip px-4 py-2 rounded-xl bg-[#EADDC8] text-[#12305A] text-xs font-semibold">
+              View
             </a>
           </div>
         </div>
@@ -1344,30 +1392,30 @@ function renderPublicExplore() {
     const leadTimeText = p.leadTime || "Made to order, 7–10 days";
     const verifyHref = buildVerifyHref(p);
     return `
-      <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
-        <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
-          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" loading="lazy" class="w-full h-full object-cover" />
+      <div class="craft-card overflow-hidden flex flex-col">
+        <div class="relative aspect-[4/3] bg-[#F2EAE0] overflow-hidden">
+          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
           <div class="absolute top-3 left-3">${tierHtml}</div>
-          <span class="absolute bottom-3 right-3 bg-white/95 text-[#292929] text-xs font-medium px-2.5 py-0.5 rounded-full border border-[#E6E4DD]">
+          <span class="absolute bottom-3 right-3 bg-[#FFFDF9]/95 text-[#12305A] text-xs font-semibold px-2.5 py-0.5 rounded-full border border-[#DFD5C3]">
             ${escapeHtml(p.originState || "India")}
           </span>
         </div>
         <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
           <div>
-            <div class="text-xs font-semibold text-[#3F4D22] uppercase tracking-wide">${escapeHtml(p.category)}</div>
-            <h3 class="font-serif font-bold text-[#292929] text-base leading-snug line-clamp-2 mt-1">${escapeHtml(p.title)}</h3>
-            <p class="text-xs text-[#5C5C57] mt-1">
-              <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#292929] hover:underline">${escapeHtml(artisan.fullName)}</a>
+            <div class="text-xs font-bold text-[#B5472F] uppercase tracking-wide">${escapeHtml(p.category)}</div>
+            <h3 class="font-serif font-bold text-[#12305A] text-base leading-snug line-clamp-2 mt-1">${escapeHtml(p.title)}</h3>
+            <p class="text-xs text-[#5A5A55] mt-1">
+              <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#B5472F] hover:underline">${escapeHtml(artisan.fullName)}</a>
             </p>
-            <div class="text-xs text-[#3F4D22] font-medium mt-1">${escapeHtml(leadTimeText)}</div>
+            <div class="text-xs text-[#5A5A55] font-medium mt-1">${escapeHtml(leadTimeText)}</div>
           </div>
-          <div class="pt-3 border-t border-[#E6E4DD] flex items-center justify-between gap-2">
+          <div class="pt-3 border-t border-[#DFD5C3] flex items-center justify-between gap-2">
             <div>
-              <span class="font-serif font-bold text-lg text-[#292929] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
-              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">Verify Seal →</a>
+              <span class="font-serif font-bold text-lg text-[#12305A] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
+              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#12305A] hover:text-[#B5472F] hover:underline">Verify Seal →</a>
             </div>
-            <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="px-4 py-2 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs font-semibold transition-colors">
-              View Product
+            <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="craft-view-chip px-4 py-2 rounded-xl bg-[#EADDC8] text-[#12305A] text-xs font-semibold">
+              View
             </a>
           </div>
         </div>
@@ -2011,15 +2059,20 @@ function renderDashboard() {
               const pct = Math.max(18, Math.round((m.amount / maxAmt) * 100));
               return `
                 <div class="h-full flex flex-col items-center justify-end gap-1">
-                  <span class="text-xs font-bold text-[#292929]">₹${Math.round(m.amount / 1000)}k</span>
-                  <div class="w-full max-w-[36px] rounded-t-lg bg-[#B8C77B] border border-[#3F4D22]/20" style="height:${pct}%"></div>
-                  <span class="text-xs font-medium text-[#5C5C57]">${escapeHtml(m.label)}</span>
+                  <span class="text-xs font-bold text-[#12305A]">₹${Math.round(m.amount / 1000)}k</span>
+                  <div class="ledger-bar-fill w-full max-w-[36px] rounded-t-lg bg-[#12305A] border border-[#B5472F]/30" style="height:${pct}%; transform: scaleY(0);"></div>
+                  <span class="text-xs font-medium text-[#5A5A55]">${escapeHtml(m.label)}</span>
                 </div>
               `;
             }).join("")}
           </div>
-          <p class="text-xs text-[#5C5C57] pt-2 border-t border-[#E6E4DD]">Sample monthly workshop ledger (real payouts/transactions disabled in Demo Mode).</p>
+          <p class="text-xs text-[#5A5A55] pt-2 border-t border-[#DFD5C3]">Sample monthly workshop ledger (real payouts/transactions disabled in Demo Mode).</p>
         `;
+        window.requestAnimationFrame(() => {
+          incChart.querySelectorAll(".ledger-bar-fill").forEach((bar) => {
+            bar.style.transform = "scaleY(1)";
+          });
+        });
       }
       const shgPanelEl = document.getElementById("dash-shg-collective-panel");
       if (shgPanelEl && state.demoShgCollective) {
@@ -2078,10 +2131,10 @@ function renderDashboard() {
   const notifDot = document.getElementById("dash-notif-dot");
   const notifList = document.getElementById("dash-notifications-list");
 
-  if (elTotal) elTotal.textContent = String(totalCount);
-  if (elPub) elPub.textContent = String(publishedCount);
-  if (elPend) elPend.textContent = String(draftCount);
-  if (elInq) elInq.textContent = String(newEnquiriesCount);
+  if (elTotal) animateCounterValue(elTotal, totalCount, { durationMs: 650, locale: false });
+  if (elPub) animateCounterValue(elPub, publishedCount, { durationMs: 650, locale: false });
+  if (elPend) animateCounterValue(elPend, draftCount, { durationMs: 650, locale: false });
+  if (elInq) animateCounterValue(elInq, newEnquiriesCount, { durationMs: 650, locale: false });
   if (sidebarBadge) sidebarBadge.textContent = String(myInquiries.length);
   if (notifDot) {
     notifDot.textContent = String(newEnquiriesCount);
