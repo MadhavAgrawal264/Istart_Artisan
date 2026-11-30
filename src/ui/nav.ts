@@ -1,31 +1,31 @@
 let navInitialized = false;
 
 /**
- * Slides the terracotta active underline beneath the active desktop navigation link.
+ * Slides the --sage-100 pill indicator seamlessly behind the active desktop link.
  */
 export function syncPublicNavUnderline(): void {
   const nav = document.getElementById("public-desktop-nav");
-  const underline = document.getElementById("public-nav-underline");
-  if (!nav || !underline) return;
+  const pill = document.getElementById("public-nav-pill");
+  if (!nav || !pill) return;
 
   const activeLink = nav.querySelector<HTMLElement>(".public-nav-link.is-active");
   if (!activeLink) {
-    underline.style.opacity = "0";
+    pill.style.opacity = "0";
     return;
   }
 
   const navRect = nav.getBoundingClientRect();
   const linkRect = activeLink.getBoundingClientRect();
   const offsetLeft = Math.round(linkRect.left - navRect.left);
-  underline.style.width = `${Math.round(linkRect.width)}px`;
-  underline.style.transform = `translate3d(${offsetLeft}px, 0, 0)`;
-  underline.style.opacity = "1";
+  pill.style.width = `${Math.round(linkRect.width)}px`;
+  pill.style.height = `${Math.round(linkRect.height)}px`;
+  pill.style.transform = `translate3d(${offsetLeft}px, 0, 0)`;
+  pill.style.opacity = "1";
 }
 
 /**
- * Sticky scroll-aware header behavior:
- * - transparent at top -> blurred warm cream once scrolled past 24px
- * - hides when scrolling down past 96px, reveals immediately on scroll up
+ * Sticky scroll-aware header:
+ * - translucent blur + compact height once scrolled past 16px
  */
 export function initStickyNavbar(): void {
   if (navInitialized || typeof window === "undefined") return;
@@ -34,20 +34,12 @@ export function initStickyNavbar(): void {
   const header = document.getElementById("public-site-header");
   if (!header) return;
 
-  let lastScrollY = window.scrollY;
   let rafScheduled = false;
 
   const applyHeaderState = () => {
     rafScheduled = false;
-    const y = window.scrollY;
-    header.classList.toggle("is-scrolled", y > 24);
-
-    if (y > 96 && y > lastScrollY + 4) {
-      header.classList.add("is-nav-hidden");
-    } else if (y < lastScrollY - 2 || y <= 48) {
-      header.classList.remove("is-nav-hidden");
-    }
-    lastScrollY = y;
+    header.classList.toggle("is-scrolled", window.scrollY > 16);
+    syncPublicNavUnderline();
   };
 
   window.addEventListener(
@@ -62,8 +54,10 @@ export function initStickyNavbar(): void {
   );
 
   window.addEventListener("resize", () => syncPublicNavUnderline(), { passive: true });
+  if (document.fonts?.ready) {
+    document.fonts.ready.then(() => syncPublicNavUnderline()).catch(() => undefined);
+  }
   applyHeaderState();
-  syncPublicNavUnderline();
 }
 
 /**

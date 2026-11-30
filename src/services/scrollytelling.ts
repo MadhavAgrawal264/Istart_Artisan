@@ -6,6 +6,8 @@
  * and top terracotta reading progress indicator using requestAnimationFrame.
  */
 
+import { assetUrl } from "../router.ts";
+
 export class ArtisanScrollChoreographer {
   private rafId: number | null = null;
   private initialized = false;
@@ -82,29 +84,29 @@ export class ArtisanScrollChoreographer {
         badge: "01 • Earth & Raw Material",
         caption:
           "Quartz stone, handspun yarn, seasoned wood, and natural dyes gathered with respect for nature.",
-        bg: "#EADDC8",
-        img: "./assets/craft_pottery.webp",
+        bg: "#E9EFE0",
+        img: assetUrl("./assets/craft_pottery.webp"),
       },
       {
         badge: "02 • Master Hands",
         caption:
-          "Days of patient craftsmanship shaped by techniques passed through generations in Rajasthan & across India.",
-        bg: "#F2EAE0",
-        img: "./assets/craft_madhubani.webp",
+          "Days of patient craftsmanship shaped by techniques passed through generations across India.",
+        bg: "#F4F5EE",
+        img: assetUrl("./assets/craft_madhubani.webp"),
       },
       {
         badge: "03 • Fair Living Wage",
         caption:
           "Every material cost and skilled hour is calculated deterministically in paise—zero hidden cuts.",
-        bg: "#DCE8F5",
-        img: "./assets/craft_channapatna.webp",
+        bg: "#CEDBB3",
+        img: assetUrl("./assets/craft_channapatna.webp"),
       },
       {
         badge: "04 • Direct Market",
         caption:
           "Artisans connect directly with conscious patrons and SHG collective buyers everywhere.",
-        bg: "#DCE5C5",
-        img: "./assets/craft_textiles.webp",
+        bg: "#E9EFE0",
+        img: assetUrl("./assets/craft_textiles.webp"),
       },
     ];
 

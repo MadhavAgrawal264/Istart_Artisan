@@ -1,62 +1,83 @@
 /**
- * ARTISAN — Rajasthani Heritage Design Tokens
- * Single source of truth aligned with pitch deck palette & typography.
+ * ARTISAN — Elevated Botanical Sage & Warm Cream Design Tokens
+ * Single source of truth for public pages, auth views, and artisan/buyer studios.
  */
 
 :root {
-  /* Heritage Palette */
-  --color-navy: #12305A;
-  --color-navy-hover: #0B203E;
-  --color-navy-soft: rgba(18, 48, 90, 0.08);
-  --color-terracotta: #B5472F;
-  --color-terracotta-hover: #963723;
-  --color-terracotta-soft: rgba(181, 71, 47, 0.12);
-  --color-cream: #F8F3EA;
-  --color-cream-translucent: rgba(248, 243, 234, 0.88);
-  --color-sand: #EADDC8;
-  --color-sand-light: #F2EAE0;
-  --color-sky: #2E86C8;
-  --color-cobalt: #1B4F8A;
+  /* Core Surface & Palette */
+  --bg: #FAFAF5;
+  --surface: #FFFFFF;
+  --surface-subtle: #F4F5EE;
+  --bg-translucent: rgba(250, 250, 245, 0.86);
 
-  /* Verified / Success accent only */
-  --color-verified: #B8C77B;
-  --color-verified-ink: #2B3B14;
+  /* Botanical Sage Scale */
+  --sage-100: #E9EFE0;
+  --sage-300: #CEDBB3;
+  --sage-500: #B5C27A;
+  --sage-600: #9FAD61;
+  --sage-700: #4A5A2B;
 
-  /* Ink & Surface Hierarchy (WCAG AA compliant on cream/sand) */
-  --color-ink: #1E1E1C;
-  --color-muted: #5A5A55;
-  --color-surface: #FFFDF9;
-  --color-border: #DFD5C3;
-  --color-border-strong: #C9BBA4;
+  /* Ink & Borders (WCAG AA >= 4.5:1) */
+  --ink: #1F2A1F;
+  --muted: #5D6858;
+  --border-hairline: rgba(31, 42, 31, 0.09);
+  --border-strong: rgba(31, 42, 31, 0.16);
+
+  /* Tiny Warm Terracotta Highlight Only */
+  --accent: #C86D51;
+  --accent-soft: rgba(200, 109, 81, 0.11);
+
+  /* Verified & Status Accents */
+  --color-verified: var(--sage-500);
+  --color-verified-ink: var(--sage-700);
 
   /* Typography */
-  --font-display: "Fraunces", "Iowan Old Style", Georgia, serif;
+  --font-display: "Playfair Display", Georgia, "Times New Roman", serif;
   --font-sans: "Inter", "Noto Sans Devanagari", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-hindi: "Noto Sans Devanagari", "Inter", sans-serif;
 
-  /* Fluid Type Scale */
-  --text-hero: clamp(2.85rem, 6vw, 5.25rem);
-  --text-section: clamp(2rem, 3.6vw, 2.75rem);
-  --text-body-lg: clamp(1rem, 1.25vw, 1.125rem);
+  /* Type Scale (8px Grid Rhythm) */
+  --text-hero: clamp(2.35rem, 5.1vw, 4.35rem);
+  --text-section: clamp(1.75rem, 3.2vw, 2.5rem);
+  --text-title: clamp(1.125rem, 1.5vw, 1.25rem);
+  --text-body: 1rem;
+  --text-meta: 0.875rem;
 
-  /* Tactile Shape & Depth */
-  --radius-card: 24px;
-  --radius-panel: 28px;
+  /* Gallery Shape & Layered Depth */
+  --radius-card: 22px;
+  --radius-panel: 24px;
   --radius-pill: 9999px;
-  --shadow-card: 0 2px 6px rgba(18, 48, 90, 0.04), 0 10px 26px -10px rgba(18, 48, 90, 0.08);
-  --shadow-card-hover: 0 6px 16px rgba(18, 48, 90, 0.08), 0 22px 44px -14px rgba(181, 71, 47, 0.14);
-  --shadow-arch: 0 20px 52px -18px rgba(18, 48, 90, 0.28);
+  --shadow-card: 0 1px 2px rgba(31, 42, 31, 0.04), 0 8px 24px -10px rgba(31, 42, 31, 0.08);
+  --shadow-card-hover: 0 4px 12px rgba(31, 42, 31, 0.06), 0 20px 40px -14px rgba(74, 90, 43, 0.16);
+  --shadow-oval: 0 28px 64px -20px rgba(31, 42, 31, 0.22), 0 8px 20px -8px rgba(74, 90, 43, 0.14);
 
-  /* Motion */
-  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Calm Motion */
+  --ease-calm: cubic-bezier(0.22, 1, 0.36, 1);
 
-  /* Legacy alias mappings so existing modules transition cleanly */
-  --color-botanical: var(--color-verified);
-  --color-sage-light: var(--color-sand-light);
-  --color-peach-soft: var(--color-sand);
-  --color-lavender-pale: var(--color-cream);
-  --color-bg-primary: var(--color-cream);
-  --color-text-main: var(--color-ink);
-  --color-text-muted: var(--color-muted);
-  --color-botanical-deep: var(--color-navy);
+  /* Backward-compatible semantic aliases */
+  --color-navy: var(--ink);
+  --color-navy-hover: #141C14;
+  --color-navy-soft: rgba(31, 42, 31, 0.06);
+  --color-terracotta: var(--accent);
+  --color-terracotta-hover: #B1593E;
+  --color-terracotta-soft: var(--accent-soft);
+  --color-cream: var(--bg);
+  --color-cream-translucent: var(--bg-translucent);
+  --color-sand: var(--sage-100);
+  --color-sand-light: var(--surface-subtle);
+  --color-sky: var(--sage-500);
+  --color-cobalt: var(--sage-700);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-surface: var(--surface);
+  --color-border: var(--border-hairline);
+  --color-border-strong: var(--border-strong);
+  --color-botanical: var(--sage-500);
+  --color-sage-light: var(--sage-100);
+  --color-peach-soft: var(--accent-soft);
+  --color-lavender-pale: var(--surface-subtle);
+  --color-bg-primary: var(--bg);
+  --color-text-main: var(--ink);
+  --color-text-muted: var(--muted);
+  --color-botanical-deep: var(--sage-700);
 }

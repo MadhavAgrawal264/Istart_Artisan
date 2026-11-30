@@ -11,11 +11,11 @@ const HERITAGE_CRAFTS = [
 function renderItemsHtml(): string {
   return HERITAGE_CRAFTS.map(
     (item) => `
-      <span class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-[#FFFDF9] border border-[#DFD5C3] text-xs font-semibold text-[#12305A] shrink-0">
+      <span class="inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white border border-[#1F2A1F]/10 text-xs font-semibold text-[#1F2A1F] shrink-0 shadow-2xs">
         <span>${item.en}</span>
-        <span class="font-hindi text-[#B5472F] font-medium" lang="hi">${item.hi}</span>
+        <span class="font-hindi text-[#4A5A2B] font-medium" lang="hi">${item.hi}</span>
       </span>
-      <span class="text-[#B5472F] text-xs select-none" aria-hidden="true">✦</span>
+      <span class="text-[#C86D51] text-[10px] select-none" aria-hidden="true">●</span>
     `
   ).join("");
 }
@@ -37,9 +37,9 @@ export function initCraftMarquee(): void {
       <div class="flex flex-wrap items-center justify-center gap-2.5 py-2">
         ${HERITAGE_CRAFTS.map(
           (item) => `
-            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FFFDF9] border border-[#DFD5C3] text-xs font-semibold text-[#12305A]">
+            <span class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#1F2A1F]/10 text-xs font-semibold text-[#1F2A1F]">
               <span>${item.en}</span>
-              <span class="font-hindi text-[#B5472F]" lang="hi">${item.hi}</span>
+              <span class="font-hindi text-[#4A5A2B]" lang="hi">${item.hi}</span>
             </span>`
         ).join("")}
       </div>

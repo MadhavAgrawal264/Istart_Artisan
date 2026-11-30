@@ -25,8 +25,8 @@ export const RELIABILITY_TIERS: Record<ReliabilityTierCode, ReliabilityTierDefin
     title: "Tier 1 – Self-Declared",
     summary: "Artisan created a listing directly using voice or manual notes.",
     evidenceRequired: "Voice transcript or manual form entry by the craftsperson.",
-    badgeBgClass: "bg-[#F2EAE0]",
-    badgeTextClass: "text-[#1E1E1C]",
+    badgeBgClass: "bg-[#F4F5EE]",
+    badgeTextClass: "text-[#1F2A1F]",
   },
   T2: {
     code: "T2",
@@ -34,8 +34,8 @@ export const RELIABILITY_TIERS: Record<ReliabilityTierCode, ReliabilityTierDefin
     title: "Tier 2 – Photo Evidence",
     summary: "Workshop craft photographs verify technique and raw materials visually.",
     evidenceRequired: "Timestamped craft & workshop photos.",
-    badgeBgClass: "bg-[#EADDC8]",
-    badgeTextClass: "text-[#12305A]",
+    badgeBgClass: "bg-[#E9EFE0]",
+    badgeTextClass: "text-[#4A5A2B]",
   },
   T3: {
     code: "T3",
@@ -43,8 +43,8 @@ export const RELIABILITY_TIERS: Record<ReliabilityTierCode, ReliabilityTierDefin
     title: "Tier 3 – Bill + Photo Evidence",
     summary: "Raw material receipts matched against finished batch photos and cluster wage norms.",
     evidenceRequired: "Material purchase bills + workshop kiln/craft photos.",
-    badgeBgClass: "bg-[#B8C77B]/35",
-    badgeTextClass: "text-[#12305A]",
+    badgeBgClass: "bg-[#CEDBB3]/55",
+    badgeTextClass: "text-[#1F2A1F]",
   },
   T4: {
     code: "T4",
@@ -52,8 +52,8 @@ export const RELIABILITY_TIERS: Record<ReliabilityTierCode, ReliabilityTierDefin
     title: "Tier 4 – Cluster-Officer & GI Verified",
     summary: "Inspected on-site by a cluster officer or GI cooperative representative.",
     evidenceRequired: "Cluster-officer sign-off, material bills, photos, and Ed25519 provenance seal.",
-    badgeBgClass: "bg-[#B8C77B]",
-    badgeTextClass: "text-[#1E1E1C]",
+    badgeBgClass: "bg-[#B5C27A]",
+    badgeTextClass: "text-[#1F2A1F]",
   },
 };
 

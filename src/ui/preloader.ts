@@ -1,8 +1,8 @@
 import { animate } from "motion";
 
 const SESSION_KEY = "artisan_preloader_done_v2";
-const MIN_DISPLAY_MS = 850;
-const MAX_DISPLAY_MS = 1800;
+const MIN_DISPLAY_MS = 380;
+const MAX_DISPLAY_MS = 780;
 
 export interface PreloaderOptions {
   onRevealComplete?: () => void;
@@ -120,17 +120,12 @@ export function runHeritagePreloader(options: PreloaderOptions = {}): void {
 
     preloader.dispatchEvent(new CustomEvent("artisan:cleanup"));
 
-    // Jharokha arch reveal: expand circular/arch clip-path cleanly to reveal page
     const exitAnim = animate(
       preloader,
       {
         opacity: [1, 0],
-        clipPath: [
-          "ellipse(100% 100% at 50% 50%)",
-          "ellipse(140% 0% at 50% -15%)",
-        ],
       } as any,
-      { duration: 0.45, ease: [0.22, 1, 0.36, 1] }
+      { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
     );
 
     options.onRevealComplete?.();

@@ -11,6 +11,7 @@ export function playHeroEntrance(): void {
   if (heroAnimated) return;
   heroAnimated = true;
 
+  const header = document.getElementById("public-site-header");
   const lines = Array.from(document.querySelectorAll<HTMLElement>(".hero-line-inner"));
   const subCopy = document.getElementById("hero-subcopy");
   const ctaGroup = document.getElementById("hero-cta-group");
@@ -25,9 +26,19 @@ export function playHeroEntrance(): void {
       el.style.opacity = "1";
       el.style.willChange = "auto";
     });
+    if (header) header.style.opacity = "1";
     if (subCopy) subCopy.style.opacity = "1";
     if (ctaGroup) ctaGroup.style.opacity = "1";
+    if (archFrame) archFrame.style.opacity = "1";
     return;
+  }
+
+  if (header) {
+    animate(header, { opacity: [0.6, 1], y: [-6, 0] }, { duration: 0.38, ease: [0.22, 1, 0.36, 1] });
+  }
+
+  if (archFrame) {
+    animate(archFrame, { scale: [0.96, 1] }, { duration: 0.6, ease: [0.22, 1, 0.36, 1] });
   }
 
   if (lines.length > 0) {
@@ -35,8 +46,8 @@ export function playHeroEntrance(): void {
       lines,
       { y: ["100%", "0%"], opacity: [0, 1] },
       {
-        duration: 0.65,
-        delay: stagger(0.08),
+        duration: 0.52,
+        delay: stagger(0.06, { startDelay: 0.04 }),
         ease: [0.22, 1, 0.36, 1],
       }
     ).finished.then(() => {
@@ -47,13 +58,10 @@ export function playHeroEntrance(): void {
   }
 
   if (subCopy) {
-    animate(subCopy, { y: [18, 0], opacity: [0, 1] }, { duration: 0.55, delay: 0.2 });
+    animate(subCopy, { y: [12, 0], opacity: [0, 1] }, { duration: 0.45, delay: 0.14, ease: [0.22, 1, 0.36, 1] });
   }
   if (ctaGroup) {
-    animate(ctaGroup, { y: [18, 0], opacity: [0, 1] }, { duration: 0.55, delay: 0.3 });
-  }
-  if (archFrame) {
-    animate(archFrame, { scale: [0.96, 1], opacity: [0, 1] }, { duration: 0.7, ease: [0.22, 1, 0.36, 1] });
+    animate(ctaGroup, { y: [12, 0], opacity: [0, 1] }, { duration: 0.45, delay: 0.22, ease: [0.22, 1, 0.36, 1] });
   }
 }
 
