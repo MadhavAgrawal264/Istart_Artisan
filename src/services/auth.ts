@@ -7,7 +7,7 @@
  * with isolated static browser fallback and isolated Demo Account sandbox mode.
  */
 
-import { supabase } from "./supabase.ts";
+import { getSupabaseClient } from "./supabase.ts";
 import { resolveApiUrl, isJsonResponse } from "../router.ts";
 
 export type AccountType = "artisan" | "buyer" | "organization";
@@ -226,6 +226,8 @@ export class AuthService {
   public async getCurrentUser(): Promise<AuthUser | null> {
     if (isSupabaseConfigured()) {
       try {
+        const supabase = await getSupabaseClient();
+        if (!supabase) return null;
         const { data, error } = await supabase.auth.getSession();
         if (error || !data?.session?.user) return null;
         const mapped = mapSupabaseUser(data.session.user);
@@ -311,6 +313,8 @@ export class AuthService {
 
     if (isSupabaseConfigured()) {
       try {
+        const supabase = await getSupabaseClient();
+        if (!supabase) return { success: false, user: null, error: "Supabase client unavailable." };
         const { data, error } = await supabase.auth.signUp({
           email: normalizedEmail,
           password,
@@ -415,6 +419,8 @@ export class AuthService {
 
     if (isSupabaseConfigured()) {
       try {
+        const supabase = await getSupabaseClient();
+        if (!supabase) return { success: false, user: null, error: "Supabase client unavailable." };
         const { data, error } = await supabase.auth.signInWithPassword({
           email: normalizedEmail,
           password,
@@ -498,6 +504,8 @@ export class AuthService {
 
     if (isSupabaseConfigured()) {
       try {
+        const supabase = await getSupabaseClient();
+        if (!supabase) return { success: false, user: null, error: "Supabase client unavailable." };
         const { data, error } = await supabase.auth.updateUser({
           data: {
             ...(updates.fullName !== undefined ? { full_name: updates.fullName } : {}),
@@ -573,6 +581,8 @@ export class AuthService {
 
     if (isSupabaseConfigured()) {
       try {
+        const supabase = await getSupabaseClient();
+        if (!supabase) return { success: false, error: "Supabase client unavailable." };
         const { error } = await supabase.auth.updateUser({ password: newPassword });
         return error ? { success: false, error: error.message } : { success: true, error: null };
       } catch (err: any) {
@@ -623,7 +633,8 @@ export class AuthService {
   public async logout(): Promise<void> {
     if (isSupabaseConfigured()) {
       try {
-        await supabase.auth.signOut();
+        const supabase = await getSupabaseClient();
+        if (supabase) await supabase.auth.signOut();
       } catch {
         // Ignore signout errors
       }

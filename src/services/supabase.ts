@@ -9,7 +9,7 @@
  * Dependencies: @supabase/supabase-js
  */
 
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { MaterialBenchmark, Product } from "../types/artisan.ts";
 import { INTERNAL_MATERIAL_BENCHMARKS } from "./validation.ts";
 
@@ -49,27 +49,51 @@ const SUPABASE_ANON_KEY = getEnvVariable(
   getEnvVariable("VITE_SUPABASE_ANON_KEY", "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.placeholder-artisan-anon-key")
 );
 
+export function hasRealSupabaseConfig(): boolean {
+  return Boolean(
+    SUPABASE_URL &&
+      SUPABASE_ANON_KEY &&
+      !SUPABASE_URL.includes("xyzcompany") &&
+      !SUPABASE_ANON_KEY.includes("placeholder")
+  );
+}
+
+let cachedSupabaseClient: SupabaseClient | null = null;
+
 /**
- * Supabase Client Instance (Lazy-initialized & guarded)
+ * Lazy Supabase Client Loader — only imports @supabase/supabase-js when configured,
+ * keeping static GitHub Pages builds lightweight.
  */
-export const supabase: SupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-  auth: {
-    persistSession: true,
-    autoRefreshToken: true,
-  },
-  db: {
-    schema: "public",
-  },
-});
+export async function getSupabaseClient(): Promise<SupabaseClient | null> {
+  if (!hasRealSupabaseConfig()) return null;
+  if (cachedSupabaseClient) return cachedSupabaseClient;
+  const { createClient } = await import("@supabase/supabase-js");
+  cachedSupabaseClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    auth: {
+      persistSession: true,
+      autoRefreshToken: true,
+    },
+    db: {
+      schema: "public",
+    },
+  });
+  return cachedSupabaseClient;
+}
 
 /**
  * Supabase Data Service Wrapper
  */
 export class SupabaseArtisanService {
-  private client: SupabaseClient;
+  private client: SupabaseClient | null;
 
-  constructor(clientInstance: SupabaseClient = supabase) {
+  constructor(clientInstance: SupabaseClient | null = null) {
     this.client = clientInstance;
+  }
+
+  private async resolveClient(): Promise<SupabaseClient | null> {
+    if (this.client) return this.client;
+    this.client = await getSupabaseClient();
+    return this.client;
   }
 
   /**
@@ -79,13 +103,13 @@ export class SupabaseArtisanService {
    */
   public async fetchMaterialBenchmarks(): Promise<MaterialBenchmark[]> {
     try {
-      // Check if credentials are still placeholder
-      if (SUPABASE_URL.includes("xyzcompany") || SUPABASE_URL.includes("placeholder")) {
+      const client = await this.resolveClient();
+      if (!client) {
         console.info("[Supabase] Using offline/internal benchmarks (placeholder environment detected).");
         return this.getInternalBenchmarksFallback();
       }
 
-      const { data, error } = await this.client
+      const { data, error } = await client
         .from("material_benchmarks")
         .select("id, material_name, average_cost")
         .order("material_name", { ascending: true });
@@ -120,7 +144,12 @@ export class SupabaseArtisanService {
         return { data: null, error: "Validation failed: Missing required fields or negative price." };
       }
 
-      const { data, error } = await this.client
+      const client = await this.resolveClient();
+      if (!client) {
+        return { data: null, error: "Supabase client is not configured in standalone mode." };
+      }
+
+      const { data, error } = await client
         .from("products")
         .insert([
           {
@@ -165,7 +194,12 @@ export class SupabaseArtisanService {
         image_url: p.image_url || "",
       }));
 
-      const { data, error } = await this.client
+      const client = await this.resolveClient();
+      if (!client) {
+        return { data: null, error: "Supabase client is not configured in standalone mode." };
+      }
+
+      const { data, error } = await client
         .from("products")
         .insert(sanitized)
         .select();

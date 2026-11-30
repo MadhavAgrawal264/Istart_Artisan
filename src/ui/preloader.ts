@@ -1,8 +1,8 @@
 import { animate } from "motion";
 
 const SESSION_KEY = "artisan_preloader_done_v2";
-const MIN_DISPLAY_MS = 900;
-const MAX_DISPLAY_MS = 2500;
+const MIN_DISPLAY_MS = 850;
+const MAX_DISPLAY_MS = 1800;
 
 export interface PreloaderOptions {
   onRevealComplete?: () => void;
@@ -93,8 +93,10 @@ export function runHeritagePreloader(options: PreloaderOptions = {}): void {
       ? Promise.resolve()
       : new Promise<void>((res) => document.addEventListener("DOMContentLoaded", () => res(), { once: true }));
 
-  const fontsReady =
-    document.fonts?.ready?.catch(() => undefined) ?? Promise.resolve();
+  const fontsReady = Promise.race([
+    document.fonts?.ready?.catch(() => undefined) ?? Promise.resolve(),
+    new Promise<void>((res) => window.setTimeout(res, 250)),
+  ]);
 
   const heroImg = document.getElementById("hero-craft-img") as HTMLImageElement | null;
   const heroDecoded =

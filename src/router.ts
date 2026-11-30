@@ -54,6 +54,18 @@ export function buildFullPath(appPath: string): string {
 }
 
 /**
+ * Resolves a local static asset path (e.g. "./assets/logo.svg" or "assets/hero.webp")
+ * against Vite's BASE_URL so nested SPA routes (/artisan/dashboard, /product/1)
+ * never fetch assets relative to a subpath directory.
+ */
+export function assetUrl(path: string): string {
+  if (!path) return path;
+  if (/^(https?:|data:|blob:)/i.test(path)) return path;
+  const cleaned = path.replace(/^\.\//, "").replace(/^\/+/, "");
+  return buildFullPath(`/${cleaned}`);
+}
+
+/**
  * Resolves a backend API path (/api/...) against optional VITE_API_BASE_URL
  * so standalone static deployments can connect to a hosted Express API server.
  */

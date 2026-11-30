@@ -5,25 +5,11 @@
 
 import { TRANSLATIONS, SUPPORTED_LANGUAGES } from "./translations.js";
 import { INITIAL_PRODUCTS, INITIAL_ARTISANS, CRAFT_CATEGORIES, INDIAN_STATES } from "./catalog-data.js";
-import { applyStudioEnhancement, generateMarketStallCard } from "./canvas-tools.js";
-import { MaterialPricingWizardController } from "./components/material-pricing-wizard.ts";
 import { authService, getDashboardRouteForRole, getDemoCredentials, isValidIndianMobile } from "./services/auth.ts";
-import { parseCurrentLocation, navigateTo, buildFullPath, resolveApiUrl, isJsonResponse } from "./router.ts";
+import { parseCurrentLocation, navigateTo, buildFullPath, assetUrl, resolveApiUrl, isJsonResponse } from "./router.ts";
 import { scrollChoreographer } from "./services/scrollytelling.ts";
 import { getTierBadgeHTML, renderTierMeaningContentHTML } from "./services/tiers.ts";
-import {
-  setDemoSigningPrivateKeyHex,
-  signProvenanceRecord,
-  saveProvenanceEnvelope,
-  buildVerificationUrl,
-} from "./services/provenance.ts";
 import { IdempotentOutbox } from "./services/storage.ts";
-import {
-  simulateMemberDropoutSaga,
-  renderShgCollectivePanel,
-  renderVerifyProvenanceView,
-} from "./services/shg.ts";
-import { initGuidedTour, openGuidedTour } from "./tour.ts";
 import { SITE_CONFIG } from "./site-config.js";
 import { animate, stagger } from "motion";
 import { runHeritagePreloader } from "./ui/preloader.ts";
@@ -45,11 +31,21 @@ const state = {
   currentRoute: null,
   isHighContrast: false,
   isLargeFont: false,
-  products: [...INITIAL_PRODUCTS],
+  products: INITIAL_PRODUCTS.map((p) => ({
+    ...p,
+    imageUrl: assetUrl(p.imageUrl),
+    enhancedImageUrl: assetUrl(p.enhancedImageUrl),
+  })),
   myProducts: [],
-  artisans: [...INITIAL_ARTISANS],
+  artisans: INITIAL_ARTISANS.map((a) => ({
+    ...a,
+    profileImage: assetUrl(a.profileImage),
+  })),
   inquiries: [],
-  currentArtisan: INITIAL_ARTISANS[0],
+  currentArtisan: {
+    ...INITIAL_ARTISANS[0],
+    profileImage: assetUrl(INITIAL_ARTISANS[0].profileImage),
+  },
   editModalImages: [],
   pendingDeleteProductId: null,
   demoOrders: [],
@@ -262,6 +258,12 @@ async function loadDemoDashboardData() {
   }
   state.currentArtisan = savedDemoProfile ? { ...basePersona, ...savedDemoProfile, profileImage: savedDemoProfile.profileImage || avatarUrl } : basePersona;
 
+  const {
+    setDemoSigningPrivateKeyHex,
+    signProvenanceRecord,
+    saveProvenanceEnvelope,
+    buildVerificationUrl,
+  } = await import("./services/provenance.ts");
   setDemoSigningPrivateKeyHex(ds.demoMeta?.demoSigningPrivateKeyHex || null);
 
   const baseProducts = [];
@@ -421,10 +423,115 @@ function saveLocalInquiries() {
   }
 }
 
+let pricingWizardInitialized = false;
+let guidedTourInitialized = false;
+
+async function ensurePricingWizardMounted() {
+  if (pricingWizardInitialized) {
+    window.dispatchEvent(new CustomEvent("artisan-products-updated"));
+    return;
+  }
+  const pricingMount = document.getElementById("material-pricing-wizard-mount");
+  if (!pricingMount) return;
+  pricingWizardInitialized = true;
+  const { MaterialPricingWizardController } = await import("./components/material-pricing-wizard.ts");
+  const wizard = new MaterialPricingWizardController();
+  wizard.init(pricingMount);
+}
+
+async function ensureGuidedTourInitialized() {
+  if (guidedTourInitialized) return;
+  guidedTourInitialized = true;
+  const { initGuidedTour } = await import("./tour.ts");
+  initGuidedTour([
+    {
+      number: 1,
+      title: "Artisan Studio Overview",
+      deckSlide: "Slide 1 · Problem",
+      summary: "Meera Devi (Sanganer, Jaipur) operates at Tier T3 (Bill + Photo Verified) within Kalakar Mahila SHG (14 members) with transparent listings, orders, and ledger.",
+      actionLabel: "Show Overview",
+      navigate: () => switchTab("home"),
+    },
+    {
+      number: 2,
+      title: "Voice + Photo Capture",
+      deckSlide: "Slide 2 · Capture",
+      summary: "Tap Use Sample Craft Photo + Tap to Speak (or sample Hindi voice note) to auto-detect materials & craft narrative offline in demo.",
+      actionLabel: "Open Capture",
+      navigate: () => { switchTab("cataloging"); goToWizardStep(1); },
+    },
+    {
+      number: 3,
+      title: "Studio Background Polish",
+      deckSlide: "Slide 3 · Studio",
+      summary: "Review AI/canned multilingual details, translate into 9 Indian languages, and apply clean Canvas studio lighting polish.",
+      actionLabel: "Open Step 2",
+      navigate: () => { switchTab("cataloging"); goToWizardStep(2); },
+    },
+    {
+      number: 4,
+      title: "Deterministic Fair-Price Check",
+      deckSlide: "Slide 4 · Fair Pricing",
+      summary: "Bill of Materials, Rajasthan living-wage floor, and Jaipur district price band calculated strictly in integer paise (no AI in money math).",
+      actionLabel: "Open Fair Pricing",
+      navigate: () => switchTab("pricing-engine"),
+    },
+    {
+      number: 5,
+      title: "Read-Back Gate & Channels",
+      deckSlide: "Slide 5 · Approve",
+      summary: "Publish remains locked until artisan hears audio read-back or confirms review; supports simulated ONDC, Rajasthan e-Bazaar, and IndiaHandmade feeds.",
+      actionLabel: "Open Step 3",
+      navigate: () => { switchTab("cataloging"); goToWizardStep(3); },
+    },
+    {
+      number: 6,
+      title: "Ed25519 QR Provenance Seal",
+      deckSlide: "Slide 6 · Verify",
+      summary: "Each published product generates a scannable QR linking to /verify/:id showing live Ed25519 signature verification and a Demo tamper-test toggle.",
+      actionLabel: "Open Verify Seal",
+      navigate: async () => { await navigateAndRender("/verify/demo-bp-vase-01"); },
+    },
+    {
+      number: 7,
+      title: "Buyer Discovery & Voice Search",
+      deckSlide: "Slide 7 · Buyer View",
+      summary: "Buyers search by voice or filter across states, inspect Four-Tier T1–T4 reliability badges and lead time, and send direct enquiries.",
+      actionLabel: "Open Explore",
+      navigate: async () => { await navigateAndRender("/explore"); },
+    },
+    {
+      number: 8,
+      title: "SHG Collective Pooling & UPI Split",
+      deckSlide: "Slide 8 · SHG Scale",
+      summary: "Inspect Kalakar Mahila SHG's 40-set pooled order, simulate a member dropping out via Saga Reallocation, and verify exact-paise UPI splits.",
+      actionLabel: "Back to SHG Panel",
+      navigate: async () => {
+        await navigateAndRender("/artisan/dashboard");
+        switchTab("home");
+        setTimeout(() => document.getElementById("dash-shg-collective-panel")?.scrollIntoView({ behavior: "smooth" }), 120);
+      },
+    },
+  ]);
+}
+
+function normalizeStaticAssetPaths() {
+  document.querySelectorAll('img[src^="./assets/"], link[href^="./assets/"]').forEach((el) => {
+    if (el.tagName === "IMG") {
+      const raw = el.getAttribute("src");
+      if (raw) el.setAttribute("src", assetUrl(raw));
+    } else {
+      const raw = el.getAttribute("href");
+      if (raw) el.setAttribute("href", assetUrl(raw));
+    }
+  });
+}
+
 // ==============================================================================
 // INITIALIZATION
 // ==============================================================================
 document.addEventListener("DOMContentLoaded", async () => {
+  normalizeStaticAssetPaths();
   loadLocalOverrides();
   initSpeechRecognition();
   setupLanguageSelector();
@@ -548,12 +655,6 @@ document.addEventListener("DOMContentLoaded", async () => {
     if (!isDemoMode()) fetchProducts();
   });
 
-  const pricingMount = document.getElementById("material-pricing-wizard-mount");
-  if (pricingMount) {
-    const wizard = new MaterialPricingWizardController();
-    wizard.init(pricingMount);
-  }
-
   setupGuidedTourAndOffline();
 
   // Apply initial translations and render views
@@ -566,78 +667,9 @@ document.addEventListener("DOMContentLoaded", async () => {
 });
 
 function setupGuidedTourAndOffline() {
-  initGuidedTour([
-    {
-      number: 1,
-      title: "Artisan Studio Overview",
-      deckSlide: "Slide 1 · Problem",
-      summary: "Meera Devi (Sanganer, Jaipur) operates at Tier T3 (Bill + Photo Verified) within Kalakar Mahila SHG (14 members) with transparent listings, orders, and ledger.",
-      actionLabel: "Show Overview",
-      navigate: () => switchTab("home"),
-    },
-    {
-      number: 2,
-      title: "Voice + Photo Capture",
-      deckSlide: "Slide 2 · Capture",
-      summary: "Tap Use Sample Craft Photo + Tap to Speak (or sample Hindi voice note) to auto-detect materials & craft narrative offline in demo.",
-      actionLabel: "Open Capture",
-      navigate: () => { switchTab("cataloging"); goToWizardStep(1); },
-    },
-    {
-      number: 3,
-      title: "Studio Background Polish",
-      deckSlide: "Slide 3 · Studio",
-      summary: "Review AI/canned multilingual details, translate into 9 Indian languages, and apply clean Canvas studio lighting polish.",
-      actionLabel: "Open Step 2",
-      navigate: () => { switchTab("cataloging"); goToWizardStep(2); },
-    },
-    {
-      number: 4,
-      title: "Deterministic Fair-Price Check",
-      deckSlide: "Slide 4 · Fair Pricing",
-      summary: "Bill of Materials, Rajasthan living-wage floor, and Jaipur district price band calculated strictly in integer paise (no AI in money math).",
-      actionLabel: "Open Fair Pricing",
-      navigate: () => switchTab("pricing-engine"),
-    },
-    {
-      number: 5,
-      title: "Read-Back Gate & Channels",
-      deckSlide: "Slide 5 · Approve",
-      summary: "Publish remains locked until artisan hears audio read-back or confirms review; supports simulated ONDC, Rajasthan e-Bazaar, and IndiaHandmade feeds.",
-      actionLabel: "Open Step 3",
-      navigate: () => { switchTab("cataloging"); goToWizardStep(3); },
-    },
-    {
-      number: 6,
-      title: "Ed25519 QR Provenance Seal",
-      deckSlide: "Slide 6 · Verify",
-      summary: "Each published product generates a scannable QR linking to /verify/:id showing live Ed25519 signature verification and a Demo tamper-test toggle.",
-      actionLabel: "Open Verify Seal",
-      navigate: async () => { await navigateAndRender("/verify/demo-bp-vase-01"); },
-    },
-    {
-      number: 7,
-      title: "Buyer Discovery & Voice Search",
-      deckSlide: "Slide 7 · Buyer View",
-      summary: "Buyers search by voice or filter across states, inspect Four-Tier T1–T4 reliability badges and lead time, and send direct enquiries.",
-      actionLabel: "Open Explore",
-      navigate: async () => { await navigateAndRender("/explore"); },
-    },
-    {
-      number: 8,
-      title: "SHG Collective Pooling & UPI Split",
-      deckSlide: "Slide 8 · SHG Scale",
-      summary: "Inspect Kalakar Mahila SHG's 40-set pooled order, simulate a member dropping out via Saga Reallocation, and verify exact-paise UPI splits.",
-      actionLabel: "Back to SHG Panel",
-      navigate: async () => {
-        await navigateAndRender("/artisan/dashboard");
-        switchTab("home");
-        setTimeout(() => document.getElementById("dash-shg-collective-panel")?.scrollIntoView({ behavior: "smooth" }), 120);
-      },
-    },
-  ]);
-
-  document.getElementById("dash-btn-guided-tour")?.addEventListener("click", () => {
+  document.getElementById("dash-btn-guided-tour")?.addEventListener("click", async () => {
+    await ensureGuidedTourInitialized();
+    const { openGuidedTour } = await import("./tour.ts");
     openGuidedTour(0);
   });
 
@@ -1109,6 +1141,8 @@ async function applyRoute(route) {
       fetchInquiries();
     }
 
+    await ensurePricingWizardMounted();
+    ensureGuidedTourInitialized();
     renderDashboard();
     renderCatalog();
     renderArtisanStudio();
@@ -1179,6 +1213,7 @@ async function applyRoute(route) {
       const artisan = product
         ? (state.artisans.find(a => a.id === product.artisanId) || (state.currentArtisan?.id === product.artisanId ? state.currentArtisan : null))
         : (route.params.id.startsWith("demo-") ? state.currentArtisan : null);
+      const { renderVerifyProvenanceView } = await import("./services/shg.ts");
       await renderVerifyProvenanceView({
         container,
         productId: route.params.id,
@@ -1229,7 +1264,7 @@ function renderHomeFeaturedProducts() {
     return `
       <div class="craft-card overflow-hidden flex flex-col">
         <div class="relative aspect-[4/3] bg-[#F2EAE0] overflow-hidden">
-          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
+          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
           <div class="absolute top-2.5 left-2.5">${tierHtml}</div>
         </div>
         <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
@@ -1394,7 +1429,7 @@ function renderPublicExplore() {
     return `
       <div class="craft-card overflow-hidden flex flex-col">
         <div class="relative aspect-[4/3] bg-[#F2EAE0] overflow-hidden">
-          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
+          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
           <div class="absolute top-3 left-3">${tierHtml}</div>
           <span class="absolute bottom-3 right-3 bg-[#FFFDF9]/95 text-[#12305A] text-xs font-semibold px-2.5 py-0.5 rounded-full border border-[#DFD5C3]">
             ${escapeHtml(p.originState || "India")}
@@ -1452,7 +1487,7 @@ function renderPublicProductDetail(productId) {
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <div class="lg:col-span-6 space-y-4">
         <div class="aspect-[4/3] rounded-2xl overflow-hidden bg-[#F0EFF5] border border-[#E6E4DD]">
-          <img src="${escapeHtml(product.enhancedImageUrl || product.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(product.title)}" class="w-full h-full object-cover" />
+          <img src="${escapeHtml(product.enhancedImageUrl || product.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(product.title)}" class="w-full h-full object-cover" />
         </div>
       </div>
 
@@ -1488,7 +1523,7 @@ function renderPublicProductDetail(productId) {
 
         <div class="p-4 rounded-2xl bg-[#DCE5C5]/60 border border-[#B8C77B]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div class="flex items-center gap-3">
-            <img src="${escapeHtml(artisan.profileImage || "./assets/sitadevi_profile.webp")}" alt="${escapeHtml(artisan.fullName)}" class="w-12 h-12 rounded-xl object-cover border border-[#B8C77B]" />
+            <img src="${escapeHtml(artisan.profileImage || assetUrl("./assets/sitadevi_profile.webp"))}" alt="${escapeHtml(artisan.fullName)}" class="w-12 h-12 rounded-xl object-cover border border-[#B8C77B]" />
             <div>
               <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="font-serif font-bold text-sm text-[#292929] hover:underline">${escapeHtml(artisan.fullName)}</a>
               <div class="text-xs text-[#5C5C57]">${escapeHtml(artisan.districtVillage || artisan.state || "India")}</div>
@@ -1987,7 +2022,7 @@ function renderDashboard() {
   const demo = isDemoMode();
   const displayName = state.authUser?.fullName || state.currentArtisan?.fullName || "Artisan";
   const displayEmail = state.authUser?.email || state.currentArtisan?.email || "";
-  const avatarSrc = state.currentArtisan?.profileImage || (demo ? getMeeraAvatarDataUrl() : "./assets/sitadevi_profile.webp");
+  const avatarSrc = state.currentArtisan?.profileImage || (demo ? getMeeraAvatarDataUrl() : assetUrl("./assets/sitadevi_profile.webp"));
 
   const demoBadge = document.getElementById("dash-demo-mode-badge");
   const tourBtn = document.getElementById("dash-btn-guided-tour");
@@ -2076,30 +2111,32 @@ function renderDashboard() {
       }
       const shgPanelEl = document.getElementById("dash-shg-collective-panel");
       if (shgPanelEl && state.demoShgCollective) {
-        const rerenderShg = () => {
-          renderShgCollectivePanel(
-            shgPanelEl,
-            state.demoShgCollective,
-            () => {
-              state.demoShgCollective = simulateMemberDropoutSaga(state.demoShgCollective);
-              showToast("Pooled order reallocated across Kalakar Mahila SHG members via Saga!", "warning");
-              rerenderShg();
-            },
-            () => {
-              const ds = state.demoDataset;
-              if (ds?.shgCollectiveOrder) {
-                state.demoShgCollective = {
-                  ...ds.shgCollectiveOrder,
-                  members: ds.shgCollectiveOrder.members.map((m) => ({ ...m })),
-                  sagaLog: [],
-                  dropoutSimulated: false,
-                };
+        import("./services/shg.ts").then(({ renderShgCollectivePanel, simulateMemberDropoutSaga }) => {
+          const rerenderShg = () => {
+            renderShgCollectivePanel(
+              shgPanelEl,
+              state.demoShgCollective,
+              () => {
+                state.demoShgCollective = simulateMemberDropoutSaga(state.demoShgCollective);
+                showToast("Pooled order reallocated across Kalakar Mahila SHG members via Saga!", "warning");
                 rerenderShg();
+              },
+              () => {
+                const ds = state.demoDataset;
+                if (ds?.shgCollectiveOrder) {
+                  state.demoShgCollective = {
+                    ...ds.shgCollectiveOrder,
+                    members: ds.shgCollectiveOrder.members.map((m) => ({ ...m })),
+                    sagaLog: [],
+                    dropoutSimulated: false,
+                  };
+                  rerenderShg();
+                }
               }
-            }
-          );
-        };
-        rerenderShg();
+            );
+          };
+          rerenderShg();
+        });
       }
     }
   }
@@ -2170,7 +2207,7 @@ function renderDashboard() {
       recentGrid.innerHTML = recent.map(p => {
         const localizedTitle = (p.titleRegional && p.titleRegional[state.currentLang]) || p.title;
         const isPublished = p.status !== "draft" && p.isApprovedByArtisan !== false;
-        const coverImg = (Array.isArray(p.images) && p.images[0]) || p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp";
+        const coverImg = (Array.isArray(p.images) && p.images[0]) || p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp");
         const tierHtml = getTierBadgeHTML(p.tier || state.currentArtisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
         const verifyHref = buildVerifyHref(p);
         return `
@@ -2467,25 +2504,25 @@ function setupSampleCraftButtons() {
 function loadSampleCraft(craftType) {
   const sampleMap = {
     madhubani: {
-      url: "./assets/craft_madhubani.webp",
+      url: assetUrl("./assets/craft_madhubani.webp"),
       voice: "Yeh Madhubani Tree of Life painting hai, Bihar Mithila ki, natural dyes aur handmade paper par 24 ghante lage hain.",
       color: "#991b1b",
       title: "Madhubani Tree of Life"
     },
     channapatna: {
-      url: "./assets/craft_channapatna.webp",
+      url: assetUrl("./assets/craft_channapatna.webp"),
       voice: "Karnataka Channapatna wooden stacking toy, Hale wood aur vegetable lacquer use hua hai, bacchon ke liye 100% safe.",
       color: "#ea580c",
       title: "Channapatna Wooden Toy"
     },
     bluepottery: {
-      url: "./assets/craft_pottery.webp",
+      url: assetUrl("./assets/craft_pottery.webp"),
       voice: "Jaipur Traditional Blue Pottery vase, quartz powder and cobalt blue glaze, hand-painted floral design.",
       color: "#1e40af",
       title: "Jaipur Blue Pottery Vase"
     },
     dhokra: {
-      url: "./assets/craft_dhokra.webp",
+      url: assetUrl("./assets/craft_dhokra.webp"),
       voice: "Bastar Dhokra brass musician statue, Chhattisgarh lost-wax bell metal casting, 16 hours of handwork.",
       color: "#854d0e",
       title: "Bastar Dhokra Brass Statue"
@@ -2880,10 +2917,11 @@ function populateAnalysisResults(analysis) {
   }
 }
 
-function applyBackgroundStyle(style) {
+async function applyBackgroundStyle(style) {
   const previewImg = document.getElementById("enhanced-photo-preview");
   if (!previewImg || !state.draft.rawImageBase64) return;
 
+  const { applyStudioEnhancement } = await import("./canvas-tools.js");
   applyStudioEnhancement(state.draft.rawImageBase64, style, (enhancedDataUrl) => {
     state.draft.enhancedImageBase64 = enhancedDataUrl;
     previewImg.src = enhancedDataUrl;
@@ -3046,7 +3084,7 @@ async function publishDraftProduct(targetStatus = "published") {
 
   const images = Array.isArray(state.draft.images) && state.draft.images.length > 0
     ? [...state.draft.images]
-    : [state.draft.enhancedImageBase64 || state.draft.rawImageBase64 || "./assets/logo.webp"];
+    : [state.draft.enhancedImageBase64 || state.draft.rawImageBase64 || assetUrl("./assets/logo.webp")];
 
   if (state.draft.enhancedImageBase64 && images[0]) {
     images[0] = state.draft.enhancedImageBase64;
@@ -3114,6 +3152,7 @@ async function publishDraftProduct(targetStatus = "published") {
 
   if (status === "published") {
     try {
+      const { signProvenanceRecord, saveProvenanceEnvelope } = await import("./services/provenance.ts");
       const env = await signProvenanceRecord({
         productId: createdProduct.id,
         artisanId: createdProduct.artisanId,
@@ -3202,7 +3241,7 @@ function resetWizard() {
 // ==============================================================================
 // 8. MARKET-READY PRINTABLE CARD MODAL
 // ==============================================================================
-function openMarketCardModal(product) {
+async function openMarketCardModal(product) {
   const modal = document.getElementById("market-card-modal");
   const cardCanvasPreview = document.getElementById("market-card-preview-img");
   const downloadBtn = document.getElementById("btn-download-stall-card");
@@ -3210,6 +3249,7 @@ function openMarketCardModal(product) {
 
   if (!modal || !cardCanvasPreview) return;
 
+  const { generateMarketStallCard } = await import("./canvas-tools.js");
   generateMarketStallCard(product, state.currentArtisan, (cardDataUrl) => {
     cardCanvasPreview.src = cardDataUrl;
     if (downloadBtn) {
@@ -3369,7 +3409,7 @@ function renderCatalog() {
   grid.innerHTML = filtered.map(p => {
     const localizedTitle = (p.titleRegional && p.titleRegional[state.currentLang]) || p.title;
     const isPublished = p.status !== "draft" && p.isApprovedByArtisan !== false;
-    const images = Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp"];
+    const images = Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp")];
     const tierHtml = getTierBadgeHTML(p.tier || state.currentArtisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
     const verifyHref = buildVerifyHref(p);
 
@@ -3546,7 +3586,7 @@ function setupEditProductModal() {
     const materials = materialsText
       ? materialsText.split(",").map(m => m.trim()).filter(Boolean)
       : ["Natural Materials"];
-    const images = state.editModalImages.length > 0 ? [...state.editModalImages] : ["./assets/logo.webp"];
+    const images = state.editModalImages.length > 0 ? [...state.editModalImages] : [assetUrl("./assets/logo.webp")];
 
     const payload = {
       artisanId: getMyArtisanId(),
@@ -3748,7 +3788,7 @@ function openProductDetailModal(product) {
 
   const modalArtisanImg = document.getElementById("detail-modal-artisan-img");
   if (modalArtisanImg) {
-    modalArtisanImg.src = artisan.profileImage || "./assets/sitadevi_profile.webp";
+    modalArtisanImg.src = artisan.profileImage || assetUrl("./assets/sitadevi_profile.webp");
   }
 
   // WhatsApp click to chat
@@ -4114,7 +4154,7 @@ function renderArtisanStudio() {
       : `${loc} • ${art.yearsExperience ?? 1} Years Experience`;
   }
   if (studioAvatar) {
-    studioAvatar.src = art.profileImage || (demo ? getMeeraAvatarDataUrl() : "./assets/sitadevi_profile.webp");
+    studioAvatar.src = art.profileImage || (demo ? getMeeraAvatarDataUrl() : assetUrl("./assets/sitadevi_profile.webp"));
   }
 
   const myProds = getMyProducts();
@@ -4201,7 +4241,7 @@ function setupArtisanProfileEditor() {
       email: document.getElementById("prof-email")?.value.trim() || "",
       bio: document.getElementById("prof-bio")?.value.trim() || "",
       craftTradition: document.getElementById("prof-story")?.value.trim() || "",
-      profileImage: photoPreview?.src || state.currentArtisan?.profileImage || "./assets/sitadevi_profile.webp",
+      profileImage: photoPreview?.src || state.currentArtisan?.profileImage || assetUrl("./assets/sitadevi_profile.webp"),
       isPublic: document.getElementById("prof-is-public")?.checked !== false,
     };
 
@@ -4256,7 +4296,7 @@ function renderArtisanProfilePage() {
   };
 
   const preview = document.getElementById("prof-photo-preview");
-  if (preview) preview.src = art.profileImage || "./assets/sitadevi_profile.webp";
+  if (preview) preview.src = art.profileImage || assetUrl("./assets/sitadevi_profile.webp");
   setVal("prof-full-name", state.authUser?.fullName || art.fullName || "");
   setVal("prof-specialty", art.craftSpecialty || "");
   setVal("prof-location", art.districtVillage || "");
@@ -4344,7 +4384,7 @@ async function renderPublicArtisanPage(artisanId) {
 
   container.innerHTML = `
     <div class="bg-white rounded-3xl border border-[#E6E4DD] p-6 sm:p-10 flex flex-col md:flex-row items-center md:items-start gap-6 sm:gap-8">
-      <img src="${escapeHtml(artisan.profileImage || "./assets/sitadevi_profile.webp")}" alt="${escapeHtml(artisan.fullName)}" class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl object-cover border-2 border-[#B8C77B] flex-shrink-0" />
+      <img src="${escapeHtml(artisan.profileImage || assetUrl("./assets/sitadevi_profile.webp"))}" alt="${escapeHtml(artisan.fullName)}" class="w-28 h-28 sm:w-36 sm:h-36 rounded-3xl object-cover border-2 border-[#B8C77B] flex-shrink-0" />
       <div class="flex-1 space-y-3 text-center md:text-left">
         <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
           <span class="px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">${escapeHtml(artisan.craftSpecialty || "Indian Handicrafts")}</span>
@@ -4380,7 +4420,7 @@ async function renderPublicArtisanPage(artisanId) {
               return `
               <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
                 <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
-                  <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || "./assets/logo.webp")}" alt="${escapeHtml(p.title)}" class="w-full h-full object-cover" />
+                  <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(p.title)}" class="w-full h-full object-cover" />
                   <div class="absolute top-2.5 left-2.5">${pTierHtml}</div>
                 </div>
                 <div class="p-4 flex-1 flex flex-col justify-between gap-3">

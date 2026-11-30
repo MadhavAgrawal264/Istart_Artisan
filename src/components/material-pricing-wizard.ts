@@ -16,7 +16,7 @@ import { VillageAudioAssistant } from "../services/accessibility.ts";
 import { SupabaseArtisanService } from "../services/supabase.ts";
 import { renderFinancialTimelineHTML } from "./milestone-timeline.ts";
 import { authService } from "../services/auth.ts";
-import { resolveApiUrl } from "../router.ts";
+import { resolveApiUrl, assetUrl } from "../router.ts";
 
 export function renderMaterialPricingWizardHTML(): string {
   const defaultTimelineHTML = renderFinancialTimelineHTML("listed");
@@ -780,7 +780,7 @@ export class MaterialPricingWizardController {
       calculated_price: chosenPrice,
       price_override_percent: this.lastSummary.profitMarginPercent,
       status: "listed",
-      image_url: "./assets/artisan_logo.jpg",
+      image_url: assetUrl("./assets/logo.webp"),
     };
 
     if (authService.isDemoSession()) {
