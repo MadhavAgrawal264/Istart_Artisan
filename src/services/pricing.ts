@@ -8,6 +8,7 @@
  */
 
 import { PricingBreakdown, SaleLikelihoodAssessment, SaleLikelihoodState } from "../types/artisan.ts";
+import { t, formatCurrency } from "../i18n/index.ts";
 
 export interface FairPriceInput {
   materialCost: number;
@@ -103,10 +104,10 @@ export function formatPaiseInr(paise: number): string {
   const safePaise = Math.round(Number(paise) || 0);
   const rupees = safePaise / 100;
   const hasRemainder = safePaise % 100 !== 0;
-  return `₹${rupees.toLocaleString("en-IN", {
+  return formatCurrency(rupees, {
     minimumFractionDigits: hasRemainder ? 2 : 0,
     maximumFractionDigits: 2,
-  })}`;
+  });
 }
 
 /**
@@ -184,8 +185,11 @@ export function evaluateDistrictBandPaise(
     return {
       status: "flagged_low",
       outlierFlagged: true,
-      headline: "Unusual input flagged for review",
-      detail: `Price (${formatPaiseInr(enteredPricePaise)}) is below production cost or cluster floor (${formatPaiseInr(Math.max(low, productionCostPaise))}).`,
+      headline: t("districtBandFlaggedHeadline"),
+      detail: t("districtBandLowDetail", {
+        price: formatPaiseInr(enteredPricePaise),
+        floor: formatPaiseInr(Math.max(low, productionCostPaise)),
+      }),
       markerPercent,
     };
   }
@@ -193,16 +197,24 @@ export function evaluateDistrictBandPaise(
     return {
       status: "flagged_high",
       outlierFlagged: true,
-      headline: "Unusual input flagged for review",
-      detail: `Price (${formatPaiseInr(enteredPricePaise)}) exceeds typical ${band.district} upper band (${formatPaiseInr(high)}). Verify bespoke craftsmanship.`,
+      headline: t("districtBandFlaggedHeadline"),
+      detail: t("districtBandHighDetail", {
+        price: formatPaiseInr(enteredPricePaise),
+        district: band.district,
+        high: formatPaiseInr(high),
+      }),
       markerPercent,
     };
   }
   return {
     status: "within_band",
     outlierFlagged: false,
-    headline: "Within fair district band",
-    detail: `Covers full workshop costs and sits inside ${band.district} (${formatPaiseInr(low)} – ${formatPaiseInr(high)}).`,
+    headline: t("bandWithinStatus"),
+    detail: t("districtBandWithinDetail", {
+      district: band.district,
+      low: formatPaiseInr(low),
+      high: formatPaiseInr(high),
+    }),
     markerPercent,
   };
 }

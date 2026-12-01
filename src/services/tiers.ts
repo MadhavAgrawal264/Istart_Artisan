@@ -6,6 +6,8 @@
  * dashboard profile strip, product cards, product detail, and public artisan views.
  */
 
+import { t } from "../i18n/index.ts";
+
 export type ReliabilityTierCode = "T1" | "T2" | "T3" | "T4";
 
 export interface ReliabilityTierDefinition {
@@ -65,8 +67,24 @@ export function normalizeTierCode(raw?: string | number | null): ReliabilityTier
   return "T1";
 }
 
+const TIER_KEY_MAP: Record<ReliabilityTierCode, { shortKey: string; titleKey: string; summaryKey: string; evidenceKey: string }> = {
+  T1: { shortKey: "t1Short", titleKey: "t1Title", summaryKey: "t1Summary", evidenceKey: "t1Evidence" },
+  T2: { shortKey: "t2Short", titleKey: "t2Title", summaryKey: "t2Summary", evidenceKey: "t2Evidence" },
+  T3: { shortKey: "t3Short", titleKey: "t3Title", summaryKey: "t3Summary", evidenceKey: "t3Evidence" },
+  T4: { shortKey: "t4Short", titleKey: "t4Title", summaryKey: "t4Summary", evidenceKey: "t4Evidence" },
+};
+
 export function getTierDefinition(raw?: string | number | null): ReliabilityTierDefinition {
-  return RELIABILITY_TIERS[normalizeTierCode(raw)];
+  const code = normalizeTierCode(raw);
+  const base = RELIABILITY_TIERS[code];
+  const keys = TIER_KEY_MAP[code];
+  return {
+    ...base,
+    shortLabel: t(keys.shortKey),
+    title: t(keys.titleKey),
+    summary: t(keys.summaryKey),
+    evidenceRequired: t(keys.evidenceKey),
+  };
 }
 
 export function getTierBadgeHTML(
@@ -81,9 +99,9 @@ export function getTierBadgeHTML(
       <span>${label}</span>
       ${
         showHelpTrigger
-          ? `<button type="button" data-tier-info="${def.code}" aria-label="What does ${def.title} mean?"
+          ? `<button type="button" data-tier-info="${def.code}" aria-label="${t("tierHelpBtnAria", { title: def.title })}"
                class="w-4 h-4 rounded-full bg-white/90 hover:bg-white text-[#12305A] text-xs font-bold inline-flex items-center justify-center border border-[#DFD5C3] cursor-pointer"
-               title="What does this mean?">?</button>`
+               title="${t("tierHelpBtnTitle")}">?</button>`
           : ""
       }
     </span>
@@ -94,16 +112,16 @@ export function renderTierMeaningContentHTML(activeTierCode?: string | number | 
   const active = activeTierCode ? normalizeTierCode(activeTierCode) : null;
   return (Object.keys(RELIABILITY_TIERS) as ReliabilityTierCode[])
     .map((code) => {
-      const tier = RELIABILITY_TIERS[code];
+      const tier = getTierDefinition(code);
       const isCurrent = active === code;
       return `
         <div class="p-3.5 rounded-2xl border ${isCurrent ? "bg-[#DCE5C5]/60 border-[#3F4D22]" : "bg-[#FAFAF8] border-[#E6E4DD]"}">
           <div class="flex items-center justify-between gap-2">
             <strong class="font-serif text-sm text-[#292929]">${tier.title}</strong>
-            ${isCurrent ? `<span class="px-2 py-0.5 rounded-full bg-[#3F4D22] text-white text-xs font-semibold">Current Tier</span>` : ""}
+            ${isCurrent ? `<span class="px-2 py-0.5 rounded-full bg-[#3F4D22] text-white text-xs font-semibold">${t("tierCurrentBadge")}</span>` : ""}
           </div>
           <p class="text-xs text-[#5C5C57] mt-1 leading-relaxed">${tier.summary}</p>
-          <p class="text-xs text-[#292929] mt-1"><strong>Evidence:</strong> ${tier.evidenceRequired}</p>
+          <p class="text-xs text-[#292929] mt-1"><strong>${t("tierEvidenceLabel")}</strong> ${tier.evidenceRequired}</p>
         </div>
       `;
     })

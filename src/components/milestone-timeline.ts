@@ -4,6 +4,7 @@
  */
 
 import { MilestoneStatus, TimelineStepDefinition } from "../types/artisan.ts";
+import { t } from "../i18n/index.ts";
 
 const ICONS = {
   listed: `
@@ -77,6 +78,39 @@ export const FINANCIAL_MILESTONES: TimelineStepDefinition[] = [
   },
 ];
 
+function getLocalizedMilestones(): TimelineStepDefinition[] {
+  return [
+    {
+      status: "listed",
+      label: t("milestoneListedLabel"),
+      vernacularLabel: "",
+      description: t("milestoneListedDesc"),
+      iconSvg: ICONS.listed,
+    },
+    {
+      status: "sold",
+      label: t("milestoneSoldLabel"),
+      vernacularLabel: "",
+      description: t("milestoneSoldDesc"),
+      iconSvg: ICONS.sold,
+    },
+    {
+      status: "processing",
+      label: t("milestoneProcessingLabel"),
+      vernacularLabel: "",
+      description: t("milestoneProcessingDesc"),
+      iconSvg: ICONS.processing,
+    },
+    {
+      status: "in_bank_account",
+      label: t("milestoneBankLabel"),
+      vernacularLabel: "",
+      description: t("milestoneBankDesc"),
+      iconSvg: ICONS.in_bank_account,
+    },
+  ];
+}
+
 const STATUS_ORDER: MilestoneStatus[] = ["listed", "sold", "processing", "in_bank_account"];
 
 export function getStatusStepIndex(status: MilestoneStatus): number {
@@ -85,11 +119,12 @@ export function getStatusStepIndex(status: MilestoneStatus): number {
 }
 
 export function renderFinancialTimelineHTML(currentStatus: MilestoneStatus = "listed"): string {
+  const milestones = getLocalizedMilestones();
   const activeIdx = getStatusStepIndex(currentStatus);
-  const totalSteps = FINANCIAL_MILESTONES.length;
+  const totalSteps = milestones.length;
   const progressPercent = (activeIdx / (totalSteps - 1)) * 100;
 
-  const stepsHTML = FINANCIAL_MILESTONES.map((step, idx) => {
+  const stepsHTML = milestones.map((step, idx) => {
     const isCompleted = idx < activeIdx;
     const isCurrent = idx === activeIdx;
 
@@ -141,7 +176,7 @@ export function renderFinancialTimelineHTML(currentStatus: MilestoneStatus = "li
               type="button"
               class="audio-btn p-1 rounded-full text-[#5C5C57] hover:text-[#292929] hover:bg-[#DCE5C5] cursor-pointer"
               data-audio-text="${step.label}. ${step.description}"
-              aria-label="Listen to step: ${step.label}"
+              aria-label="${t("timelineListenStepAria", { label: step.label })}"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
@@ -161,20 +196,19 @@ export function renderFinancialTimelineHTML(currentStatus: MilestoneStatus = "li
       <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#E6E4DD]">
         <div class="flex items-center gap-2">
           <span class="w-2.5 h-2.5 rounded-full bg-[#B8C77B]"></span>
-          <h3 class="text-base font-bold text-[#292929] font-serif">How Your Payment Reaches You</h3>
+          <h3 class="text-base font-bold text-[#292929] font-serif">${t("timelineHeaderTitle")}</h3>
         </div>
         <button
           type="button"
           class="audio-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-[#FAFAF8] text-[#292929] border border-[#E6E4DD] hover:bg-[#DCE5C5] transition-colors cursor-pointer"
-          data-audio-text="How your payment reaches you: First your craft is listed, then sold to a buyer, packed, and money goes straight to your bank account."
-          aria-label="Listen to payment journey"
+          data-audio-text="${t("timelineAudioSummary").replace(/"/g, "&quot;")}"
+          aria-label="${t("listenJourneyAria")}"
         >
-          <span>🔊</span>
-          <span>Listen</span>
+          <span>${t("timelineListenBtn")}</span>
         </button>
       </div>
 
-      <div class="relative pt-2 pb-1" role="list" aria-label="Payment steps">
+      <div class="relative pt-2 pb-1" role="list" aria-label="${t("timelineStepsAria")}">
         <div class="absolute top-8 sm:top-9 left-8 right-8 h-1.5 bg-[#DCE5C5] rounded-full z-0"></div>
         <div
           id="timeline-progress-bar"
@@ -187,8 +221,8 @@ export function renderFinancialTimelineHTML(currentStatus: MilestoneStatus = "li
       </div>
 
       <div class="p-3.5 rounded-xl bg-[#FAFAF8] border border-[#E6E4DD] flex flex-wrap items-center justify-between gap-2 text-xs text-[#292929]">
-        <span><strong>No Middlemen:</strong> You keep 100% of your fair price via direct UPI or bank transfer.</span>
-        <span class="font-semibold text-[#292929] bg-[#DCE5C5] px-2.5 py-1 rounded-lg">Direct Payout</span>
+        <span>${t("timelineNoMiddlemen")}</span>
+        <span class="font-semibold text-[#292929] bg-[#DCE5C5] px-2.5 py-1 rounded-lg">${t("timelineDirectPayoutBadge")}</span>
       </div>
     </div>
   `;

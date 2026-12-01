@@ -54,6 +54,9 @@ export function initStickyNavbar(): void {
   );
 
   window.addEventListener("resize", () => syncPublicNavUnderline(), { passive: true });
+  window.addEventListener("languagechange", () => {
+    window.requestAnimationFrame(() => syncPublicNavUnderline());
+  });
   if (document.fonts?.ready) {
     document.fonts.ready.then(() => syncPublicNavUnderline()).catch(() => undefined);
   }

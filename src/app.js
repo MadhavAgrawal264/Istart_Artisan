@@ -3,7 +3,28 @@
  * 100% Pure HTML5, CSS3 and Vanilla JS - Zero React/Next.js/Vue/Angular
  */
 
-import { TRANSLATIONS, SUPPORTED_LANGUAGES } from "./translations.js";
+import {
+  initI18n,
+  getLanguage,
+  getLangMeta,
+  setLanguage,
+  mountLanguageSwitchers,
+  syncAllLanguageControls,
+  t,
+  applyTranslations,
+  formatCurrency,
+  formatNumber,
+  formatDate,
+  getSpeechLang,
+  getLocalizedProductField,
+  speakInCurrentLanguage,
+} from "./i18n/index.ts";
+import {
+  translateCategoryName,
+  translateStateName,
+  translateOrderType,
+  translateOrderStatus,
+} from "./i18n/catalog-labels.ts";
 import { INITIAL_PRODUCTS, INITIAL_ARTISANS, CRAFT_CATEGORIES, INDIAN_STATES } from "./catalog-data.js";
 import { authService, getDashboardRouteForRole, getDemoCredentials, isValidIndianMobile } from "./services/auth.ts";
 import { parseCurrentLocation, navigateTo, buildFullPath, assetUrl, resolveApiUrl, isJsonResponse } from "./router.ts";
@@ -24,7 +45,7 @@ import { initStickyNavbar, syncPublicNavUnderline, runRouteTransition } from "./
 // APP STATE
 // ==============================================================================
 const state = {
-  currentLang: "en",
+  currentLang: getLanguage(),
   activeTab: "home",
   userRole: "artisan",
   authUser: null,
@@ -147,14 +168,14 @@ function updateOutboxBadgeUI(waitingCount, isOffline) {
   const simBtn = document.getElementById("dash-btn-simulate-offline");
   if (simBtn) {
     simBtn.setAttribute("aria-pressed", isOffline ? "true" : "false");
-    simBtn.textContent = isOffline ? "Offline Simulated (Reconnect)" : "Simulate offline";
+    simBtn.textContent = isOffline ? t("offlineSimulatedReconnectBtn") : t("simulateOfflineBtn");
     simBtn.classList.toggle("bg-[#EBC5A9]", isOffline);
     simBtn.classList.toggle("bg-white", !isOffline);
   }
   if (badge) {
     const showBadge = isDemoMode() && (isOffline || waitingCount > 0);
     badge.classList.toggle("hidden", !showBadge);
-    badge.textContent = `Offline: ${waitingCount} ${waitingCount === 1 ? "action" : "actions"} waiting`;
+    badge.textContent = t("offlineActionsWaiting", { count: waitingCount });
   }
 }
 
@@ -181,7 +202,7 @@ async function replayDemoOutboxActions() {
     }
   });
   if (res.replayed > 0) {
-    showToast(`Replayed ${res.replayed} offline action(s) once (idempotent).`, "success");
+    showToast(t("offlineReplayedToast", { count: formatNumber(res.replayed) }), "success");
     renderDashboard();
     renderCatalog();
     renderArtisanStudio();
@@ -440,72 +461,70 @@ async function ensurePricingWizardMounted() {
 }
 
 async function ensureGuidedTourInitialized() {
-  if (guidedTourInitialized) return;
-  guidedTourInitialized = true;
   const { initGuidedTour } = await import("./tour.ts");
   initGuidedTour([
     {
       number: 1,
-      title: "Artisan Studio Overview",
-      deckSlide: "Slide 1 · Problem",
-      summary: "Meera Devi (Sanganer, Jaipur) operates at Tier T3 (Bill + Photo Verified) within Kalakar Mahila SHG (14 members) with transparent listings, orders, and ledger.",
-      actionLabel: "Show Overview",
+      title: t("tourStep1Title"),
+      deckSlide: t("tourStep1Slide"),
+      summary: t("tourStep1Summary"),
+      actionLabel: t("tourStep1Action"),
       navigate: () => switchTab("home"),
     },
     {
       number: 2,
-      title: "Voice + Photo Capture",
-      deckSlide: "Slide 2 · Capture",
-      summary: "Tap Use Sample Craft Photo + Tap to Speak (or sample Hindi voice note) to auto-detect materials & craft narrative offline in demo.",
-      actionLabel: "Open Capture",
+      title: t("tourStep2Title"),
+      deckSlide: t("tourStep2Slide"),
+      summary: t("tourStep2Summary"),
+      actionLabel: t("tourStep2Action"),
       navigate: () => { switchTab("cataloging"); goToWizardStep(1); },
     },
     {
       number: 3,
-      title: "Studio Background Polish",
-      deckSlide: "Slide 3 · Studio",
-      summary: "Review AI/canned multilingual details, translate into 9 Indian languages, and apply clean Canvas studio lighting polish.",
-      actionLabel: "Open Step 2",
+      title: t("tourStep3Title"),
+      deckSlide: t("tourStep3Slide"),
+      summary: t("tourStep3Summary"),
+      actionLabel: t("tourStep3Action"),
       navigate: () => { switchTab("cataloging"); goToWizardStep(2); },
     },
     {
       number: 4,
-      title: "Deterministic Fair-Price Check",
-      deckSlide: "Slide 4 · Fair Pricing",
-      summary: "Bill of Materials, Rajasthan living-wage floor, and Jaipur district price band calculated strictly in integer paise (no AI in money math).",
-      actionLabel: "Open Fair Pricing",
+      title: t("tourStep4Title"),
+      deckSlide: t("tourStep4Slide"),
+      summary: t("tourStep4Summary"),
+      actionLabel: t("tourStep4Action"),
       navigate: () => switchTab("pricing-engine"),
     },
     {
       number: 5,
-      title: "Read-Back Gate & Channels",
-      deckSlide: "Slide 5 · Approve",
-      summary: "Publish remains locked until artisan hears audio read-back or confirms review; supports simulated ONDC, Rajasthan e-Bazaar, and IndiaHandmade feeds.",
-      actionLabel: "Open Step 3",
+      title: t("tourStep5Title"),
+      deckSlide: t("tourStep5Slide"),
+      summary: t("tourStep5Summary"),
+      actionLabel: t("tourStep5Action"),
       navigate: () => { switchTab("cataloging"); goToWizardStep(3); },
     },
     {
       number: 6,
-      title: "Ed25519 QR Provenance Seal",
-      deckSlide: "Slide 6 · Verify",
-      summary: "Each published product generates a scannable QR linking to /verify/:id showing live Ed25519 signature verification and a Demo tamper-test toggle.",
-      actionLabel: "Open Verify Seal",
+      title: t("tourStep6Title"),
+      deckSlide: t("tourStep6Slide"),
+      summary: t("tourStep6Summary"),
+      actionLabel: t("tourStep6Action"),
       navigate: async () => { await navigateAndRender("/verify/demo-bp-vase-01"); },
     },
     {
       number: 7,
-      title: "Buyer Discovery & Voice Search",
-      deckSlide: "Slide 7 · Buyer View",
-      summary: "Buyers search by voice or filter across states, inspect Four-Tier T1–T4 reliability badges and lead time, and send direct enquiries.",
-      actionLabel: "Open Explore",
+      title: t("tourStep7Title"),
+      deckSlide: t("tourStep7Slide"),
+      summary: t("tourStep7Summary"),
+      actionLabel: t("tourStep7Action"),
       navigate: async () => { await navigateAndRender("/explore"); },
     },
     {
       number: 8,
-      title: "SHG Collective Pooling & UPI Split",
-      deckSlide: "Slide 8 · SHG Scale",
-      summary: "Inspect Kalakar Mahila SHG's 40-set pooled order, simulate a member dropping out via Saga Reallocation, and verify exact-paise UPI splits.",
-      actionLabel: "Back to SHG Panel",
+      title: t("tourStep8Title"),
+      deckSlide: t("tourStep8Slide"),
+      summary: t("tourStep8Summary"),
+      actionLabel: t("tourStep8Action"),
       navigate: async () => {
         await navigateAndRender("/artisan/dashboard");
         switchTab("home");
@@ -513,6 +532,7 @@ async function ensureGuidedTourInitialized() {
       },
     },
   ]);
+  guidedTourInitialized = true;
 }
 
 function normalizeStaticAssetPaths() {
@@ -531,6 +551,7 @@ function normalizeStaticAssetPaths() {
 // INITIALIZATION
 // ==============================================================================
 document.addEventListener("DOMContentLoaded", async () => {
+  state.currentLang = initI18n();
   normalizeStaticAssetPaths();
   loadLocalOverrides();
   initSpeechRecognition();
@@ -679,7 +700,7 @@ function setupGuidedTourAndOffline() {
     if (!nextOffline) {
       await replayDemoOutboxActions();
     } else {
-      showToast("Offline simulation active. Publish or Enquiry Reply actions will queue in IndexedDB outbox.", "warning");
+      showToast(t("offlineSimToast"), "warning");
     }
   });
 
@@ -693,58 +714,80 @@ function setupGuidedTourAndOffline() {
 // ==============================================================================
 // 1. TRANSLATION ENGINE & ACCESSIBILITY
 // ==============================================================================
-function t(key) {
-  const langDict = TRANSLATIONS[state.currentLang] || TRANSLATIONS.en;
-  return langDict[key] || TRANSLATIONS.en[key] || key;
+function refreshLocalizedSelectOptions() {
+  const populateSelect = (id, items, getLabel) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const prev = el.value;
+    el.innerHTML = items.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(getLabel(v))}</option>`).join("");
+    if (prev && items.includes(prev)) {
+      el.value = prev;
+    }
+  };
+
+  populateSelect("public-explore-category", CRAFT_CATEGORIES, translateCategoryName);
+  populateSelect("public-explore-state", INDIAN_STATES, translateStateName);
+  populateSelect("catalog-category-filter", CRAFT_CATEGORIES, translateCategoryName);
+  const editableCats = CRAFT_CATEGORIES.filter(c => c !== "All Categories");
+  populateSelect("input-review-category", editableCats, translateCategoryName);
+  populateSelect("edit-prod-category", editableCats, translateCategoryName);
+}
+
+async function refreshAllLocalizedViews() {
+  state.currentLang = getLanguage();
+  applyTranslations();
+  refreshLocalizedSelectOptions();
+  syncPublicAuthHeader();
+  syncAdvisorLangToggle();
+  updateVoiceUI(state.isListeningVoice);
+  updateRoleBadge();
+
+  renderHomeFeaturedProducts();
+  renderPublicExplore();
+  renderDashboard();
+  renderCatalog();
+  renderArtisanStudio();
+  renderArtisanProfilePage();
+  renderBuyerDashboard();
+
+  const routeName = state.currentRoute?.name;
+  if (routeName === "product" && state.currentRoute?.params?.id) {
+    renderPublicProductDetail(state.currentRoute.params.id);
+  } else if (routeName === "public-artisan" && state.currentRoute?.params?.id) {
+    renderPublicArtisanPage(state.currentRoute.params.id);
+  } else if (routeName === "verify" && state.currentRoute?.params?.id) {
+    const container = document.getElementById("public-verify-container");
+    if (container) {
+      const allPool = [...state.myProducts, ...state.products];
+      const product = allPool.find(p => p.id === state.currentRoute.params.id) || null;
+      const artisan = product
+        ? (state.artisans.find(a => a.id === product.artisanId) || (state.currentArtisan?.id === product.artisanId ? state.currentArtisan : null))
+        : (state.currentRoute.params.id.startsWith("demo-") ? state.currentArtisan : null);
+      const { renderVerifyProvenanceView } = await import("./services/shg.ts");
+      await renderVerifyProvenanceView({
+        container,
+        productId: state.currentRoute.params.id,
+        sigFromUrl: state.currentRoute.query?.get("sig") || "",
+        product,
+        artisan,
+        isDemoMode: isDemoMode(),
+      });
+    }
+  }
 }
 
 function setupLanguageSelector() {
-  const optionsHtml = SUPPORTED_LANGUAGES.map(
-    l => `<option value="${l.code}" ${l.code === state.currentLang ? "selected" : ""}>${l.name} (${l.label})</option>`
-  ).join("");
-
-  const ids = ["lang-select", "public-lang-select", "public-mobile-lang-select"];
-  const syncAllSelects = () => {
-    ids.forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.value = state.currentLang;
-    });
-    const settingsSel = document.getElementById("settings-lang-select");
-    if (settingsSel) settingsSel.value = state.currentLang;
-  };
-
-  ids.forEach((id) => {
-    const sel = document.getElementById(id);
-    if (!sel) return;
-    sel.innerHTML = optionsHtml;
-    sel.addEventListener("change", (e) => {
-      state.currentLang = e.target.value;
-      syncAllSelects();
-      applyTranslations();
-      syncAdvisorLangToggle();
-      renderHomeFeaturedProducts();
-      renderPublicExplore();
-      renderDashboard();
-      renderCatalog();
-      renderArtisanStudio();
-    });
-  });
-}
-
-function applyTranslations() {
-  document.querySelectorAll("[data-i18n]").forEach(el => {
-    const key = el.getAttribute("data-i18n");
-    if (key) {
-      el.textContent = t(key);
+  mountLanguageSwitchers((nextCode) => {
+    state.currentLang = nextCode;
+    refreshAllLocalizedViews();
+    if (guidedTourInitialized) {
+      ensureGuidedTourInitialized();
     }
   });
-
-  document.querySelectorAll("[data-i18n-placeholder]").forEach(el => {
-    const key = el.getAttribute("data-i18n-placeholder");
-    if (key) {
-      el.setAttribute("placeholder", t(key));
-    }
+  window.addEventListener("languagechange", () => {
+    refreshAllLocalizedViews();
   });
+  refreshLocalizedSelectOptions();
 }
 
 function setupAccessibilityControls() {
@@ -1068,7 +1111,7 @@ function syncPublicAuthHeader() {
   if (dashLinkDesktop) {
     dashLinkDesktop.setAttribute("href", dashPath);
     dashLinkDesktop.setAttribute("data-route", dashPath);
-    dashLinkDesktop.textContent = state.authUser?.accountType === "artisan" ? "Artisan Studio" : "My Dashboard";
+    dashLinkDesktop.textContent = state.authUser?.accountType === "artisan" ? t("navArtisanStudio") : t("navMyDashboard");
   }
 
   if (guestMobile) guestMobile.classList.toggle("hidden", isLoggedIn);
@@ -1079,6 +1122,7 @@ function syncPublicAuthHeader() {
   if (dashLinkMobile) {
     dashLinkMobile.setAttribute("href", dashPath);
     dashLinkMobile.setAttribute("data-route", dashPath);
+    dashLinkMobile.textContent = state.authUser?.accountType === "artisan" ? t("navArtisanStudio") : t("navMyDashboard");
   }
 }
 
@@ -1110,7 +1154,7 @@ async function applyRoute(route) {
   // Protected: /artisan/dashboard
   if (route.name === "artisan-dashboard") {
     if (!state.authUser) {
-      showToast("Please login with an Artisan account to open your dashboard.", "warning");
+      showToast(t("pleaseLoginArtisanToast"), "warning");
       navigateAndRender("/login", true);
       return;
     }
@@ -1156,7 +1200,7 @@ async function applyRoute(route) {
   // Protected: /buyer/dashboard
   if (route.name === "buyer-dashboard") {
     if (!state.authUser) {
-      showToast("Please login to access your dashboard.", "warning");
+      showToast(t("pleaseLoginToast"), "warning");
       navigateAndRender("/login", true);
       return;
     }
@@ -1252,37 +1296,38 @@ function renderHomeFeaturedProducts() {
 
   const published = state.products.filter(p => p.isApprovedByArtisan !== false).slice(0, 4);
   if (published.length === 0) {
-    container.innerHTML = `<div class="col-span-full p-8 text-center bg-white rounded-2xl border border-[#E6E4DD] text-sm text-[#5C5C57]">No featured products available yet.</div>`;
+    container.innerHTML = `<div class="col-span-full p-8 text-center bg-white rounded-2xl border border-[#E6E4DD] text-sm text-[#5C5C57]">${t("noFeaturedYet")}</div>`;
     return;
   }
 
   container.innerHTML = published.map(p => {
     const artisan = state.artisans.find(a => a.id === p.artisanId) || state.currentArtisan;
+    const localizedTitle = getLocalizedProductField(p, "title", "titleRegional");
     const tierHtml = getTierBadgeHTML(p.tier || artisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
-    const leadTimeText = p.leadTime || "Made to order, 7–10 days";
+    const leadTimeText = p.leadTime || t("leadTimeDefault");
     const verifyHref = buildVerifyHref(p);
     return `
       <div class="craft-card overflow-hidden flex flex-col">
         <div class="relative aspect-[4/3] bg-[#F4F5EE] overflow-hidden">
-          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
+          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(localizedTitle)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
           <div class="absolute top-3 left-3">${tierHtml}</div>
         </div>
         <div class="p-5 flex-1 flex flex-col justify-between gap-4">
           <div>
-            <h3 class="font-serif font-bold text-[#1F2A1F] text-base leading-snug line-clamp-2">${escapeHtml(p.title)}</h3>
+            <h3 class="font-serif font-bold text-[#1F2A1F] text-base leading-snug line-clamp-2">${escapeHtml(localizedTitle)}</h3>
             <p class="text-xs text-[#5D6858] mt-1">
               <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#4A5A2B] hover:underline">${escapeHtml(artisan.fullName)}</a>
-              • ${escapeHtml(p.originState || artisan.state || "India")}
+              • ${escapeHtml(translateStateName(p.originState || artisan.state || "India"))}
             </p>
             <div class="text-xs text-[#4A5A2B] font-semibold mt-1">${escapeHtml(leadTimeText)}</div>
           </div>
           <div class="pt-3 border-t border-[#1F2A1F]/10 flex items-center justify-between gap-2">
             <div>
-              <span class="font-serif font-bold text-lg text-[#1F2A1F] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
-              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#4A5A2B] hover:underline">Verify Seal →</a>
+              <span class="font-serif font-bold text-lg text-[#1F2A1F] block">${formatCurrency(Number(p.finalPrice))}</span>
+              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#4A5A2B] hover:underline">${t("verifySealLink")}</a>
             </div>
             <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="craft-view-chip px-4 py-2 rounded-full bg-[#E9EFE0] text-[#1F2A1F] text-xs font-semibold">
-              View
+              ${t("btnView")}
             </a>
           </div>
         </div>
@@ -1309,26 +1354,25 @@ function setupPublicExploreFilters() {
   voiceBtn?.addEventListener("click", () => {
     const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      showToast("Voice search not supported in this browser — using sample search.", "info");
+      showToast(t("voiceUnavailableToast"), "info");
       runExploreSearch("Pottery");
       return;
     }
     try {
       const rec = new SpeechRecognition();
-      const localeMap = { hi: "hi-IN", bn: "bn-IN", mr: "mr-IN", ta: "ta-IN", te: "te-IN", gu: "gu-IN", kn: "kn-IN", od: "or-IN", en: "en-IN" };
-      rec.lang = localeMap[state.currentLang] || "hi-IN";
+      rec.lang = getSpeechLang();
       rec.interimResults = false;
       voiceBtn.classList.add("ring-2", "ring-[#556436]");
       rec.onresult = (ev) => {
         const transcript = ev.results?.[0]?.[0]?.transcript || "";
         if (transcript) {
           runExploreSearch(transcript);
-          showToast(`Voice search: "${transcript}"`, "success");
+          showToast(t("voiceSearchFoundToast", { query: transcript }), "success");
         }
       };
       rec.onerror = () => {
         voiceBtn.classList.remove("ring-2", "ring-[#556436]");
-        showToast("Voice capture unavailable — tap Sample Voice Search or type to filter.", "warning");
+        showToast(t("voiceUnavailableToast"), "warning");
       };
       rec.onend = () => voiceBtn.classList.remove("ring-2", "ring-[#556436]");
       rec.start();
@@ -1340,11 +1384,11 @@ function setupPublicExploreFilters() {
 
   sampleVoiceBtn?.addEventListener("click", () => {
     runExploreSearch("Jaipur Blue Pottery");
-    showToast('Simulated voice query: "Jaipur Blue Pottery"', "info");
+    showToast(t("voiceSampleQueryToast", { query: "Jaipur Blue Pottery" }), "info");
   });
 
   if (catEl) {
-    catEl.innerHTML = CRAFT_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+    catEl.innerHTML = CRAFT_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(translateCategoryName(c))}</option>`).join("");
     catEl.addEventListener("change", (e) => {
       state.publicFilters.category = e.target.value;
       renderPublicExplore();
@@ -1352,7 +1396,7 @@ function setupPublicExploreFilters() {
   }
 
   if (stateEl) {
-    stateEl.innerHTML = INDIAN_STATES.map(s => `<option value="${s}">${s}</option>`).join("");
+    stateEl.innerHTML = INDIAN_STATES.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(translateStateName(s))}</option>`).join("");
     stateEl.addEventListener("change", (e) => {
       state.publicFilters.state = e.target.value;
       renderPublicExplore();
@@ -1369,7 +1413,7 @@ function setupPublicExploreFilters() {
   if (priceEl) {
     priceEl.addEventListener("input", (e) => {
       state.publicFilters.maxPrice = Number(e.target.value);
-      if (priceValEl) priceValEl.textContent = `₹${state.publicFilters.maxPrice.toLocaleString("en-IN")}`;
+      if (priceValEl) priceValEl.textContent = formatCurrency(state.publicFilters.maxPrice);
       renderPublicExplore();
     });
   }
@@ -1378,6 +1422,8 @@ function setupPublicExploreFilters() {
 function renderPublicExplore() {
   const grid = document.getElementById("public-explore-grid");
   const countEl = document.getElementById("public-explore-count");
+  const priceValEl = document.getElementById("public-explore-price-val");
+  if (priceValEl) priceValEl.textContent = formatCurrency(state.publicFilters.maxPrice);
   if (!grid) return;
 
   const q = state.publicFilters.search.toLowerCase().trim();
@@ -1386,22 +1432,27 @@ function renderPublicExplore() {
     const okCat = matchesCategoryFilter(p.category, state.publicFilters.category);
     const okState = state.publicFilters.state === "All States" || (p.originState && p.originState.toLowerCase() === state.publicFilters.state.toLowerCase());
     const okPrice = Number(p.finalPrice) <= state.publicFilters.maxPrice;
+    const localizedTitle = getLocalizedProductField(p, "title", "titleRegional").toLowerCase();
+    const localizedDesc = getLocalizedProductField(p, "description", "descriptionRegional").toLowerCase();
     const okSearch = !q ||
       p.title.toLowerCase().includes(q) ||
+      localizedTitle.includes(q) ||
       p.category.toLowerCase().includes(q) ||
+      translateCategoryName(p.category).toLowerCase().includes(q) ||
       (p.originState && p.originState.toLowerCase().includes(q)) ||
-      (p.description && p.description.toLowerCase().includes(q));
+      (p.description && p.description.toLowerCase().includes(q)) ||
+      localizedDesc.includes(q);
     return okCat && okState && okPrice && okSearch;
   });
 
-  if (countEl) countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "Product" : "Products"}`;
+  if (countEl) countEl.textContent = t("countProducts", { count: filtered.length });
 
   if (filtered.length === 0) {
     grid.innerHTML = `
       <div class="col-span-full py-14 px-6 bg-white rounded-3xl border border-[#E6E4DD] text-center space-y-3">
-        <p class="font-serif text-lg font-bold text-[#292929]">No crafts found matching your filters</p>
-        <p class="text-xs sm:text-sm text-[#5C5C57]">Try clearing your search or viewing all categories.</p>
-        <button type="button" id="public-reset-explore-btn" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-xs font-semibold cursor-pointer">Show All Crafts</button>
+        <p class="font-serif text-lg font-bold text-[#292929]">${t("noMatchingCrafts")}</p>
+        <p class="text-xs sm:text-sm text-[#5C5C57]">${t("tryClearingSearch")}</p>
+        <button type="button" id="public-reset-explore-btn" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-xs font-semibold cursor-pointer">${t("resetFiltersBtn")}</button>
       </div>
     `;
     document.getElementById("public-reset-explore-btn")?.addEventListener("click", () => {
@@ -1415,7 +1466,7 @@ function renderPublicExplore() {
       if (c) c.value = "All Categories";
       if (st) st.value = "All States";
       if (pr) pr.value = "10000";
-      if (pv) pv.textContent = "₹10,000";
+      if (pv) pv.textContent = formatCurrency(10000);
       renderPublicExplore();
     });
     return;
@@ -1423,22 +1474,23 @@ function renderPublicExplore() {
 
   grid.innerHTML = filtered.map(p => {
     const artisan = state.artisans.find(a => a.id === p.artisanId) || state.currentArtisan;
+    const localizedTitle = getLocalizedProductField(p, "title", "titleRegional");
     const tierHtml = getTierBadgeHTML(p.tier || artisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
-    const leadTimeText = p.leadTime || "Made to order, 7–10 days";
+    const leadTimeText = p.leadTime || t("leadTimeDefault");
     const verifyHref = buildVerifyHref(p);
     return `
       <div class="craft-card overflow-hidden flex flex-col">
         <div class="relative aspect-[4/3] bg-[#F4F5EE] overflow-hidden">
-          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(p.title)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
+          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(localizedTitle)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
           <div class="absolute top-3 left-3">${tierHtml}</div>
           <span class="absolute bottom-3 right-3 bg-white/95 text-[#1F2A1F] text-xs font-semibold px-2.5 py-0.5 rounded-full border border-[#1F2A1F]/10">
-            ${escapeHtml(p.originState || "India")}
+            ${escapeHtml(translateStateName(p.originState || "India"))}
           </span>
         </div>
         <div class="p-5 flex-1 flex flex-col justify-between gap-4">
           <div>
-            <div class="text-xs font-semibold text-[#4A5A2B] uppercase tracking-wide">${escapeHtml(p.category)}</div>
-            <h3 class="font-serif font-bold text-[#1F2A1F] text-base leading-snug line-clamp-2 mt-1">${escapeHtml(p.title)}</h3>
+            <div class="text-xs font-semibold text-[#4A5A2B] uppercase tracking-wide">${escapeHtml(translateCategoryName(p.category))}</div>
+            <h3 class="font-serif font-bold text-[#1F2A1F] text-base leading-snug line-clamp-2 mt-1">${escapeHtml(localizedTitle)}</h3>
             <p class="text-xs text-[#5D6858] mt-1">
               <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#4A5A2B] hover:underline">${escapeHtml(artisan.fullName)}</a>
             </p>
@@ -1446,11 +1498,11 @@ function renderPublicExplore() {
           </div>
           <div class="pt-3 border-t border-[#1F2A1F]/10 flex items-center justify-between gap-2">
             <div>
-              <span class="font-serif font-bold text-lg text-[#1F2A1F] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
-              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#4A5A2B] hover:underline">Verify Seal →</a>
+              <span class="font-serif font-bold text-lg text-[#1F2A1F] block">${formatCurrency(Number(p.finalPrice))}</span>
+              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#4A5A2B] hover:underline">${t("verifySealLink")}</a>
             </div>
             <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="craft-view-chip px-4 py-2 rounded-full bg-[#E9EFE0] text-[#1F2A1F] text-xs font-semibold">
-              View
+              ${t("btnView")}
             </a>
           </div>
         </div>
@@ -1467,58 +1519,61 @@ function renderPublicProductDetail(productId) {
   if (!product) {
     container.innerHTML = `
       <div class="text-center py-12 space-y-3">
-        <h2 class="font-serif text-2xl font-bold text-[#292929]">Craft Not Found</h2>
-        <p class="text-sm text-[#5C5C57]">This craft listing may have moved or been removed.</p>
-        <a href="/explore" data-route="/explore" class="inline-block px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-sm font-semibold">Explore All Crafts</a>
+        <h2 class="font-serif text-2xl font-bold text-[#292929]">${t("craftNotFoundHeading")}</h2>
+        <p class="text-sm text-[#5C5C57]">${t("craftNotFoundDesc")}</p>
+        <a href="/explore" data-route="/explore" class="inline-block px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-sm font-semibold">${t("exploreAllCraftsLink")}</a>
       </div>
     `;
     return;
   }
 
   const artisan = state.artisans.find(a => a.id === product.artisanId) || state.currentArtisan;
+  const localizedTitle = getLocalizedProductField(product, "title", "titleRegional");
+  const localizedDesc = getLocalizedProductField(product, "description", "descriptionRegional");
+  const localizedStory = getLocalizedProductField(product, "culturalStory", "storyRegional") || t("handcraftedFallbackStory");
   const mats = Array.isArray(product.materials) ? product.materials.join(", ") : (product.materials || "Natural Materials");
   const rawPhone = (artisan.phone || "").replace(/\D/g, "");
-  const waText = encodeURIComponent(`Namaste ${artisan.fullName}! I saw "${product.title}" on ARTISAN (₹${product.finalPrice}) and would like to know more.`);
+  const waText = encodeURIComponent(`Namaste ${artisan.fullName}! I saw "${localizedTitle}" on ARTISAN (${formatCurrency(Number(product.finalPrice))}) and would like to know more.`);
   const tierHtml = getTierBadgeHTML(product.tier || artisan.tierCode || "T3", { showHelpTrigger: true });
   const verifyHref = buildVerifyHref(product);
-  const leadTimeText = product.leadTime || "Made to order, 7–10 days";
+  const leadTimeText = product.leadTime || t("leadTimeDefault");
 
   container.innerHTML = `
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
       <div class="lg:col-span-6 space-y-4">
         <div class="aspect-[4/3] rounded-2xl overflow-hidden bg-[#F0EFF5] border border-[#E6E4DD]">
-          <img src="${escapeHtml(product.enhancedImageUrl || product.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(product.title)}" class="w-full h-full object-cover" />
+          <img src="${escapeHtml(product.enhancedImageUrl || product.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(localizedTitle)}" class="w-full h-full object-cover" />
         </div>
       </div>
 
       <div class="lg:col-span-6 space-y-5">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">${escapeHtml(product.category)}</span>
+          <span class="px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">${escapeHtml(translateCategoryName(product.category))}</span>
           ${tierHtml}
           <span class="px-3 py-1 rounded-full bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] text-xs font-medium">${escapeHtml(leadTimeText)}</span>
-          ${product.hasGiTag ? `<span class="px-3 py-1 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-semibold">GI Heritage</span>` : ""}
+          ${product.hasGiTag ? `<span class="px-3 py-1 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-semibold">${t("giHeritageBadge")}</span>` : ""}
         </div>
 
-        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#292929] leading-snug">${escapeHtml(product.title)}</h1>
+        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#292929] leading-snug">${escapeHtml(localizedTitle)}</h1>
 
         <div class="flex flex-wrap items-center justify-between gap-3">
           <div class="flex items-baseline gap-3">
-            <span class="font-serif text-3xl font-bold text-[#292929]">₹${Number(product.finalPrice).toLocaleString("en-IN")}</span>
-            ${product.marketBenchmarkPrice ? `<span class="text-sm text-[#5C5C57] line-through">₹${Number(product.marketBenchmarkPrice).toLocaleString("en-IN")}</span>` : ""}
+            <span class="font-serif text-3xl font-bold text-[#292929]">${formatCurrency(Number(product.finalPrice))}</span>
+            ${product.marketBenchmarkPrice ? `<span class="text-sm text-[#5C5C57] line-through">${formatCurrency(Number(product.marketBenchmarkPrice))}</span>` : ""}
           </div>
-          <a href="${verifyHref}" data-route="${verifyHref}" class="px-3.5 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#DCE5C5] border border-[#E6E4DD] text-xs font-semibold text-[#3F4D22]">Verify Provenance QR Seal →</a>
+          <a href="${verifyHref}" data-route="${verifyHref}" class="px-3.5 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#DCE5C5] border border-[#E6E4DD] text-xs font-semibold text-[#3F4D22]">${t("verifyQrFullLink")}</a>
         </div>
 
-        <p class="text-sm text-[#5C5C57] leading-relaxed">${escapeHtml(product.description)}</p>
+        <p class="text-sm text-[#5C5C57] leading-relaxed">${escapeHtml(localizedDesc)}</p>
 
         <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] space-y-1.5">
-          <div class="text-xs font-semibold text-[#3F4D22] uppercase">Craft Story</div>
-          <p class="text-xs sm:text-sm text-[#292929] italic leading-relaxed">${escapeHtml(product.culturalStory || "Handcrafted with generational skill and care.")}</p>
+          <div class="text-xs font-semibold text-[#3F4D22] uppercase">${t("heritageStoryHeading")}</div>
+          <p class="text-xs sm:text-sm text-[#292929] italic leading-relaxed">${escapeHtml(localizedStory)}</p>
         </div>
 
         <div class="text-xs text-[#5C5C57] space-y-1">
-          <div><strong class="text-[#292929]">Materials:</strong> ${escapeHtml(mats)}</div>
-          <div><strong class="text-[#292929]">Origin:</strong> ${escapeHtml(product.originState || artisan.state || "India")}</div>
+          <div><strong class="text-[#292929]">${t("materialsColon")}</strong> ${escapeHtml(mats)}</div>
+          <div><strong class="text-[#292929]">${t("originColon")}</strong> ${escapeHtml(translateStateName(product.originState || artisan.state || "India"))}</div>
         </div>
 
         <div class="p-4 rounded-2xl bg-[#DCE5C5]/60 border border-[#B8C77B]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -1526,12 +1581,12 @@ function renderPublicProductDetail(productId) {
             <img src="${escapeHtml(artisan.profileImage || assetUrl("./assets/sitadevi_profile.webp"))}" alt="${escapeHtml(artisan.fullName)}" class="w-12 h-12 rounded-xl object-cover border border-[#B8C77B]" />
             <div>
               <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="font-serif font-bold text-sm text-[#292929] hover:underline">${escapeHtml(artisan.fullName)}</a>
-              <div class="text-xs text-[#5C5C57]">${escapeHtml(artisan.districtVillage || artisan.state || "India")}</div>
+              <div class="text-xs text-[#5C5C57]">${escapeHtml(artisan.districtVillage || translateStateName(artisan.state || "India"))}</div>
             </div>
           </div>
           <div class="flex flex-wrap gap-2">
             ${rawPhone && !isDemoMode() ? `<a href="https://wa.me/${rawPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-white border border-[#E6E4DD] text-xs font-semibold text-[#292929]">WhatsApp</a>` : ""}
-            <button type="button" id="public-detail-enquiry-btn" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-xs font-semibold text-[#292929] cursor-pointer">Send Enquiry</button>
+            <button type="button" id="public-detail-enquiry-btn" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-xs font-semibold text-[#292929] cursor-pointer">${t("sendEnquiryBtn")}</button>
           </div>
         </div>
       </div>
@@ -1548,22 +1603,23 @@ function renderBuyerDashboard() {
   const metaEl = document.getElementById("buyer-dash-meta");
   const listEl = document.getElementById("buyer-dash-enquiries");
 
-  if (nameEl) nameEl.textContent = state.authUser?.fullName || "Buyer";
+  if (nameEl) nameEl.textContent = state.authUser?.fullName || t("buyerDefaultName");
   if (metaEl) metaEl.textContent = `${state.authUser?.email || ""} ${state.authUser?.mobileNumber ? "• " + state.authUser.mobileNumber : ""}`;
 
   if (listEl) {
     if (state.inquiries.length === 0) {
-      listEl.innerHTML = `<p class="text-sm text-[#5C5C57]">You have not sent any craft enquiries yet. Explore handmade crafts to connect directly with artisans.</p>`;
+      listEl.innerHTML = `<p class="text-sm text-[#5C5C57]">${t("noBuyerEnquiriesYet")}</p>`;
     } else {
       listEl.innerHTML = state.inquiries.slice(0, 5).map(inq => {
-        const prod = state.products.find(p => p.id === inq.productId) || { title: "Handmade Craft" };
+        const prod = state.products.find(p => p.id === inq.productId);
+        const title = prod ? getLocalizedProductField(prod, "title", "titleRegional") : t("craftStudioCardFallback");
         return `
           <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] flex items-center justify-between gap-3">
             <div>
-              <div class="font-semibold text-[#292929]">${escapeHtml(prod.title)}</div>
-              <div class="text-xs text-[#5C5C57]">Quantity: ${inq.quantity || 1} • ${escapeHtml(inq.message || "Enquiry sent")}</div>
+              <div class="font-semibold text-[#292929]">${escapeHtml(title)}</div>
+              <div class="text-xs text-[#5C5C57]">${t("quantityPrefix")} ${formatNumber(inq.quantity || 1)} • ${escapeHtml(inq.message || t("enquirySentDefault"))}</div>
             </div>
-            <span class="px-2.5 py-1 rounded-full bg-[#DCE5C5] text-xs font-semibold text-[#292929]">Sent</span>
+            <span class="px-2.5 py-1 rounded-full bg-[#DCE5C5] text-xs font-semibold text-[#292929]">${t("statusSent")}</span>
           </div>
         `;
       }).join("");
@@ -1703,8 +1759,8 @@ function setupPublicInteractions() {
     navigateAndRender(targetPath);
   };
 
-  const handleLogout = () => handleExitTo("/", "You have been logged out.");
-  const handleExitDemo = () => handleExitTo("/login", "Exited Demo Mode. Returned to Sign In.");
+  const handleLogout = () => handleExitTo("/", t("loggedOutToast"));
+  const handleExitDemo = () => handleExitTo("/login", t("exitedDemoToast"));
 
   document.getElementById("public-btn-logout")?.addEventListener("click", handleLogout);
   document.getElementById("public-mobile-btn-logout")?.addEventListener("click", handleLogout);
@@ -1742,15 +1798,15 @@ function setupPublicInteractions() {
       });
       if (!res.ok || !isJsonResponse(res)) throw new Error("Server unreachable");
       if (feedback) {
-        feedback.textContent = "Thank you! Your message has been received by our team.";
+        feedback.textContent = t("contactSentOk");
         feedback.className = "text-xs font-medium p-3 rounded-xl bg-[#DCE5C5] text-[#292929]";
       }
       contactForm.reset();
     } catch {
       if (feedback) {
         feedback.textContent = SITE_CONFIG.contactEmail
-          ? `We could not submit online right now. Please email ${SITE_CONFIG.contactEmail} directly.`
-          : "We could not submit online right now because the live messaging server is offline.";
+          ? t("contactSentOfflineEmail", { email: SITE_CONFIG.contactEmail })
+          : t("contactServerOfflineFeedback");
         feedback.className = "text-xs font-medium p-3 rounded-xl bg-[#EBC5A9] text-[#292929]";
       }
     } finally {
@@ -1767,7 +1823,7 @@ function bindPasswordToggle(btnId, inputId) {
     const show = input.type === "password";
     input.type = show ? "text" : "password";
     btn.setAttribute("aria-pressed", show ? "true" : "false");
-    btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    btn.setAttribute("aria-label", show ? t("hidePasswordAria") : t("showPasswordAria"));
   });
 }
 
@@ -1827,7 +1883,7 @@ function setupAuthForms() {
     const prevText = btnEl ? btnEl.textContent : "";
     if (btnEl) {
       btnEl.disabled = true;
-      btnEl.textContent = "Signing in...";
+      btnEl.textContent = t("signingInBtn");
     }
 
     const result = await authService.login(email, password);
@@ -1838,7 +1894,7 @@ function setupAuthForms() {
 
     if (!result.success || !result.user) {
       if (errBox) {
-        errBox.textContent = result.error || "Invalid email or password.";
+        errBox.textContent = result.error || t("invalidCredentialsErr");
         errBox.classList.remove("hidden");
       }
       return;
@@ -1846,7 +1902,7 @@ function setupAuthForms() {
 
     state.authUser = result.user;
     syncPublicAuthHeader();
-    showToast(`Welcome back, ${result.user.fullName}!`, "success");
+    showToast(t("welcomeBackToast", { name: result.user.fullName }), "success");
     prefillDemoLoginFields({ resetCleared: true });
     await navigateAndRender(getDashboardRouteForRole(result.user.accountType));
   };
@@ -1884,7 +1940,7 @@ function setupAuthForms() {
     if (!regStrengthEl) return;
     const v = regPassEl.value || "";
     if (!v) {
-      regStrengthEl.textContent = "Use at least 8 characters (letters & numbers recommended).";
+      regStrengthEl.textContent = t("passwordGuideText");
       regStrengthEl.className = "mt-1 text-xs text-[#5C5C57]";
       return;
     }
@@ -1892,13 +1948,13 @@ function setupAuthForms() {
     const hasNum = /\d/.test(v);
     const hasSymbol = /[^A-Za-z0-9]/.test(v);
     if (v.length < 8) {
-      regStrengthEl.textContent = "Strength: Too short (minimum 8 characters)";
+      regStrengthEl.textContent = t("passwordTooShort");
       regStrengthEl.className = "mt-1 text-xs font-medium text-[#9A3412]";
     } else if (hasLetter && hasNum && (hasSymbol || v.length >= 10)) {
-      regStrengthEl.textContent = "Strength: Strong password";
+      regStrengthEl.textContent = t("passwordStrong");
       regStrengthEl.className = "mt-1 text-xs font-semibold text-[#3F4D22]";
     } else {
-      regStrengthEl.textContent = "Strength: Fair (add a number or symbol to strengthen)";
+      regStrengthEl.textContent = t("passwordFair");
       regStrengthEl.className = "mt-1 text-xs font-medium text-[#5C5C57]";
     }
   });
@@ -1920,7 +1976,7 @@ function setupAuthForms() {
     regMobileErrEl?.classList.add("hidden");
 
     if (!isValidIndianMobile(mobileNumber)) {
-      const msg = "Enter a valid 10-digit Indian mobile number (optional +91, starting 6–9).";
+      const msg = t("invalidIndianMobileToast");
       if (regMobileErrEl) {
         regMobileErrEl.textContent = msg;
         regMobileErrEl.classList.remove("hidden");
@@ -1931,7 +1987,7 @@ function setupAuthForms() {
 
     if (btn) {
       btn.disabled = true;
-      btn.textContent = "Creating account...";
+      btn.textContent = t("creatingAccountBtn");
     }
 
     const result = await authService.register({
@@ -1944,12 +2000,12 @@ function setupAuthForms() {
 
     if (btn) {
       btn.disabled = false;
-      btn.textContent = "Create Account";
+      btn.textContent = t("createAccountBtn");
     }
 
     if (!result.success || !result.user) {
       if (errBox) {
-        errBox.textContent = result.error || "Could not create account.";
+        errBox.textContent = result.error || t("couldNotCreateAcctErr");
         errBox.classList.remove("hidden");
       }
       return;
@@ -1957,7 +2013,7 @@ function setupAuthForms() {
 
     if (result.requiresEmailConfirmation) {
       if (okBox) {
-        okBox.textContent = "Account created! Please check your email to confirm your address before signing in.";
+        okBox.textContent = t("confirmEmailNotice");
         okBox.classList.remove("hidden");
       }
       regForm.reset();
@@ -1966,7 +2022,7 @@ function setupAuthForms() {
 
     state.authUser = result.user;
     syncPublicAuthHeader();
-    showToast(`Welcome to ARTISAN, ${result.user.fullName}!`, "success");
+    showToast(t("welcomeNewUserToast", { name: result.user.fullName }), "success");
     regForm.reset();
     await navigateAndRender(getDashboardRouteForRole(result.user.accountType));
   });
@@ -1980,19 +2036,11 @@ function setupInfoModal() {
 
   closeBtn?.addEventListener("click", () => modal?.classList.add("hidden"));
 
-  const contentMap = {
-    faqs: {
-      title: "Frequently Asked Questions",
-      body: `<p><strong>How does ARTISAN calculate prices?</strong><br/>Prices combine raw material costs and skilled working hours at a fair hourly wage.</p><p><strong>Do buyers contact artisans directly?</strong><br/>Yes. Enquiries, phone calls, and WhatsApp messages go directly to the creator with zero middlemen.</p>`
-    },
-    privacy: {
-      title: "Privacy Policy",
-      body: `<p>ARTISAN collects only the account details and enquiry contact information required to connect buyers and artisans safely. We never sell personal data to third parties.</p>`
-    },
-    terms: {
-      title: "Terms & Conditions",
-      body: `<p>Artisans retain full ownership of their craft listings and pricing. Buyers and artisans agree to communicate respectfully and honor fair-trade commitments.</p>`
-    }
+  const getModalEntry = (key) => {
+    if (key === "faqs") return { title: t("faqHeading"), body: t("faqModalHtml") };
+    if (key === "privacy") return { title: t("footerPrivacy"), body: t("privacyModalHtml") };
+    if (key === "terms") return { title: t("footerTerms"), body: t("termsModalHtml") };
+    return null;
   };
 
   document.addEventListener("click", (e) => {
@@ -2001,7 +2049,7 @@ function setupInfoModal() {
       e.preventDefault();
       e.stopPropagation();
       const code = tierBtn.getAttribute("data-tier-info");
-      titleEl.textContent = "Four-Tier Reliability Scale (T1–T4)";
+      titleEl.textContent = t("fourTierScaleTitle");
       bodyEl.innerHTML = renderTierMeaningContentHTML(code);
       modal.classList.remove("hidden");
       return;
@@ -2010,7 +2058,7 @@ function setupInfoModal() {
     const btn = e.target.closest("[data-info-modal]");
     if (!btn) return;
     const key = btn.getAttribute("data-info-modal");
-    const entry = contentMap[key];
+    const entry = getModalEntry(key);
     if (!entry || !modal || !titleEl || !bodyEl) return;
     titleEl.textContent = entry.title;
     bodyEl.innerHTML = entry.body;
@@ -2049,8 +2097,8 @@ function renderDashboard() {
       const lPill = document.getElementById("dash-demo-location-pill");
       const tPill = document.getElementById("dash-demo-tier-pill");
       const sPill = document.getElementById("dash-demo-shg-pill");
-      if (cPill) cPill.textContent = `Craft: ${art.craftSpecialty || "Jaipur Blue Pottery"}`;
-      if (lPill) lPill.textContent = `${art.districtVillage || "Jaipur"}, ${art.state || "Rajasthan"}`;
+      if (cPill) cPill.textContent = t("craftPillLabel", { craft: art.craftSpecialty || "Jaipur Blue Pottery" });
+      if (lPill) lPill.textContent = `${art.districtVillage || "Jaipur"}, ${translateStateName(art.state || "Rajasthan")}`;
       if (tPill) tPill.innerHTML = getTierBadgeHTML(art.tierCode || "T3", { showHelpTrigger: true });
       if (sPill) sPill.textContent = art.shgName || "Kalakar Mahila SHG";
     }
@@ -2068,15 +2116,15 @@ function renderDashboard() {
           return `
             <div class="bg-white p-4 rounded-2xl border border-[#E6E4DD] space-y-1.5">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <span class="font-bold text-[#3F4D22]">${escapeHtml(o.type)} · ${escapeHtml(o.id)}</span>
-                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${pillCls}">${escapeHtml(o.status)}</span>
+                <span class="font-bold text-[#3F4D22]">${escapeHtml(translateOrderType(o.type))} · ${escapeHtml(o.id)}</span>
+                <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold ${pillCls}">${escapeHtml(translateOrderStatus(o.status))}</span>
               </div>
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <div class="font-serif font-bold text-sm text-[#292929]">${escapeHtml(o.itemSummary)}</div>
                   <div class="text-xs text-[#5C5C57]">${escapeHtml(o.customer)} · ${escapeHtml(o.note)}</div>
                 </div>
-                <div class="font-serif font-bold text-base text-[#292929] shrink-0">₹${Number(o.amount).toLocaleString("en-IN")}</div>
+                <div class="font-serif font-bold text-base text-[#292929] shrink-0">${formatCurrency(Number(o.amount))}</div>
               </div>
             </div>
           `;
@@ -2084,24 +2132,27 @@ function renderDashboard() {
       }
       const ledger = state.demoIncomeLedger;
       if (incTotal && ledger) {
-        incTotal.textContent = `₹${Number(ledger.totalSixMonthEarnings || 0).toLocaleString("en-IN")} (6 Mo)`;
+        incTotal.textContent = t("sixMonthsTotal", { amount: formatCurrency(Number(ledger.totalSixMonthEarnings || 0)) });
       }
       if (incChart && ledger && Array.isArray(ledger.months)) {
         const maxAmt = Math.max(...ledger.months.map(m => m.amount), 1);
+        const monthIndexMap = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
         incChart.innerHTML = `
           <div class="grid grid-cols-6 gap-2 items-end h-36 pt-3">
             ${ledger.months.map(m => {
               const pct = Math.max(18, Math.round((m.amount / maxAmt) * 100));
+              const mIdx = monthIndexMap[m.label];
+              const localizedMonth = typeof mIdx === "number" ? formatDate(new Date(2026, mIdx, 1), { month: "short" }) : m.label;
               return `
                 <div class="h-full flex flex-col items-center justify-end gap-1">
-                  <span class="text-xs font-bold text-[#1F2A1F]">₹${Math.round(m.amount / 1000)}k</span>
+                  <span class="text-xs font-bold text-[#1F2A1F]">${formatCurrency(m.amount)}</span>
                   <div class="ledger-bar-fill w-full max-w-[36px] rounded-t-lg bg-[#B5C27A] border border-[#4A5A2B]/25" style="height:${pct}%; transform: scaleY(0);"></div>
-                  <span class="text-xs font-medium text-[#5D6858]">${escapeHtml(m.label)}</span>
+                  <span class="text-xs font-medium text-[#5D6858]">${escapeHtml(localizedMonth)}</span>
                 </div>
               `;
             }).join("")}
           </div>
-          <p class="text-xs text-[#5D6858] pt-2 border-t border-[#1F2A1F]/10">Sample monthly workshop ledger (real payouts/transactions disabled in Demo Mode).</p>
+          <p class="text-xs text-[#5D6858] pt-2 border-t border-[#1F2A1F]/10">${t("sampleLedgerDisclaimer")}</p>
         `;
         window.requestAnimationFrame(() => {
           incChart.querySelectorAll(".ledger-bar-fill").forEach((bar) => {
@@ -2118,7 +2169,7 @@ function renderDashboard() {
               state.demoShgCollective,
               () => {
                 state.demoShgCollective = simulateMemberDropoutSaga(state.demoShgCollective);
-                showToast("Pooled order reallocated across Kalakar Mahila SHG members via Saga!", "warning");
+                showToast(t("shgReallocatedToast"), "warning");
                 rerenderShg();
               },
               () => {
@@ -2130,6 +2181,7 @@ function renderDashboard() {
                     sagaLog: [],
                     dropoutSimulated: false,
                   };
+                  showToast(t("shgResetToast"), "info");
                   rerenderShg();
                 }
               }
@@ -2141,14 +2193,28 @@ function renderDashboard() {
     }
   }
 
-  const greetingName = document.getElementById("dash-greeting-name");
+  const greetingHeading = document.getElementById("dash-greeting-heading");
   const topNavName = document.getElementById("top-nav-artisan-name");
   const profMenuName = document.getElementById("profile-menu-name");
   const profMenuEmail = document.getElementById("profile-menu-email");
   const topNavAvatar = document.getElementById("top-nav-avatar");
 
-  if (greetingName) greetingName.textContent = displayName;
-  if (topNavName) topNavName.textContent = displayName;
+  if (greetingHeading) {
+    greetingHeading.innerHTML = t("welcomeBackArtisan", {
+      name: `<span id="dash-greeting-name" class="text-[#3F4D22]">${escapeHtml(displayName)}</span>`,
+    });
+  } else {
+    const greetingName = document.getElementById("dash-greeting-name");
+    if (greetingName) greetingName.textContent = displayName;
+  }
+  const topGreetingWrap = document.getElementById("top-nav-greeting-wrap");
+  if (topGreetingWrap) {
+    topGreetingWrap.innerHTML = t("namasteArtisan", {
+      name: `<strong id="top-nav-artisan-name" class="text-[#292929] font-semibold">${escapeHtml(displayName)}</strong>`,
+    });
+  } else if (topNavName) {
+    topNavName.textContent = displayName;
+  }
   if (profMenuName) profMenuName.textContent = displayName;
   if (profMenuEmail) profMenuEmail.textContent = displayEmail;
   if (topNavAvatar) topNavAvatar.src = avatarSrc;
@@ -2168,25 +2234,26 @@ function renderDashboard() {
   const notifDot = document.getElementById("dash-notif-dot");
   const notifList = document.getElementById("dash-notifications-list");
 
-  if (elTotal) animateCounterValue(elTotal, totalCount, { durationMs: 650, locale: false });
-  if (elPub) animateCounterValue(elPub, publishedCount, { durationMs: 650, locale: false });
-  if (elPend) animateCounterValue(elPend, draftCount, { durationMs: 650, locale: false });
-  if (elInq) animateCounterValue(elInq, newEnquiriesCount, { durationMs: 650, locale: false });
-  if (sidebarBadge) sidebarBadge.textContent = String(myInquiries.length);
+  if (elTotal) animateCounterValue(elTotal, totalCount, { durationMs: 650, locale: true });
+  if (elPub) animateCounterValue(elPub, publishedCount, { durationMs: 650, locale: true });
+  if (elPend) animateCounterValue(elPend, draftCount, { durationMs: 650, locale: true });
+  if (elInq) animateCounterValue(elInq, newEnquiriesCount, { durationMs: 650, locale: true });
+  if (sidebarBadge) sidebarBadge.textContent = formatNumber(myInquiries.length);
   if (notifDot) {
-    notifDot.textContent = String(newEnquiriesCount);
+    notifDot.textContent = formatNumber(newEnquiriesCount);
     notifDot.classList.toggle("hidden", newEnquiriesCount === 0);
   }
   if (notifList) {
     if (myInquiries.length === 0) {
-      notifList.innerHTML = `<p class="text-[#5C5C57] py-2">No notifications yet.</p>`;
+      notifList.innerHTML = `<p class="text-[#5C5C57] py-2">${t("notificationsEmpty")}</p>`;
     } else {
       notifList.innerHTML = myInquiries.slice(0, 4).map(inq => {
-        const prod = myProducts.find(p => p.id === inq.productId) || state.products.find(p => p.id === inq.productId) || { title: "Craft Item" };
+        const prod = myProducts.find(p => p.id === inq.productId) || state.products.find(p => p.id === inq.productId);
+        const prodTitle = prod ? getLocalizedProductField(prod, "title", "titleRegional") : t("craftStudioCardFallback");
         return `
           <div class="p-2.5 rounded-xl bg-[#FAFAF8] border border-[#E6E4DD]">
-            <div class="font-semibold text-[#292929] truncate">${escapeHtml(inq.buyerName)} asked about ${escapeHtml(prod.title)}</div>
-            <div class="text-xs text-[#5C5C57] mt-0.5">${new Date(inq.createdAt).toLocaleDateString()}</div>
+            <div class="font-semibold text-[#292929] truncate">${escapeHtml(t("notifAskedAbout", { buyer: inq.buyerName, product: prodTitle }))}</div>
+            <div class="text-xs text-[#5C5C57] mt-0.5">${escapeHtml(formatDate(inq.createdAt))}</div>
           </div>
         `;
       }).join("");
@@ -2199,13 +2266,13 @@ function renderDashboard() {
     if (recent.length === 0) {
       recentGrid.innerHTML = `
         <div class="col-span-full p-8 rounded-2xl bg-white border border-[#E6E4DD] text-center space-y-2">
-          <p class="font-serif font-bold text-[#292929]">No products added yet</p>
-          <p class="text-xs text-[#5C5C57]">Tap "+ Add New Product" above to create your first craft listing.</p>
+          <p class="font-serif font-bold text-[#292929]">${t("noProductsYet")}</p>
+          <p class="text-xs text-[#5C5C57]">${t("addFirstOrTryAi")}</p>
         </div>
       `;
     } else {
       recentGrid.innerHTML = recent.map(p => {
-        const localizedTitle = (p.titleRegional && p.titleRegional[state.currentLang]) || p.title;
+        const localizedTitle = getLocalizedProductField(p, "title", "titleRegional");
         const isPublished = p.status !== "draft" && p.isApprovedByArtisan !== false;
         const coverImg = (Array.isArray(p.images) && p.images[0]) || p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp");
         const tierHtml = getTierBadgeHTML(p.tier || state.currentArtisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
@@ -2217,22 +2284,22 @@ function renderDashboard() {
               <span class="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
                 isPublished ? "bg-[#DCE5C5] text-[#292929]" : "bg-[#F0EFF5] text-[#292929]"
               }">
-                ${isPublished ? "Published" : "Draft"}
+                ${isPublished ? t("statusPublished") : t("statusDraft")}
               </span>
               <div class="absolute top-2.5 right-2.5">${tierHtml}</div>
             </div>
             <div class="p-4 flex-1 flex flex-col justify-between gap-3">
               <div>
-                <div class="text-xs font-semibold text-[#3F4D22] uppercase tracking-wide truncate">${escapeHtml(p.category)}</div>
+                <div class="text-xs font-semibold text-[#3F4D22] uppercase tracking-wide truncate">${escapeHtml(translateCategoryName(p.category))}</div>
                 <h3 class="font-serif font-bold text-sm text-[#292929] line-clamp-1 mt-0.5">${escapeHtml(localizedTitle)}</h3>
                 <div class="flex items-center justify-between gap-2 mt-1">
-                  <div class="font-serif text-base font-bold text-[#292929]">₹${Number(p.finalPrice).toLocaleString("en-IN")}</div>
-                  <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">QR Seal</a>
+                  <div class="font-serif text-base font-bold text-[#292929]">${formatCurrency(Number(p.finalPrice))}</div>
+                  <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">${t("qrSealShort")}</a>
                 </div>
               </div>
               <div class="flex items-center gap-2 pt-2 border-t border-[#E6E4DD]">
-                <button type="button" data-dash-action="view" data-id="${p.id}" class="flex-1 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#DCE5C5] text-[#292929] text-xs font-semibold border border-[#E6E4DD] cursor-pointer">View</button>
-                <button type="button" data-dash-action="edit" data-id="${p.id}" class="flex-1 py-2 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs font-semibold cursor-pointer">Edit</button>
+                <button type="button" data-dash-action="view" data-id="${p.id}" class="flex-1 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#DCE5C5] text-[#292929] text-xs font-semibold border border-[#E6E4DD] cursor-pointer">${t("btnView")}</button>
+                <button type="button" data-dash-action="edit" data-id="${p.id}" class="flex-1 py-2 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs font-semibold cursor-pointer">${t("btnEdit")}</button>
               </div>
             </div>
           </div>
@@ -2261,18 +2328,19 @@ function renderDashboard() {
     if (latest.length === 0) {
       recentEnqEl.innerHTML = `
         <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] text-xs text-[#5C5C57] text-center">
-          No buyer enquiries yet. When buyers ask about your crafts, they appear here.
+          ${t("noEnquiriesYetDash")}
         </div>
       `;
     } else {
       recentEnqEl.innerHTML = latest.map(inq => {
-        const prod = myProducts.find(p => p.id === inq.productId) || state.products.find(p => p.id === inq.productId) || { title: "Handcrafted Item" };
-        const st = inq.status === "responded" || inq.status === "accepted" ? "Responded" : inq.status === "closed" ? "Closed" : "New";
+        const prod = myProducts.find(p => p.id === inq.productId) || state.products.find(p => p.id === inq.productId);
+        const prodTitle = prod ? getLocalizedProductField(prod, "title", "titleRegional") : t("craftStudioCardFallback");
+        const st = inq.status === "responded" || inq.status === "accepted" ? t("statusResponded") : inq.status === "closed" ? t("statusClosed") : t("statusNew");
         return `
           <div class="p-3 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] flex items-start justify-between gap-2.5">
             <div class="min-w-0">
               <div class="text-xs font-bold text-[#292929] truncate">${escapeHtml(inq.buyerName)}</div>
-              <div class="text-xs text-[#5C5C57] truncate">${escapeHtml(prod.title)} • ${inq.quantity || 1} pc</div>
+              <div class="text-xs text-[#5C5C57] truncate">${escapeHtml(prodTitle)} • ${formatNumber(inq.quantity || 1)}</div>
             </div>
             <span class="text-xs font-semibold px-2 py-0.5 rounded-full bg-[#EBC5A9] text-[#292929] flex-shrink-0">${st}</span>
           </div>
@@ -2332,29 +2400,17 @@ function initSpeechRecognition() {
 
 function toggleVoiceRecording() {
   if (!state.recognition) {
-    showToast("Speech recognition is not supported in this browser. Please type your description in the box.", "warning");
+    showToast(t("voiceNotSupportedToast"), "warning");
     return;
   }
 
   if (state.isListeningVoice) {
     state.recognition.stop();
   } else {
-    // Map currentLang to BCP-47 locale
-    const langMap = {
-      hi: "hi-IN",
-      bn: "bn-IN",
-      mr: "mr-IN",
-      ta: "ta-IN",
-      te: "te-IN",
-      gu: "gu-IN",
-      kn: "kn-IN",
-      od: "or-IN",
-      en: "en-IN"
-    };
-    state.recognition.lang = langMap[state.currentLang] || "hi-IN";
+    state.recognition.lang = getSpeechLang();
     try {
       state.recognition.start();
-    } catch (e) {
+    } catch {
       state.recognition.stop();
     }
   }
@@ -2443,7 +2499,7 @@ async function startCamera() {
     cameraContainer.classList.remove("hidden");
   } catch (err) {
     console.warn("Camera access failed or denied:", err);
-    showToast("Unable to access camera. Please select a photo from your device or use one of the sample demo crafts.", "warning");
+    showToast(t("cameraAccessDeniedToast"), "warning");
   }
 }
 
@@ -2595,7 +2651,7 @@ function setupWizardControls() {
   const catSelect = document.getElementById("input-review-category");
   if (catSelect) {
     const cats = CRAFT_CATEGORIES.filter(c => c !== "All Categories");
-    catSelect.innerHTML = cats.map(c => `<option value="${c}">${c}</option>`).join("");
+    catSelect.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(translateCategoryName(c))}</option>`).join("");
   }
 
   const btnAnalyze = document.getElementById("btn-trigger-ai-analysis");
@@ -2632,7 +2688,7 @@ function setupWizardControls() {
       if (nextStep === 3) {
         const title = document.getElementById("input-review-title")?.value.trim();
         if (!title) {
-          showToast("Please enter a product name before moving to Step 3.", "warning");
+          showToast(t("enterNameBeforeStep3Toast"), "warning");
           return;
         }
       }
@@ -2666,50 +2722,45 @@ function setupWizardControls() {
   };
 
   readbackBtn?.addEventListener("click", () => {
-    const titleVal = document.getElementById("input-review-title")?.value.trim() || "your craft";
+    const titleVal = document.getElementById("input-review-title")?.value.trim() || t("craftStudioCardFallback");
     const priceVal = document.getElementById("input-review-price")?.value || state.draft.pricing.finalPrice || 500;
     const descVal = document.getElementById("input-review-desc")?.value.trim() || "";
-    const summaryText = state.currentLang === "hi"
-      ? `उत्पाद ${titleVal}, कीमत ${priceVal} रुपये। ${descVal.slice(0, 140)}`
-      : `Craft listing ${titleVal}, fair price ${priceVal} rupees. ${descVal.slice(0, 140)}`;
-    if (window.speechSynthesis) {
-      try {
-        window.speechSynthesis.cancel();
-        const u = new SpeechSynthesisUtterance(summaryText);
-        u.lang = state.currentLang === "hi" ? "hi-IN" : "en-IN";
-        u.rate = 0.95;
-        window.speechSynthesis.speak(u);
-      } catch {
-        // Fallback silently
-      }
-    }
-    unlockPublish("Read-back verified — ready to publish.");
-    showToast("Reading listing summary aloud & unlocked Publish.", "success");
+    const summaryText = t("readBackSummarySpeech", {
+      title: titleVal,
+      price: priceVal,
+      desc: descVal.slice(0, 140),
+    });
+    speakInCurrentLanguage(summaryText, { rate: 0.95 });
+    unlockPublish(t("readBackVerifiedMsg"));
+    showToast(t("readBackUnlockedToast"), "success");
   });
 
   checkedConfirmBtn?.addEventListener("click", () => {
-    unlockPublish("Artisan confirmed listing details — ready to publish.");
-    showToast("Details confirmed! You can now publish.", "success");
+    unlockPublish(t("artisanConfirmedMsg"));
+    showToast(t("detailsConfirmedToast"), "success");
   });
 
   // Sample craft photo & voice note buttons in Step 1 (offline demo friendly)
   document.getElementById("btn-use-sample-craft-photo")?.addEventListener("click", () => {
     const localPottery = getPotteryArtDataUrl("vase");
     setDraftImage(localPottery, false);
-    showToast("Sample Jaipur Blue Pottery photo loaded (works offline).", "success");
+    showToast(t("samplePhotoLoadedToast"), "success");
   });
 
   document.getElementById("btn-sample-voice-note")?.addEventListener("click", () => {
     const canned = getDemoAiCanned();
     const voiceInput = document.getElementById("voice-input-text");
-    const sampleText = state.currentLang === "hi"
-      ? (canned?.sampleVoiceTranscriptHi || "यह जयपुर की हाथ से बनी ब्लू पॉटरी फूलदान है, क्वार्ट्ज़ मिट्टी और कोबाल्ट रंग से बनी।")
-      : (canned?.sampleVoiceTranscriptEn || "Jaipur Blue Pottery hand-painted vase made with quartz clay clay and cobalt glaze.");
+    const lang = getLanguage();
+    const sampleText =
+      canned?.sampleVoiceTranscriptByLang?.[lang] ||
+      (lang === "hi" ? canned?.sampleVoiceTranscriptHi : null) ||
+      canned?.sampleVoiceTranscriptEn ||
+      "Jaipur Blue Pottery hand-painted vase made with quartz clay and cobalt glaze.";
     if (voiceInput) {
       voiceInput.value = sampleText;
       state.draft.voiceNotes = sampleText;
     }
-    showToast("Sample artisan voice note filled!", "info");
+    showToast(t("sampleVoiceLoadedToast"), "info");
   });
 
   // Publish Channels preview (Prototype simulation)
@@ -2742,7 +2793,7 @@ function setupWizardControls() {
   document.getElementById("btn-save-draft-craft")?.addEventListener("click", () => publishDraftProduct("draft"));
   publishBtn?.addEventListener("click", () => {
     if (!state.wizardReadbackApproved) {
-      showToast('Please tap "Read back before publishing" or "I have checked this" first.', "warning");
+      showToast(t("readbackFirstToast"), "warning");
       return;
     }
     publishDraftProduct("published");
@@ -2787,7 +2838,7 @@ async function runAIAnalysis() {
   const enteredVoice = voiceNotesInput ? voiceNotesInput.value.trim() : "";
 
   if (!state.draft.rawImageBase64 && !enteredVoice) {
-    showToast("Please upload a craft photograph or enter a short description first.", "warning");
+    showToast(t("uploadPhotoFirstToast"), "warning");
     return;
   }
 
@@ -2807,7 +2858,7 @@ async function runAIAnalysis() {
       body: JSON.stringify({
         imageBase64: state.draft.rawImageBase64 || "",
         voiceDescription: state.draft.voiceNotes || enteredVoice,
-        language: state.currentLang
+        language: getLanguage()
       })
     }, 4000);
 
@@ -2819,23 +2870,23 @@ async function runAIAnalysis() {
       state.draft.analysis = data.analysis;
       populateAnalysisResults(data.analysis);
       goToWizardStep(2);
-      showToast("AI suggestions ready! Review and edit any detail below.", "success");
+      showToast(t("aiSuggestionsReadyToast"), "success");
     } else if (isDemoMode() && getDemoAiCanned()?.analysis) {
       const cannedAnalysis = { ...getDemoAiCanned().analysis };
       unavailableBanner?.classList.add("hidden");
       state.draft.analysis = cannedAnalysis;
       populateAnalysisResults(cannedAnalysis);
       goToWizardStep(2);
-      showToast("Loaded offline Demo AI craft suggestions.", "success");
+      showToast(t("aiDemoLoadedToast"), "success");
     } else {
       // Honest error fallback: no fake data, open manual fields cleanly
       if (unavailableBanner) unavailableBanner.classList.remove("hidden");
       if (unavailableReason) {
-        unavailableReason.textContent = data.error || "The AI helper is not available right now. Please enter your product details manually below.";
+        unavailableReason.textContent = data.error || t("aiUnavailableDefaultReason");
       }
       document.getElementById("res-confidence-badge")?.classList.add("hidden");
       goToWizardStep(2);
-      showToast("AI unavailable — switched to manual entry.", "warning");
+      showToast(t("aiSwitchedManualToast"), "warning");
     }
   } catch (err) {
     console.error("AI Cataloging error:", err);
@@ -2846,7 +2897,7 @@ async function runAIAnalysis() {
       state.draft.analysis = cannedAnalysis;
       populateAnalysisResults(cannedAnalysis);
       goToWizardStep(2);
-      showToast("Offline Demo AI catalog suggestion applied (4s fallback).", "success");
+      showToast(t("aiDemoFallbackToast"), "success");
       return;
     }
     if (unavailableBanner) unavailableBanner.classList.remove("hidden");
@@ -2913,7 +2964,7 @@ function populateAnalysisResults(analysis) {
   if (confBadge && confText) {
     confBadge.classList.remove("hidden");
     const confidenceScore = typeof analysis.confidence_score === "number" ? analysis.confidence_score : 0.88;
-    confText.textContent = `AI Suggestion (${Math.round(confidenceScore * 100)}%)`;
+    confText.textContent = t("aiConfidenceLabel", { pct: formatNumber(Math.round(confidenceScore * 100)) });
   }
 }
 
@@ -2950,7 +3001,7 @@ function setupPricingCalculator() {
       const val = Math.max(1, Number(priceInput.value) || 0);
       state.draft.pricing.finalPrice = val;
       const badge = document.getElementById("review-final-price-badge");
-      if (badge) badge.textContent = `₹${val.toLocaleString("en-IN")}`;
+      if (badge) badge.textContent = formatCurrency(val);
     });
   }
 }
@@ -2979,7 +3030,7 @@ function recalculatePricing(updatePriceInput = true) {
   const reviewPriceInput = document.getElementById("input-review-price");
   const reviewPriceDisplay = document.getElementById("review-final-price-badge");
   if (reviewPriceInput && updatePriceInput) reviewPriceInput.value = String(finalPrice);
-  if (reviewPriceDisplay) reviewPriceDisplay.textContent = `₹${finalPrice.toLocaleString("en-IN")}`;
+  if (reviewPriceDisplay) reviewPriceDisplay.textContent = formatCurrency(finalPrice);
 }
 
 // ==============================================================================
@@ -2991,8 +3042,9 @@ async function translateReviewDetails() {
   const descInput = document.getElementById("input-review-desc");
   if (!descInput || !descInput.value) return;
 
+  const langNative = getLangMeta(targetLang).nativeName;
   const btn = document.getElementById("btn-translate-review");
-  if (btn) btn.textContent = "Translating...";
+  if (btn) btn.textContent = t("translatingBtn");
 
   try {
     const res = await fetchWithTimeout("/api/ai/translate", {
@@ -3006,23 +3058,23 @@ async function translateReviewDetails() {
     const data = isJsonResponse(res) ? await res.json() : {};
     if (data.success && data.translatedText) {
       descInput.value = data.translatedText;
-      showToast("Story translated!", "success");
+      showToast(t("translatedSuccessToast", { lang: langNative }), "success");
     } else if (isDemoMode() && getDemoAiCanned()?.translations?.[targetLang]) {
       descInput.value = getDemoAiCanned().translations[targetLang];
-      showToast(`Translated (Demo offline ${targetLang.toUpperCase()})!`, "success");
+      showToast(t("translatedSuccessToast", { lang: langNative }), "success");
     } else {
-      showToast("Translation is unavailable right now.", "warning");
+      showToast(t("translationUnavailableToast"), "warning");
     }
   } catch (e) {
     console.warn("Translation failed:", e);
     if (isDemoMode() && getDemoAiCanned()?.translations?.[targetLang]) {
       descInput.value = getDemoAiCanned().translations[targetLang];
-      showToast(`Translated (Demo offline ${targetLang.toUpperCase()})!`, "success");
+      showToast(t("translatedSuccessToast", { lang: langNative }), "success");
     } else {
-      showToast("Could not connect to translation service.", "warning");
+      showToast(t("translationConnectErrToast"), "warning");
     }
   } finally {
-    if (btn) btn.textContent = "Translate";
+    if (btn) btn.textContent = t("translateBtn");
   }
 }
 
@@ -3033,18 +3085,11 @@ function setupAudioTTS() {
       const descInput = document.getElementById("input-review-desc");
       const textToRead = descInput?.value || "";
       if (!textToRead) return;
-
-      if (!window.speechSynthesis) {
-        showToast("Voice reading is not supported in this browser.", "warning");
-        return;
-      }
-
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(textToRead);
-      const langMap = { hi: "hi-IN", bn: "bn-IN", mr: "mr-IN", ta: "ta-IN", te: "te-IN", gu: "gu-IN", en: "en-IN" };
-      utterance.lang = langMap[state.currentLang] || "hi-IN";
-      utterance.rate = 0.95;
-      window.speechSynthesis.speak(utterance);
+      speakInCurrentLanguage(textToRead, {
+        rate: 0.95,
+        onUnsupported: (notice) => showToast(notice, "warning"),
+        onNoVoice: (notice) => showToast(notice, "info"),
+      });
     });
   }
 }
@@ -3061,7 +3106,7 @@ async function publishDraftProduct(targetStatus = "published") {
 
   const title = titleInput?.value.trim() || "";
   if (!title || title.length < 2) {
-    showToast("Please enter a product name before saving.", "warning");
+    showToast(t("enterNameSaveToast"), "warning");
     return;
   }
 
@@ -3172,7 +3217,7 @@ async function publishDraftProduct(targetStatus = "published") {
 
   if (isDemoMode() && demoOutbox.isOffline()) {
     await demoOutbox.enqueue("publish", createdProduct);
-    showToast(`Offline Mode: "${title}" queued in IndexedDB outbox for sync!`, "warning");
+    showToast(t("offlineQueuedPublishToast", { title }), "warning");
     resetWizard();
     renderDashboard();
     return;
@@ -3190,11 +3235,11 @@ async function publishDraftProduct(targetStatus = "published") {
     renderPublicExplore();
   }
   const externalChannels = payload.channels.filter((c) => c !== "ARTISAN");
-  const channelNotice = externalChannels.length > 0 ? ` (${externalChannels.join(", ")} queued — prototype simulation)` : "";
+  const channelNotice = externalChannels.length > 0 ? t("channelQueuedSuffix", { channels: externalChannels.join(", ") }) : "";
   showToast(
     status === "draft"
-      ? `Saved "${title}" as a draft${isDemoMode() ? " (Demo Mode)" : ""}.`
-      : `Published "${title}"${isDemoMode() ? " to Meera's demo catalog!" : " to the marketplace!"}${channelNotice}`,
+      ? (isDemoMode() ? t("savedDraftDemoNote", { title }) : t("savedDraftToast", { title }))
+      : `${isDemoMode() ? t("publishedDemoCatalogToast", { title }) : t("publishedMarketplaceToast", { title })}${channelNotice}`,
     "success"
   );
 
@@ -3223,7 +3268,7 @@ function resetWizard() {
   }
   const rbStatus = document.getElementById("wizard-readback-status");
   if (rbStatus) {
-    rbStatus.textContent = "Read-back required before publishing.";
+    rbStatus.textContent = t("readbackPendingNote");
     rbStatus.classList.add("text-[#5C5C57]");
     rbStatus.classList.remove("text-[#3F4D22]", "font-semibold");
   }
@@ -3323,7 +3368,7 @@ function setupCatalogFilters() {
   const statusButtons = document.querySelectorAll(".catalog-status-btn");
 
   if (categorySelect) {
-    categorySelect.innerHTML = CRAFT_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join("");
+    categorySelect.innerHTML = CRAFT_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(translateCategoryName(c))}</option>`).join("");
     categorySelect.addEventListener("change", (e) => {
       state.selectedCategory = e.target.value;
       renderCatalog();
@@ -3378,16 +3423,16 @@ function renderCatalog() {
   });
 
   if (countEl) {
-    countEl.textContent = `${filtered.length} ${filtered.length === 1 ? "Product" : "Products"}`;
+    countEl.textContent = t("countProducts", { count: filtered.length });
   }
 
   if (filtered.length === 0) {
     grid.innerHTML = `
       <div class="col-span-full py-12 px-6 bg-white rounded-3xl border border-[#E6E4DD] text-center space-y-3">
-        <p class="font-serif text-lg font-bold text-[#292929]">${myProducts.length === 0 ? "You have not added any products yet" : "No matching products found"}</p>
-        <p class="text-xs sm:text-sm text-[#5C5C57]">${myProducts.length === 0 ? "Add your first craft manually or try AI Cataloging." : "Try clearing your search or selecting All status."}</p>
+        <p class="font-serif text-lg font-bold text-[#292929]">${myProducts.length === 0 ? t("noProductsYet") : t("noMatchingMyProducts")}</p>
+        <p class="text-xs sm:text-sm text-[#5C5C57]">${myProducts.length === 0 ? t("addFirstOrTryAi") : t("tryClearingSearch")}</p>
         <div class="flex flex-wrap justify-center gap-2 pt-1">
-          ${myProducts.length === 0 ? `<button type="button" id="btn-empty-add-product" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-xs font-semibold cursor-pointer">+ Add Product</button>` : `<button type="button" id="btn-reset-catalog-filters" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-xs font-semibold cursor-pointer">Show All Products</button>`}
+          ${myProducts.length === 0 ? `<button type="button" id="btn-empty-add-product" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-xs font-semibold cursor-pointer">${t("addNewProductPlus")}</button>` : `<button type="button" id="btn-reset-catalog-filters" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-xs font-semibold cursor-pointer">${t("clearFiltersBtn")}</button>`}
         </div>
       </div>
     `;
@@ -3407,7 +3452,7 @@ function renderCatalog() {
   }
 
   grid.innerHTML = filtered.map(p => {
-    const localizedTitle = (p.titleRegional && p.titleRegional[state.currentLang]) || p.title;
+    const localizedTitle = getLocalizedProductField(p, "title", "titleRegional");
     const isPublished = p.status !== "draft" && p.isApprovedByArtisan !== false;
     const images = Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp")];
     const tierHtml = getTierBadgeHTML(p.tier || state.currentArtisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
@@ -3425,29 +3470,29 @@ function renderCatalog() {
           <span class="absolute top-3 left-3 px-2.5 py-1 rounded-full text-xs font-semibold shadow-xs ${
             isPublished ? "bg-[#DCE5C5] text-[#292929]" : "bg-[#F0EFF5] text-[#292929]"
           }">
-            ${isPublished ? "Published" : "Draft"}
+            ${isPublished ? t("statusPublished") : t("statusDraft")}
           </span>
           <div class="absolute top-3 right-3">${tierHtml}</div>
           ${images.length > 1 ? `
             <span class="absolute bottom-3 right-3 bg-white/95 text-[#292929] text-xs font-semibold px-2.5 py-0.5 rounded-full border border-[#E6E4DD]">
-              ${images.length} Photos
+              ${t("photoCount", { count: images.length })}
             </span>
           ` : ""}
         </div>
 
         <div class="p-4 sm:p-5 flex-1 flex flex-col justify-between gap-4">
           <div>
-            <div class="text-xs text-[#3F4D22] font-semibold uppercase tracking-wide mb-1 truncate">${escapeHtml(p.category)}</div>
+            <div class="text-xs text-[#3F4D22] font-semibold uppercase tracking-wide mb-1 truncate">${escapeHtml(translateCategoryName(p.category))}</div>
             <h3 class="font-serif font-bold text-[#292929] text-base leading-snug line-clamp-2">
               ${escapeHtml(localizedTitle)}
             </h3>
-            <div class="text-xs text-[#5C5C57] mt-1">${escapeHtml(p.leadTime || "Made to order, 7–10 days")}</div>
+            <div class="text-xs text-[#5C5C57] mt-1">${escapeHtml(p.leadTime || t("leadTimeDefault"))}</div>
           </div>
 
           <div class="space-y-3 pt-3 border-t border-[#E6E4DD]">
             <div class="flex items-baseline justify-between gap-2">
-              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">Verify Seal →</a>
-              <span class="font-serif text-lg font-bold text-[#292929]">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
+              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">${t("verifySealLink")}</a>
+              <span class="font-serif text-lg font-bold text-[#292929]">${formatCurrency(Number(p.finalPrice))}</span>
             </div>
 
             <div class="grid grid-cols-2 gap-2">
@@ -3457,7 +3502,7 @@ function renderCatalog() {
                 data-id="${p.id}"
                 class="min-h-[40px] px-3 py-2 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs font-semibold transition-colors cursor-pointer"
               >
-                Edit
+                ${t("btnEdit")}
               </button>
               <button
                 type="button"
@@ -3465,7 +3510,7 @@ function renderCatalog() {
                 data-id="${p.id}"
                 class="min-h-[40px] px-3 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#EBC5A9]/60 text-[#292929] text-xs font-semibold border border-[#E6E4DD] transition-colors cursor-pointer"
               >
-                Delete
+                ${t("btnDelete")}
               </button>
             </div>
           </div>
@@ -3493,13 +3538,13 @@ function renderEditModalPhotosPreview() {
   const wrap = document.getElementById("edit-prod-photos-preview");
   if (!wrap) return;
   if (state.editModalImages.length === 0) {
-    wrap.innerHTML = `<span class="text-xs text-[#5C5C57]">No photos selected yet.</span>`;
+    wrap.innerHTML = `<span class="text-xs text-[#5C5C57]">${t("noPhotosSelected")}</span>`;
     return;
   }
   wrap.innerHTML = state.editModalImages.map((src, idx) => `
     <div class="relative w-16 h-16 rounded-xl overflow-hidden border border-[#E6E4DD] bg-[#F0EFF5]">
-      <img src="${escapeHtml(src)}" alt="Product photo ${idx + 1}" class="w-full h-full object-cover" />
-      <button type="button" data-remove-photo="${idx}" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-white/90 text-[#292929] text-xs font-bold flex items-center justify-center border border-[#E6E4DD] cursor-pointer" title="Remove photo">✕</button>
+      <img src="${escapeHtml(src)}" alt="${escapeHtml(t("photoAltIndexed", { index: formatNumber(idx + 1) }))}" class="w-full h-full object-cover" />
+      <button type="button" data-remove-photo="${idx}" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-white/90 text-[#292929] text-xs font-bold flex items-center justify-center border border-[#E6E4DD] cursor-pointer" title="${escapeHtml(t("removePhotoTitle"))}">✕</button>
     </div>
   `).join("");
 
@@ -3528,7 +3573,7 @@ function setupEditProductModal() {
 
   if (categorySelect) {
     const editableCats = CRAFT_CATEGORIES.filter(c => c !== "All Categories");
-    categorySelect.innerHTML = editableCats.map(c => `<option value="${c}">${c}</option>`).join("");
+    categorySelect.innerHTML = editableCats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(translateCategoryName(c))}</option>`).join("");
   }
 
   closeBtn?.addEventListener("click", () => modal?.classList.add("hidden"));
@@ -3542,15 +3587,15 @@ function setupEditProductModal() {
     const files = Array.from(e.target.files || []);
     files.forEach(file => {
       if (state.editModalImages.length >= 5) {
-        showToast("You can upload up to 5 photos per product.", "warning");
+        showToast(t("maxPhotosToast"), "warning");
         return;
       }
       if (!file.type.startsWith("image/")) {
-        showToast(`"${file.name}" is not a valid image file.`, "error");
+        showToast(t("invalidImageToast"), "error");
         return;
       }
       if (file.size > 5 * 1024 * 1024) {
-        showToast(`"${file.name}" exceeds the 5MB photo limit.`, "error");
+        showToast(t("fileTooLargeToast", { name: file.name }), "error");
         return;
       }
       const reader = new FileReader();
@@ -3575,11 +3620,11 @@ function setupEditProductModal() {
     const description = document.getElementById("edit-prod-desc")?.value.trim() || "";
 
     if (!title || title.length < 2) {
-      showToast("Please enter a valid product name.", "warning");
+      showToast(t("enterValidProductNameToast"), "warning");
       return;
     }
     if (isNaN(finalPrice) || finalPrice <= 0) {
-      showToast("Please enter a valid price greater than ₹0.", "warning");
+      showToast(t("enterValidPriceToast"), "warning");
       return;
     }
 
@@ -3634,7 +3679,7 @@ function setupEditProductModal() {
         }
         saveLocalProducts();
       }
-      showToast(targetStatus === "draft" ? `Saved "${title}" as draft.` : `Published "${title}"!`, "success");
+      showToast(targetStatus === "draft" ? t("savedDraftToast", { title }) : t("publishedProductToast", { title }), "success");
     } else {
       let created = null;
       if (!isDemoMode()) {
@@ -3664,7 +3709,12 @@ function setupEditProductModal() {
         }
         saveLocalProducts();
       }
-      showToast(targetStatus === "draft" ? `Saved "${title}" to drafts.` : `Published "${title}"${isDemoMode() ? " to demo catalog!" : " to marketplace!"}`, "success");
+      showToast(
+        targetStatus === "draft"
+          ? t("savedDraftToast", { title })
+          : (isDemoMode() ? t("publishedDemoCatalogToast", { title }) : t("publishedMarketplaceToast", { title })),
+        "success"
+      );
     }
 
     modal?.classList.add("hidden");
@@ -3696,7 +3746,7 @@ function setupEditProductModal() {
           headers: getAuthHeaders(),
         });
         if (!res.ok && res.status === 403) {
-          showToast("You can only delete your own products.", "error");
+          showToast(t("onlyDeleteOwnToast"), "error");
           deleteModal?.classList.add("hidden");
           return;
         }
@@ -3716,7 +3766,7 @@ function setupEditProductModal() {
     }
     state.pendingDeleteProductId = null;
     deleteModal?.classList.add("hidden");
-    showToast("Product removed.", "info");
+    showToast(t("productRemovedToast"), "info");
     renderDashboard();
     renderCatalog();
     renderArtisanStudio();
@@ -3726,7 +3776,7 @@ function setupEditProductModal() {
 function openAddProductModal() {
   const modal = document.getElementById("product-edit-modal");
   if (!modal) return;
-  document.getElementById("product-modal-heading").textContent = "Add New Product";
+  document.getElementById("product-modal-heading").textContent = t("addNewProductHeading");
   document.getElementById("edit-prod-id").value = "";
   document.getElementById("edit-prod-title").value = "";
   document.getElementById("edit-prod-category").value = "Pottery";
@@ -3743,7 +3793,7 @@ function openEditProductModal(product) {
   const modal = document.getElementById("product-edit-modal");
   if (!modal) return;
 
-  document.getElementById("product-modal-heading").textContent = "Edit Product";
+  document.getElementById("product-modal-heading").textContent = t("modalEditProductTitle");
   document.getElementById("edit-prod-id").value = product.id;
   document.getElementById("edit-prod-title").value = product.title || "";
   document.getElementById("edit-prod-category").value = product.category || "Pottery";
@@ -3763,7 +3813,7 @@ function openDeleteProductModal(product) {
   const modal = document.getElementById("product-delete-modal");
   const txt = document.getElementById("delete-prod-confirm-text");
   state.pendingDeleteProductId = product.id;
-  if (txt) txt.textContent = `Are you sure you want to delete "${product.title}"? This cannot be undone.`;
+  if (txt) txt.textContent = t("deleteProductConfirmNamed", { title: getLocalizedProductField(product, "title", "titleRegional") });
   modal?.classList.remove("hidden");
 }
 
@@ -3775,16 +3825,18 @@ function openProductDetailModal(product) {
   if (!modal) return;
 
   const artisan = state.artisans.find(a => a.id === product.artisanId) || state.currentArtisan;
-  const localizedTitle = (product.titleRegional && product.titleRegional[state.currentLang]) || product.title;
+  const localizedTitle = getLocalizedProductField(product, "title", "titleRegional");
+  const localizedDesc = getLocalizedProductField(product, "description", "descriptionRegional");
+  const localizedStory = getLocalizedProductField(product, "culturalStory", "storyRegional") || t("handcraftedFallbackStory");
 
   document.getElementById("detail-modal-img").src = product.enhancedImageUrl || product.imageUrl;
   document.getElementById("detail-modal-title").textContent = localizedTitle;
-  document.getElementById("detail-modal-category").textContent = product.category;
-  document.getElementById("detail-modal-price").textContent = `₹${Number(product.finalPrice).toLocaleString("en-IN")}`;
-  document.getElementById("detail-modal-desc").textContent = product.description;
-  document.getElementById("detail-modal-story").textContent = product.culturalStory || "Handcrafted according to ancestral traditions.";
+  document.getElementById("detail-modal-category").textContent = translateCategoryName(product.category);
+  document.getElementById("detail-modal-price").textContent = formatCurrency(Number(product.finalPrice));
+  document.getElementById("detail-modal-desc").textContent = localizedDesc;
+  document.getElementById("detail-modal-story").textContent = localizedStory;
   document.getElementById("detail-modal-artisan-name").textContent = artisan.fullName;
-  document.getElementById("detail-modal-artisan-village").textContent = `${artisan.districtVillage || artisan.state} • ${artisan.yearsExperience} yrs experience`;
+  document.getElementById("detail-modal-artisan-village").textContent = `${artisan.districtVillage || translateStateName(artisan.state)} • ${t("artisanYearsExpShort", { years: formatNumber(artisan.yearsExperience || 0) })}`;
 
   const modalArtisanImg = document.getElementById("detail-modal-artisan-img");
   if (modalArtisanImg) {
@@ -3856,7 +3908,7 @@ function setupInquiryModal() {
       const message = document.getElementById("inq-message")?.value;
 
       if (!buyerName || !buyerPhone) {
-        showToast("Please enter your name and phone number.", "warning");
+        showToast(t("fillNamePhoneToast"), "warning");
         return;
       }
 
@@ -3915,8 +3967,8 @@ function openInquiryModal(product) {
   const titleEl = document.getElementById("inq-product-title-display");
   const priceEl = document.getElementById("inq-product-price-display");
 
-  if (titleEl) titleEl.textContent = product.title;
-  if (priceEl) priceEl.textContent = `₹${Number(product.finalPrice).toLocaleString("en-IN")}`;
+  if (titleEl) titleEl.textContent = getLocalizedProductField(product, "title", "titleRegional");
+  if (priceEl) priceEl.textContent = formatCurrency(Number(product.finalPrice));
 
   if (modal) modal.classList.remove("hidden");
 }
@@ -3983,7 +4035,7 @@ function setupEnquiryFiltersAndResponseModal() {
     if (isDemoMode() && demoOutbox.isOffline()) {
       await demoOutbox.enqueue("reply", { id, status, artisanReply });
       modal?.classList.add("hidden");
-      showToast("Offline Mode: Enquiry reply queued in IndexedDB outbox.", "warning");
+      showToast(t("offlineQueuedReplyToast"), "warning");
       renderDashboard();
       return;
     }
@@ -4008,7 +4060,7 @@ function setupEnquiryFiltersAndResponseModal() {
     }
 
     modal?.classList.add("hidden");
-    showToast(isDemoMode() ? "Sample enquiry reply saved (Demo Mode)." : "Enquiry status & reply saved.", "success");
+    showToast(isDemoMode() ? t("sampleReplySavedDemoToast") : t("replySavedToast"), "success");
     renderDashboard();
     renderArtisanStudio();
   });
@@ -4019,13 +4071,14 @@ function openEnquiryResponseModal(inq) {
   if (!modal) return;
 
   const myProds = getMyProducts();
-  const prod = myProds.find(p => p.id === inq.productId) || state.products.find(p => p.id === inq.productId) || { title: "Handmade Craft" };
+  const prod = myProds.find(p => p.id === inq.productId) || state.products.find(p => p.id === inq.productId);
+  const prodTitle = prod ? getLocalizedProductField(prod, "title", "titleRegional") : t("craftStudioCardFallback");
   const contactParts = [inq.buyerPhone, inq.buyerEmail, inq.buyerLocation].filter(Boolean).join(" • ");
 
   document.getElementById("resp-inq-id").value = inq.id;
-  document.getElementById("resp-inq-buyer").textContent = inq.buyerName || "Buyer";
-  document.getElementById("resp-inq-contact").textContent = contactParts || "No contact info provided";
-  document.getElementById("resp-inq-product").textContent = `Product: ${prod.title} (${inq.quantity || 1} unit)`;
+  document.getElementById("resp-inq-buyer").textContent = inq.buyerName || t("buyerDefaultName");
+  document.getElementById("resp-inq-contact").textContent = contactParts || t("noContactProvided");
+  document.getElementById("resp-inq-product").textContent = t("inquiryProductLineModal", { title: prodTitle, count: formatNumber(inq.quantity || 1) });
   document.getElementById("resp-inq-message").textContent = `"${inq.message || ""}"`;
   document.getElementById("resp-inq-status").value = normalizeEnquiryStatus(inq.status);
   document.getElementById("resp-inq-reply").value = inq.artisanReply || "";
@@ -4037,19 +4090,19 @@ function openEnquiryResponseModal(inq) {
       waLink.setAttribute("href", "#");
       waLink.removeAttribute("target");
       waLink.classList.add("opacity-60");
-      waLink.textContent = "WhatsApp (Disabled in Demo)";
+      waLink.textContent = t("waDisabledInDemoBtn");
       waLink.onclick = (ev) => {
         ev.preventDefault();
-        showToast("External WhatsApp & transaction actions are disabled in Demo Mode.", "warning");
+        showToast(t("demoExternalDisabledToast"), "warning");
       };
     } else {
       waLink.setAttribute(
         "href",
-        `https://wa.me/${rawPhone}?text=${encodeURIComponent(`Namaste ${inq.buyerName}, thank you for asking about "${prod.title}" on ARTISAN.`)}`
+        `https://wa.me/${rawPhone}?text=${encodeURIComponent(`Namaste ${inq.buyerName}, thank you for asking about "${prodTitle}" on ARTISAN.`)}`
       );
       waLink.setAttribute("target", "_blank");
       waLink.classList.remove("opacity-60");
-      waLink.textContent = "Open WhatsApp";
+      waLink.textContent = t("openWhatsappBtn");
       waLink.onclick = null;
       waLink.classList.toggle("hidden", !rawPhone);
     }
@@ -4061,15 +4114,15 @@ function openEnquiryResponseModal(inq) {
       mailLink.setAttribute("href", "#");
       mailLink.classList.remove("hidden");
       mailLink.classList.add("opacity-60");
-      mailLink.textContent = "Email (Disabled in Demo)";
+      mailLink.textContent = t("emailDisabledInDemoBtn");
       mailLink.onclick = (ev) => {
         ev.preventDefault();
-        showToast("External email dispatch is disabled in Demo Mode.", "warning");
+        showToast(t("demoExternalDisabledToast"), "warning");
       };
     } else if (inq.buyerEmail) {
-      mailLink.setAttribute("href", `mailto:${encodeURIComponent(inq.buyerEmail)}?subject=${encodeURIComponent(`Regarding ${prod.title} on ARTISAN`)}`);
+      mailLink.setAttribute("href", `mailto:${encodeURIComponent(inq.buyerEmail)}?subject=${encodeURIComponent(`Regarding ${prodTitle} on ARTISAN`)}`);
       mailLink.classList.remove("hidden", "opacity-60");
-      mailLink.textContent = "Email";
+      mailLink.textContent = t("emailBtn");
       mailLink.onclick = null;
     } else {
       mailLink.classList.add("hidden");
@@ -4088,22 +4141,23 @@ function buildInquiriesListHTML() {
   if (myInquiries.length === 0) {
     return `
       <div class="p-8 text-center bg-white rounded-2xl border border-[#E6E4DD] space-y-2">
-        <p class="font-serif font-bold text-[#292929]">No buyer enquiries found</p>
-        <p class="text-xs sm:text-sm text-[#5C5C57]">When buyers ask about your products, their enquiries appear here for you to reply.</p>
+        <p class="font-serif font-bold text-[#292929]">${t("noEnquiriesMatch")}</p>
+        <p class="text-xs sm:text-sm text-[#5C5C57]">${t("noEnquiriesMatchSub")}</p>
       </div>
     `;
   }
 
   const myProds = getMyProducts();
   return myInquiries.map(inq => {
-    const prod = myProds.find(p => p.id === inq.productId) || state.products.find(p => p.id === inq.productId) || { title: "Handcrafted Product", finalPrice: 0 };
+    const prod = myProds.find(p => p.id === inq.productId) || state.products.find(p => p.id === inq.productId);
+    const prodTitle = prod ? getLocalizedProductField(prod, "title", "titleRegional") : t("craftStudioCardFallback");
     const st = normalizeEnquiryStatus(inq.status);
     const badgeCls = st === "responded"
       ? "bg-[#DCE5C5] text-[#292929]"
       : st === "closed"
       ? "bg-[#F0EFF5] text-[#5C5C57]"
       : "bg-[#EBC5A9] text-[#292929]";
-    const badgeLabel = st === "responded" ? "Responded" : st === "closed" ? "Closed" : "New";
+    const badgeLabel = st === "responded" ? t("statusResponded") : st === "closed" ? t("statusClosed") : t("statusNew");
     const contactLine = [inq.buyerEmail, inq.buyerPhone, inq.buyerLocation].filter(Boolean).join(" • ");
 
     return `
@@ -4112,18 +4166,18 @@ function buildInquiriesListHTML() {
           <div class="flex flex-wrap items-center gap-2">
             <span class="font-serif font-bold text-[#292929] text-sm sm:text-base">${escapeHtml(inq.buyerName)}</span>
             <span class="text-xs px-2.5 py-0.5 rounded-full font-semibold ${badgeCls}">${badgeLabel}</span>
-            <span class="text-xs text-[#5C5C57]">${new Date(inq.createdAt).toLocaleDateString()}</span>
+            <span class="text-xs text-[#5C5C57]">${escapeHtml(formatDate(inq.createdAt))}</span>
           </div>
           <div class="text-xs sm:text-sm text-[#292929] font-medium">
-            Product: ${escapeHtml(prod.title)} • ${inq.quantity || 1} unit(s)
+            ${escapeHtml(t("inquiryProductLine", { title: prodTitle, count: formatNumber(inq.quantity || 1) }))}
           </div>
-          <div class="text-xs text-[#5C5C57]">${escapeHtml(contactLine || "India")}</div>
-          <p class="text-xs sm:text-sm text-[#292929] bg-[#FAFAF8] p-2.5 rounded-xl border border-[#E6E4DD]">"${escapeHtml(inq.message || "Interested in ordering")}"</p>
-          ${inq.artisanReply ? `<p class="text-xs text-[#3F4D22] font-medium">Your Reply: ${escapeHtml(inq.artisanReply)}</p>` : ""}
+          <div class="text-xs text-[#5C5C57]">${escapeHtml(contactLine || translateStateName("India"))}</div>
+          <p class="text-xs sm:text-sm text-[#292929] bg-[#FAFAF8] p-2.5 rounded-xl border border-[#E6E4DD]">"${escapeHtml(inq.message || t("inquiryInterestFallback"))}"</p>
+          ${inq.artisanReply ? `<p class="text-xs text-[#3F4D22] font-medium">${escapeHtml(t("inquiryYourReplyPrefix", { reply: inq.artisanReply }))}</p>` : ""}
         </div>
         <div class="flex items-center gap-2 flex-shrink-0">
           <button type="button" data-open-inq-resp="${inq.id}" class="px-4 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs font-semibold transition-colors cursor-pointer">
-            View & Respond
+            ${t("viewRespondBtn")}
           </button>
         </div>
       </div>
@@ -4141,17 +4195,17 @@ function renderArtisanStudio() {
   const studioCountEl = document.getElementById("studio-listings-count");
   const studioInqEl = document.getElementById("studio-inquiries-count");
 
-  if (studioName) studioName.textContent = state.authUser?.fullName || art.fullName || "Artisan";
+  if (studioName) studioName.textContent = state.authUser?.fullName || art.fullName || t("artisanDefaultName");
   if (studioTier) {
     studioTier.textContent = demo
-      ? (art.tierLabel || "T3 – Tier 3 Verified")
-      : (art.isVerified !== false ? "✓ Verified Artisan" : "Artisan Member");
+      ? getTierBadgeHTML(art.tierCode || "T3", { compact: false }).replace(/<[^>]+>/g, " ").trim()
+      : (art.isVerified !== false ? `✓ ${t("verifiedArtisanBadge")}` : t("artisanDefaultName"));
   }
   if (studioMeta) {
-    const loc = [art.districtVillage, art.state].filter(Boolean).join(", ") || "India";
+    const loc = [art.districtVillage, translateStateName(art.state)].filter(Boolean).join(", ") || translateStateName("India");
     studioMeta.textContent = demo
       ? `${art.craftSpecialty || "Jaipur Blue Pottery"} • ${loc} • ${art.shgName || "Kalakar Mahila SHG"}`
-      : `${loc} • ${art.yearsExperience ?? 1} Years Experience`;
+      : `${loc} • ${t("artisanYearsExperienceFull", { years: formatNumber(art.yearsExperience ?? 1) })}`;
   }
   if (studioAvatar) {
     studioAvatar.src = art.profileImage || (demo ? getMeeraAvatarDataUrl() : assetUrl("./assets/sitadevi_profile.webp"));
@@ -4159,8 +4213,8 @@ function renderArtisanStudio() {
 
   const myProds = getMyProducts();
   const myInqs = getMyInquiries();
-  if (studioCountEl) studioCountEl.textContent = String(myProds.length);
-  if (studioInqEl) studioInqEl.textContent = String(myInqs.length);
+  if (studioCountEl) studioCountEl.textContent = formatNumber(myProds.length);
+  if (studioInqEl) studioInqEl.textContent = formatNumber(myInqs.length);
 
   const inquiriesPageList = document.getElementById("inquiries-page-list");
   const inquiriesHTML = buildInquiriesListHTML();
@@ -4201,11 +4255,11 @@ function setupArtisanProfileEditor() {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith("image/")) {
-      showToast("Please select a valid image file (JPG, PNG, WebP).", "error");
+      showToast(t("invalidImageToast"), "error");
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      showToast("Profile photo must be under 5MB.", "error");
+      showToast(t("profilePhotoLimitToast"), "error");
       return;
     }
     const reader = new FileReader();
@@ -4226,7 +4280,7 @@ function setupArtisanProfileEditor() {
     e.preventDefault();
     const fullName = document.getElementById("prof-full-name")?.value.trim();
     if (!fullName || fullName.length < 2) {
-      showToast("Please enter your full name.", "warning");
+      showToast(t("enterFullNameToast"), "warning");
       return;
     }
 
@@ -4249,7 +4303,7 @@ function setupArtisanProfileEditor() {
       saveDemoProfile(patch);
       state.currentArtisan = { ...state.currentArtisan, ...patch };
       if (state.authUser) state.authUser.fullName = patch.fullName;
-      showToast("Demo artisan profile updated locally (real profiles unchanged).", "success");
+      showToast(t("demoProfileUpdatedToast"), "success");
       renderDashboard();
       renderArtisanProfilePage();
       renderArtisanStudio();
@@ -4282,7 +4336,7 @@ function setupArtisanProfileEditor() {
       // ignore
     }
 
-    showToast("Artisan profile updated!", "success");
+    showToast(t("profileUpdatedToast"), "success");
     renderDashboard();
     renderArtisanProfilePage();
   });
@@ -4314,12 +4368,12 @@ function renderArtisanProfilePage() {
 
   const artisanProducts = getMyProducts().filter(p => p.status !== "draft" && p.isApprovedByArtisan !== false);
   if (artisanProducts.length === 0) {
-    profileGrid.innerHTML = `<div class="col-span-full p-6 bg-white rounded-2xl border border-[#E6E4DD] text-xs text-[#5C5C57] text-center">No published products yet. Publish a product to show it on your public artisan page.</div>`;
+    profileGrid.innerHTML = `<div class="col-span-full p-6 bg-white rounded-2xl border border-[#E6E4DD] text-xs text-[#5C5C57] text-center">${t("noPublishedPreview")}</div>`;
     return;
   }
 
   profileGrid.innerHTML = artisanProducts.map(p => {
-    const localizedTitle = (p.titleRegional && p.titleRegional[state.currentLang]) || p.title;
+    const localizedTitle = getLocalizedProductField(p, "title", "titleRegional");
     return `
       <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
         <div class="aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
@@ -4327,10 +4381,10 @@ function renderArtisanProfilePage() {
         </div>
         <div class="p-4 flex-1 flex flex-col justify-between gap-2">
           <div>
-            <div class="text-xs text-[#3F4D22] font-semibold uppercase mb-1">${escapeHtml(p.category)}</div>
+            <div class="text-xs text-[#3F4D22] font-semibold uppercase mb-1">${escapeHtml(translateCategoryName(p.category))}</div>
             <h4 class="font-serif font-bold text-[#292929] text-sm line-clamp-2">${escapeHtml(localizedTitle)}</h4>
           </div>
-          <div class="font-serif text-base font-bold text-[#292929]">₹${Number(p.finalPrice).toLocaleString("en-IN")}</div>
+          <div class="font-serif text-base font-bold text-[#292929]">${formatCurrency(Number(p.finalPrice))}</div>
         </div>
       </div>
     `;
@@ -4369,15 +4423,15 @@ async function renderPublicArtisanPage(artisanId) {
   if (!artisan || (artisan.isPublic === false && state.authUser?.id !== artisan.id)) {
     container.innerHTML = `
       <div class="bg-white rounded-3xl border border-[#E6E4DD] p-10 text-center space-y-3">
-        <h1 class="font-serif text-2xl font-bold text-[#292929]">Artisan Profile Unavailable</h1>
-        <p class="text-sm text-[#5C5C57]">This profile may be set to private or does not exist.</p>
-        <a href="/explore" data-route="/explore" class="inline-block px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-sm font-semibold">Explore Crafts</a>
+        <h1 class="font-serif text-2xl font-bold text-[#292929]">${t("artisanProfileUnavailable")}</h1>
+        <p class="text-sm text-[#5C5C57]">${t("artisanProfilePrivateNote")}</p>
+        <a href="/explore" data-route="/explore" class="inline-block px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-sm font-semibold">${t("navExplore")}</a>
       </div>
     `;
     return;
   }
 
-  const locationStr = [artisan.districtVillage, artisan.state].filter(Boolean).join(", ") || "India";
+  const locationStr = [artisan.districtVillage, translateStateName(artisan.state)].filter(Boolean).join(", ") || translateStateName("India");
   const rawPhone = (artisan.phone || "").replace(/\D/g, "");
   const waText = encodeURIComponent(`Namaste ${artisan.fullName}! I saw your craft profile on ARTISAN and would love to know more.`);
   const tierHtml = getTierBadgeHTML(artisan.tierCode || (isDemoProfile ? "T3" : "T2"), { showHelpTrigger: true });
@@ -4390,51 +4444,52 @@ async function renderPublicArtisanPage(artisanId) {
           <span class="px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">${escapeHtml(artisan.craftSpecialty || "Indian Handicrafts")}</span>
           ${tierHtml}
           <span class="px-3 py-1 rounded-full bg-[#FAFAF8] border border-[#E6E4DD] text-[#5C5C57] text-xs font-medium">${escapeHtml(locationStr)}</span>
-          ${artisan.yearsExperience ? `<span class="px-3 py-1 rounded-full bg-[#EBC5A9]/60 text-[#292929] text-xs font-medium">${artisan.yearsExperience} Years Experience</span>` : ""}
+          ${artisan.yearsExperience ? `<span class="px-3 py-1 rounded-full bg-[#EBC5A9]/60 text-[#292929] text-xs font-medium">${t("artisanYearsExperienceFull", { years: formatNumber(artisan.yearsExperience) })}</span>` : ""}
         </div>
         <h1 class="font-serif text-2xl sm:text-4xl font-bold text-[#292929]">${escapeHtml(artisan.fullName)}</h1>
         ${artisan.bio ? `<p class="text-sm sm:text-base text-[#292929] leading-relaxed">${escapeHtml(artisan.bio)}</p>` : ""}
         ${artisan.craftTradition ? `
           <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD]">
-            <div class="text-xs font-semibold uppercase tracking-wide text-[#3F4D22] mb-1">Traditional Craft Story</div>
+            <div class="text-xs font-semibold uppercase tracking-wide text-[#3F4D22] mb-1">${t("tradCraftStoryLabel")}</div>
             <p class="text-xs sm:text-sm text-[#5C5C57] leading-relaxed">${escapeHtml(artisan.craftTradition)}</p>
           </div>
         ` : ""}
         <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-1">
           ${isDemoProfile
-            ? `<span class="px-4 py-2 rounded-xl bg-[#EBC5A9]/70 text-[#292929] text-xs font-semibold">DEMO MODE – External WhatsApp &amp; phone calls disabled</span>`
-            : `${rawPhone ? `<a href="https://wa.me/${rawPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs sm:text-sm font-semibold">Message on WhatsApp</a>` : ""}
-               ${artisan.phone ? `<a href="tel:${escapeHtml(artisan.phone)}" class="px-5 py-2.5 rounded-xl bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] text-xs sm:text-sm font-semibold">Call Artisan</a>` : ""}`}
+            ? `<span class="px-4 py-2 rounded-xl bg-[#EBC5A9]/70 text-[#292929] text-xs font-semibold">${t("demoWaDisabledNote")}</span>`
+            : `${rawPhone ? `<a href="https://wa.me/${rawPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs sm:text-sm font-semibold">${t("messageWhatsappBtn")}</a>` : ""}
+               ${artisan.phone ? `<a href="tel:${escapeHtml(artisan.phone)}" class="px-5 py-2.5 rounded-xl bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] text-xs sm:text-sm font-semibold">${t("callArtisanBtn")}</a>` : ""}`}
         </div>
       </div>
     </div>
 
     <div class="space-y-4">
-      <h2 class="font-serif text-2xl font-bold text-[#292929]">Crafts by ${escapeHtml(artisan.fullName)} (${artisanProducts.length})</h2>
+      <h2 class="font-serif text-2xl font-bold text-[#292929]">${t("craftsByArtisanHeading", { name: escapeHtml(artisan.fullName) })} (${formatNumber(artisanProducts.length)})</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         ${artisanProducts.length === 0
-          ? `<div class="col-span-full p-8 bg-white rounded-2xl border border-[#E6E4DD] text-center text-sm text-[#5C5C57]">No published products listed yet.</div>`
+          ? `<div class="col-span-full p-8 bg-white rounded-2xl border border-[#E6E4DD] text-center text-sm text-[#5C5C57]">${t("noPublishedByArtisanYet")}</div>`
           : artisanProducts.map(p => {
+              const pLocalizedTitle = getLocalizedProductField(p, "title", "titleRegional");
               const pTierHtml = getTierBadgeHTML(p.tier || artisan.tierCode || "T3", { showHelpTrigger: true, compact: true });
               const vHref = buildVerifyHref(p);
               return `
               <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
                 <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
-                  <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(p.title)}" class="w-full h-full object-cover" />
+                  <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(pLocalizedTitle)}" class="w-full h-full object-cover" />
                   <div class="absolute top-2.5 left-2.5">${pTierHtml}</div>
                 </div>
                 <div class="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div>
-                    <div class="text-xs font-semibold text-[#3F4D22] uppercase">${escapeHtml(p.category)}</div>
-                    <h3 class="font-serif font-bold text-sm text-[#292929] line-clamp-2 mt-0.5">${escapeHtml(p.title)}</h3>
-                    <div class="text-xs text-[#5C5C57] mt-1">${escapeHtml(p.leadTime || "Made to order, 7–10 days")}</div>
+                    <div class="text-xs font-semibold text-[#3F4D22] uppercase">${escapeHtml(translateCategoryName(p.category))}</div>
+                    <h3 class="font-serif font-bold text-sm text-[#292929] line-clamp-2 mt-0.5">${escapeHtml(pLocalizedTitle)}</h3>
+                    <div class="text-xs text-[#5C5C57] mt-1">${escapeHtml(p.leadTime || t("leadTimeDefault"))}</div>
                   </div>
                   <div class="flex items-center justify-between pt-2 border-t border-[#E6E4DD]">
                     <div>
-                      <span class="font-serif font-bold text-base text-[#292929] block">₹${Number(p.finalPrice).toLocaleString("en-IN")}</span>
-                      <a href="${vHref}" data-route="${vHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">Verify Seal →</a>
+                      <span class="font-serif font-bold text-base text-[#292929] block">${formatCurrency(Number(p.finalPrice))}</span>
+                      <a href="${vHref}" data-route="${vHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">${t("verifySealLink")}</a>
                     </div>
-                    <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="px-3.5 py-1.5 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] text-xs font-semibold">View</a>
+                    <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="px-3.5 py-1.5 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] text-xs font-semibold">${t("btnView")}</a>
                   </div>
                 </div>
               </div>
@@ -4467,15 +4522,15 @@ function setupHelpSupport() {
       });
       if (!res.ok || !isJsonResponse(res)) throw new Error("Failed");
       if (feedback) {
-        feedback.textContent = "Your message has been sent! Our support team will reply soon.";
+        feedback.textContent = t("supportSentBanner");
         feedback.className = "text-xs p-3 rounded-xl bg-[#DCE5C5] text-[#292929] font-medium";
         feedback.classList.remove("hidden");
       }
       msgInput.value = "";
-      showToast("Support message sent!", "success");
+      showToast(t("supportSentToast"), "success");
     } catch {
       if (feedback) {
-        feedback.textContent = "Could not send online right now. Please try again later.";
+        feedback.textContent = t("supportOfflineBanner");
         feedback.className = "text-xs p-3 rounded-xl bg-[#EBC5A9] text-[#292929] font-medium";
         feedback.classList.remove("hidden");
       }
@@ -4500,7 +4555,7 @@ function renderSettingsPage() {
       const mobileNumber = acctMobile?.value.trim() || "";
       const email = acctEmail?.value.trim() || "";
       if (fullName.length < 2 || mobileNumber.length < 8 || !email.includes("@")) {
-        showToast("Please enter a valid name, mobile number, and email.", "warning");
+        showToast(t("validAccountDetailsToast"), "warning");
         return;
       }
       const res = await authService.updateAccount({ fullName, mobileNumber, email });
@@ -4509,10 +4564,10 @@ function renderSettingsPage() {
           state.authUser = { ...state.authUser, fullName, mobileNumber, email };
         }
         state.currentArtisan = { ...state.currentArtisan, fullName, phone: mobileNumber, email };
-        showToast("Account details saved.", "success");
+        showToast(t("accountDetailsSavedToast"), "success");
         renderDashboard();
       } else {
-        showToast(res.error || "Could not update account.", "error");
+        showToast(res.error || t("passwordChangeErrToast"), "error");
       }
     };
   }
@@ -4525,18 +4580,18 @@ function renderSettingsPage() {
       const newPass = document.getElementById("settings-new-password")?.value || "";
       const msgBox = document.getElementById("settings-password-msg");
       if (newPass.length < 8) {
-        showToast("New password must be at least 8 characters.", "warning");
+        showToast(t("passwordMin8Toast"), "warning");
         return;
       }
       const res = await authService.changePassword(curPass, newPass);
       if (msgBox) {
-        msgBox.textContent = res.success ? "Password changed successfully." : (res.error || "Could not change password.");
+        msgBox.textContent = res.success ? t("passwordChangedOkToast") : (res.error || t("passwordChangeErrToast"));
         msgBox.className = `text-xs p-3 rounded-xl font-medium ${res.success ? "bg-[#DCE5C5] text-[#292929]" : "bg-[#EBC5A9] text-[#292929]"}`;
         msgBox.classList.remove("hidden");
       }
       if (res.success) {
         passForm.reset();
-        showToast("Password updated!", "success");
+        showToast(t("passwordUpdatedToast"), "success");
       }
     };
   }
@@ -4561,28 +4616,12 @@ function renderSettingsPage() {
       // ignore
     }
     authService.updateAccount(payload);
-    showToast("Notification preference saved.", "info");
+    showToast(t("notifPrefsSavedToast"), "info");
   };
   if (notifEnq) notifEnq.onchange = saveNotifPrefs;
   if (notifTips) notifTips.onchange = saveNotifPrefs;
 
-  const settingsLang = document.getElementById("settings-lang-select");
-  if (settingsLang) {
-    settingsLang.innerHTML = SUPPORTED_LANGUAGES.map(
-      l => `<option value="${l.code}" ${l.code === state.currentLang ? "selected" : ""}>${l.name} (${l.label})</option>`
-    ).join("");
-    settingsLang.onchange = (e) => {
-      state.currentLang = e.target.value;
-      const topSelect = document.getElementById("lang-select");
-      if (topSelect) topSelect.value = state.currentLang;
-      applyTranslations();
-      syncAdvisorLangToggle();
-      renderDashboard();
-      renderCatalog();
-      renderArtisanStudio();
-      showToast("Language updated.", "info");
-    };
-  }
+  syncAllLanguageControls(getLanguage());
 
   const contrastToggle = document.getElementById("settings-contrast-toggle");
   if (contrastToggle) {
@@ -4616,7 +4655,7 @@ function renderSettingsPage() {
     syncBtn.onclick = () => {
       saveLocalProducts();
       saveLocalInquiries();
-      showToast("All saved products and enquiries are backed up on this device.", "success");
+      showToast(t("backupSyncedToast"), "success");
     };
   }
 
@@ -4626,7 +4665,7 @@ function renderSettingsPage() {
       await authService.logout();
       state.authUser = null;
       syncPublicAuthHeader();
-      showToast("You have been logged out.", "info");
+      showToast(t("loggedOutToast"), "info");
       navigateAndRender("/");
     };
   }
@@ -4638,14 +4677,20 @@ function renderSettingsPage() {
 let aiChatHistory = [];
 
 function syncAdvisorLangToggle() {
+  const active = getLanguage();
   const btnEn = document.getElementById("advisor-lang-en");
   const btnHi = document.getElementById("advisor-lang-hi");
+  const chatInput = document.getElementById("ai-chat-input");
+  if (chatInput) {
+    chatInput.setAttribute("placeholder", t("advisorChatPlaceholder", { lang: getLangMeta(active).nativeName }));
+  }
   if (!btnEn || !btnHi) return;
-  const isHi = state.currentLang === "hi";
+  const isHi = active === "hi";
+  const isEn = active === "en";
   btnHi.classList.toggle("bg-[#B8C77B]", isHi);
   btnHi.classList.toggle("text-[#292929]", isHi);
-  btnEn.classList.toggle("bg-[#B8C77B]", !isHi);
-  btnEn.classList.toggle("text-[#292929]", !isHi);
+  btnEn.classList.toggle("bg-[#B8C77B]", isEn);
+  btnEn.classList.toggle("text-[#292929]", isEn);
 }
 
 function setupAIChatAdvisor() {
@@ -4661,21 +4706,13 @@ function setupAIChatAdvisor() {
   syncAdvisorLangToggle();
 
   btnEn?.addEventListener("click", () => {
-    state.currentLang = "en";
-    const topSelect = document.getElementById("lang-select");
-    if (topSelect) topSelect.value = "en";
-    applyTranslations();
-    syncAdvisorLangToggle();
-    showToast("Advisor set to English", "info");
+    setLanguage("en");
+    showToast(t("advisorSetToLangToast", { lang: getLangMeta("en").nativeName }), "info");
   });
 
   btnHi?.addEventListener("click", () => {
-    state.currentLang = "hi";
-    const topSelect = document.getElementById("lang-select");
-    if (topSelect) topSelect.value = "hi";
-    applyTranslations();
-    syncAdvisorLangToggle();
-    showToast("सलाहकार अब हिन्दी में उत्तर देंगे", "info");
+    setLanguage("hi");
+    showToast(t("advisorSetToLangToast", { lang: getLangMeta("hi").nativeName }), "info");
   });
 
   promptChips.forEach(chip => {
@@ -4707,12 +4744,12 @@ function setupAIChatAdvisor() {
             AI
           </div>
           <div class="bg-white p-4 rounded-2xl rounded-tl-xs border border-[#DDD3C3] text-xs sm:text-sm text-[#34332F] space-y-2 leading-relaxed">
-            <div class="font-serif font-bold text-[#414A37]">Started a fresh conversation.</div>
-            <p class="text-[#66625A] text-xs">Ask any question in English or Hindi about fair pricing, craft stories, or connecting with buyers.</p>
+            <div class="font-serif font-bold text-[#414A37]">${t("advisorFreshTitle")}</div>
+            <p class="text-[#66625A] text-xs">${t("advisorFreshDesc")}</p>
           </div>
         </div>
       `;
-      showToast("Started a new chat", "info");
+      showToast(t("advisorStartedNewToast"), "info");
     });
   }
 
@@ -4720,16 +4757,16 @@ function setupAIChatAdvisor() {
     micBtn.addEventListener("click", () => {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        showToast("Voice input is not supported in this browser. Please type your question.", "info");
+        showToast(t("voiceNotSupportedToast"), "info");
         return;
       }
       try {
         const recognition = new SpeechRecognition();
-        recognition.lang = state.currentLang === "hi" ? "hi-IN" : "en-IN";
+        recognition.lang = getSpeechLang();
         recognition.interimResults = false;
 
         micBtn.classList.add("bg-[#B9674B]", "text-white", "animate-pulse");
-        showToast("Listening... Please speak your question", "info");
+        showToast(t("voiceChatListeningToast", { lang: getLangMeta().nativeName }), "info");
 
         recognition.onresult = (event) => {
           const transcript = event.results[0][0].transcript;
@@ -4741,7 +4778,7 @@ function setupAIChatAdvisor() {
 
         recognition.onerror = () => {
           micBtn.classList.remove("bg-[#B9674B]", "text-white", "animate-pulse");
-          showToast("Voice input stopped.", "info");
+          showToast(t("voiceChatStoppedToast"), "info");
         };
 
         recognition.onend = () => {
@@ -4780,7 +4817,7 @@ async function submitAIChatMessage(messageText) {
       body: JSON.stringify({
         message: messageText,
         history: aiChatHistory,
-        language: state.currentLang
+        language: getLanguage()
       })
     }, 4000);
 
@@ -4791,7 +4828,7 @@ async function submitAIChatMessage(messageText) {
     const data = await res.json();
     if (chatLoading) chatLoading.classList.add("hidden");
 
-    const reply = data.reply || data.error || "Sorry, I could not answer right now. Please try again.";
+    const reply = data.reply || data.error || t("advisorOfflineErr");
 
     aiChatHistory.push({ role: "user", text: messageText });
     aiChatHistory.push({ role: "model", text: reply });
@@ -4806,8 +4843,8 @@ async function submitAIChatMessage(messageText) {
       </div>
       <div class="bg-white p-4 rounded-2xl rounded-tl-xs border border-[#E6E4DD] text-xs sm:text-sm text-[#292929] space-y-2 leading-relaxed">
         <div class="flex items-center justify-between text-xs text-[#5C5C57] border-b border-[#E6E4DD] pb-1.5 mb-1 font-medium">
-          <span>Artisan Advisor</span>
-          <button type="button" class="btn-copy-chat hover:text-[#292929] cursor-pointer" title="Copy answer">Copy</button>
+          <span>${t("advisorTitleLabel")}</span>
+          <button type="button" class="btn-copy-chat hover:text-[#292929] cursor-pointer" title="${escapeHtml(t("copyAnswerTitle"))}">${t("copyBtn")}</button>
         </div>
         <div class="chat-reply-content">
           ${formattedReply}
@@ -4819,8 +4856,8 @@ async function submitAIChatMessage(messageText) {
     if (copyBtn) {
       copyBtn.addEventListener("click", () => {
         navigator.clipboard.writeText(reply);
-        copyBtn.textContent = "Copied!";
-        setTimeout(() => { copyBtn.textContent = "Copy"; }, 2000);
+        copyBtn.textContent = t("copiedBtn");
+        setTimeout(() => { copyBtn.textContent = t("copyBtn"); }, 2000);
       });
     }
 
@@ -4836,9 +4873,13 @@ async function submitAIChatMessage(messageText) {
         return qLower.split(/\s+/).some((w) => w.length > 3 && hay.includes(w));
       }) || qaList[0];
 
-      const sampleReply = state.currentLang === "hi"
-        ? (matched?.answerHi || matched?.answer || "**डेमो सलाहकार (नमूना सुझाव):** जयपुर ब्लू पॉटरी के लिए अपनी लागत (क्वार्ट्ज़ मिट्टी + कोबाल्ट ग्लेज़ + भट्टी ईंधन) और राजस्थान न्यूनतम मजदूरी को Fair Pricing टैब में जोड़कर सुरक्षित बिक्री मूल्य तय करें। SHG थोक ऑर्डर के लिए बैच डिलीवरी 7–10 दिन रखें।")
-        : (matched?.answerEn || matched?.answer || "**Demo Mode Advisor (Sample Guidance):** For Jaipur Blue Pottery, include quartz powder, cobalt glaze, kiln fuel, and your daily labour hours inside the Fair Pricing tab so your selling price stays within the ₹950–₹2,400 cluster band.");
+      const lang = getLanguage();
+      const sampleReply =
+        matched?.answerRegional?.[lang] ||
+        (lang === "hi" ? matched?.answerHi : null) ||
+        matched?.answerEn ||
+        matched?.answer ||
+        t("advisorWelcomeDesc");
       aiChatHistory.push({ role: "user", text: messageText });
       aiChatHistory.push({ role: "model", text: sampleReply });
       const demoBubble = document.createElement("div");
@@ -4846,7 +4887,7 @@ async function submitAIChatMessage(messageText) {
       demoBubble.innerHTML = `
         <div class="w-8 h-8 rounded-xl bg-[#B8C77B] text-[#292929] flex items-center justify-center text-xs font-bold flex-shrink-0">AI</div>
         <div class="bg-white p-4 rounded-2xl rounded-tl-xs border border-[#E6E4DD] text-xs sm:text-sm text-[#292929] space-y-2 leading-relaxed">
-          <div class="text-xs text-[#3F4D22] border-b border-[#E6E4DD] pb-1 font-semibold">Artisan Advisor · Offline Demo Answer (4s fallback)</div>
+          <div class="text-xs text-[#3F4D22] border-b border-[#E6E4DD] pb-1 font-semibold">${t("advisorOfflineLabel")}</div>
           <div class="chat-reply-content">${formatMarkdownSimple(sampleReply)}</div>
         </div>`;
       chatMessages.appendChild(demoBubble);
@@ -4860,7 +4901,7 @@ async function submitAIChatMessage(messageText) {
         !
       </div>
       <div class="bg-[#EBC5A9]/50 p-4 rounded-2xl rounded-tl-xs border border-[#EBC5A9] text-xs sm:text-sm text-[#292929] leading-relaxed">
-        Could not connect to the AI Advisor right now. Please make sure the server is running and try again.
+        ${t("advisorOfflineErr")}
       </div>
     `;
     chatMessages.appendChild(errBubble);

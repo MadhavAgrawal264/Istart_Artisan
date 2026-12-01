@@ -1,5 +1,7 @@
 import QRCode from "qrcode";
 import { buildVerificationUrl } from "./services/provenance.ts";
+import { t, formatCurrency, formatNumber, getLocalizedProductField } from "./i18n/index.ts";
+import { translateCategoryName, translateStateName } from "./i18n/catalog-labels.ts";
 
 /**
  * Artisan Canvas & Studio Enhancement Tools
@@ -191,7 +193,10 @@ export function generateMarketStallCard(product, artisan, callback) {
     ctx.stroke();
 
     // 4. GI Tag / Origin Badge
-    const badgeText = product.hasGiTag ? `✓ GI TAG CERTIFIED • ${product.originState || "INDIA"}` : `HANDMADE • ${product.originState || "INDIA"}`;
+    const localizedOrigin = translateStateName(product.originState || "India");
+    const badgeText = product.hasGiTag
+      ? `✓ ${t("giCertified")} • ${localizedOrigin}`
+      : `${t("handmadeBadge")} • ${localizedOrigin}`;
     ctx.fillStyle = "#ea580c";
     ctx.beginPath();
     ctx.roundRect ? ctx.roundRect(imgX + 20, imgY + 20, 240, 34, 8) : ctx.rect(imgX + 20, imgY + 20, 240, 34);
@@ -205,13 +210,14 @@ export function generateMarketStallCard(product, artisan, callback) {
     ctx.fillStyle = "#1c1917";
     ctx.font = "bold 24px sans-serif";
     ctx.textAlign = "left";
-    wrapText(ctx, product.title, 50, 625, 700, 30);
+    const localizedTitle = getLocalizedProductField(product, "title", "titleRegional");
+    wrapText(ctx, localizedTitle, 50, 625, 700, 30);
 
     // 6. Craft Category & Materials
     ctx.fillStyle = "#78716c";
     ctx.font = "16px sans-serif";
     const mats = Array.isArray(product.materials) ? product.materials.join(" • ") : product.materials;
-    ctx.fillText(`Category: ${product.category} | Materials: ${mats || "Natural"}`, 50, 695);
+    ctx.fillText(`${translateCategoryName(product.category)} | ${t("canvasMaterialsPrefix", { materials: mats || "-" })}`, 50, 695);
 
     // 7. Divider Line
     ctx.strokeStyle = "#e7e5e4";
@@ -232,15 +238,15 @@ export function generateMarketStallCard(product, artisan, callback) {
 
     ctx.fillStyle = "#9a3412";
     ctx.font = "14px sans-serif";
-    ctx.fillText("FAIR DIRECT PRICE", 70, 775);
+    ctx.fillText(t("canvasFairDirectPrice"), 70, 775);
 
     ctx.fillStyle = "#c2410c";
     ctx.font = "bold 36px sans-serif";
-    ctx.fillText(`₹${Number(product.finalPrice).toLocaleString("en-IN")}`, 70, 818);
+    ctx.fillText(formatCurrency(Number(product.finalPrice)), 70, 818);
 
     ctx.fillStyle = "#15803d";
     ctx.font = "bold 13px sans-serif";
-    ctx.fillText("✓ 100% Goes Directly to Artisan", 70, 844);
+    ctx.fillText(t("canvasNoMiddlemen"), 70, 844);
 
     // 9. Artisan Profile Box (Right)
     ctx.fillStyle = "#f8fafc";
@@ -253,16 +259,16 @@ export function generateMarketStallCard(product, artisan, callback) {
 
     ctx.fillStyle = "#64748b";
     ctx.font = "13px sans-serif";
-    ctx.fillText("MASTER ARTISAN", 420, 772);
+    ctx.fillText(t("canvasMasterArtisan"), 420, 772);
 
     ctx.fillStyle = "#0f172a";
     ctx.font = "bold 18px sans-serif";
-    ctx.fillText(artisan.fullName || "Heritage Artisan", 420, 800);
+    ctx.fillText(artisan.fullName || t("verifyDefaultMaker"), 420, 800);
 
     ctx.fillStyle = "#475569";
     ctx.font = "14px sans-serif";
-    ctx.fillText(`${artisan.districtVillage || artisan.state} • ${artisan.yearsExperience || 10}+ Yrs Exp`, 420, 826);
-    ctx.fillText(`UPI: ${artisan.upiId || "Available on order"}`, 420, 848);
+    ctx.fillText(`${artisan.districtVillage || artisan.state} • ${t("canvasYrsExp", { years: formatNumber(artisan.yearsExperience || 10) })}`, 420, 826);
+    ctx.fillText(t("canvasUpiPrefix", { upi: artisan.upiId || t("canvasAvailableOnOrder") }), 420, 848);
 
     // 10. Real Scannable QR Code & Direct Market Linkage Footer
     ctx.fillStyle = "#1e293b";
@@ -272,13 +278,13 @@ export function generateMarketStallCard(product, artisan, callback) {
 
     ctx.fillStyle = "#f8fafc";
     ctx.font = "bold 20px sans-serif";
-    ctx.fillText("Scan QR to Verify Provenance Seal", 250, 935);
+    ctx.fillText(t("canvasScanQrTitle"), 250, 935);
 
     ctx.fillStyle = "#cbd5e1";
     ctx.font = "15px sans-serif";
-    ctx.fillText("• Ed25519 Signed Material & Tier Record", 250, 968);
-    ctx.fillText("• Verify Authentic Craft Heritage & GI Tag", 250, 996);
-    ctx.fillText(`• Contact: ${artisan.phone || "Available via ARTISAN"}`, 250, 1024);
+    ctx.fillText(t("canvasQrBullet1"), 250, 968);
+    ctx.fillText(t("canvasQrBullet2"), 250, 996);
+    ctx.fillText(t("canvasContactPrefix", { contact: artisan.phone || t("canvasAvailableVia") }), 250, 1024);
 
     const verifyUrl = product.provenanceUrl || buildVerificationUrl(product.id || "craft-item", product.provenanceSig || "");
     drawRealQRCode(ctx, 80, 905, 140, verifyUrl).then(() => {

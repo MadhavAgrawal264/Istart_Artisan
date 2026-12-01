@@ -7,6 +7,8 @@
  * Designed specifically for rural creators with limited digital or textual literacy.
  */
 
+import { getSpeechLang, t } from "../i18n/index.ts";
+
 /**
  * Text-to-Speech Assistant for Village Creators
  */
@@ -16,13 +18,18 @@ export class VillageAudioAssistant {
   private activeAudioButton: HTMLElement | null = null;
   private preferredLang: string;
 
-  constructor(preferredLang = "hi-IN") {
-    this.preferredLang = preferredLang;
+  constructor(preferredLang?: string) {
+    this.preferredLang = preferredLang || getSpeechLang();
 
-    if (typeof window !== "undefined" && "speechSynthesis" in window) {
-      this.synth = window.speechSynthesis;
-    } else {
-      console.warn("[Speech] Web Speech API (speechSynthesis) is not supported in this browser.");
+    if (typeof window !== "undefined") {
+      if ("speechSynthesis" in window) {
+        this.synth = window.speechSynthesis;
+      } else {
+        console.warn("[Speech] Web Speech API (speechSynthesis) is not supported in this browser.");
+      }
+      window.addEventListener("languagechange", () => {
+        this.preferredLang = getSpeechLang();
+      });
     }
   }
 
@@ -70,8 +77,14 @@ export class VillageAudioAssistant {
    * @param sourceButton Optional triggering button element to apply pulse animation.
    */
   public speak(text: string, sourceButton?: HTMLElement): void {
+    this.preferredLang = getSpeechLang();
     if (!this.synth) {
       console.warn("[Speech] Cannot speak: SpeechSynthesis is unavailable.");
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("artisan-toast", {
+          detail: { message: t("ttsNotSupportedToast"), type: "info" },
+        }));
+      }
       return;
     }
 

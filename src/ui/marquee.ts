@@ -1,3 +1,5 @@
+import { t } from "../i18n/index.ts";
+
 const HERITAGE_CRAFTS = [
   { en: "Blue Pottery", hi: "नीली पॉटरी" },
   { en: "Bandhani", hi: "बंधेज" },
@@ -49,11 +51,17 @@ export function initCraftMarquee(): void {
 
   const singleSet = renderItemsHtml();
   host.innerHTML = `
-    <div class="marquee-viewport overflow-hidden" tabindex="0" aria-label="Indian heritage crafts featured on ARTISAN">
+    <div class="marquee-viewport overflow-hidden" tabindex="0" aria-label="${t("marqueeAriaLabel")}">
       <div class="marquee-track items-center gap-3 py-1">
         <div class="flex items-center gap-3 shrink-0">${singleSet}</div>
         <div class="flex items-center gap-3 shrink-0" aria-hidden="true">${singleSet}</div>
       </div>
     </div>
   `;
+}
+
+if (typeof window !== "undefined") {
+  window.addEventListener("languagechange", () => {
+    initCraftMarquee();
+  });
 }

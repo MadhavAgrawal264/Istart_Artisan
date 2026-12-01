@@ -17,6 +17,7 @@ import { SupabaseArtisanService } from "../services/supabase.ts";
 import { renderFinancialTimelineHTML } from "./milestone-timeline.ts";
 import { authService } from "../services/auth.ts";
 import { resolveApiUrl, assetUrl } from "../router.ts";
+import { t, formatCurrency, formatNumber, getSpeechLang } from "../i18n/index.ts";
 
 export function renderMaterialPricingWizardHTML(): string {
   const defaultTimelineHTML = renderFinancialTimelineHTML("listed");
@@ -27,16 +28,16 @@ export function renderMaterialPricingWizardHTML(): string {
       <!-- Page Header & Sync Status -->
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#292929]">Fair Pricing Assistant</h1>
-          <p class="text-xs sm:text-sm text-[#5C5C57] mt-1">Add up your materials, time, and expenses to find a selling price that covers all your costs.</p>
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#292929]">${t("pricingAssistantTitle")}</h1>
+          <p class="text-xs sm:text-sm text-[#5C5C57] mt-1">${t("pricingAssistantSub")}</p>
         </div>
 
         <div id="sync-status-banner" class="rounded-xl px-3.5 py-2 bg-[#DCE5C5] border border-[#B8C77B] flex items-center gap-2.5 text-xs self-start sm:self-auto">
           <span id="sync-status-indicator" class="w-2.5 h-2.5 rounded-full bg-[#3F4D22] pulse-subtle"></span>
-          <span id="sync-status-text" class="font-semibold text-[#292929]">Saved & Ready</span>
-          <span id="offline-queue-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#EBC5A9] text-[#292929]">0 Saved</span>
+          <span id="sync-status-text" class="font-semibold text-[#292929]">${t("syncSavedReady")}</span>
+          <span id="offline-queue-badge" class="hidden px-2 py-0.5 rounded-full text-[11px] font-bold bg-[#EBC5A9] text-[#292929]">0</span>
           <button type="button" id="btn-force-sync" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-[#292929] border border-[#E6E4DD] cursor-pointer">
-            Sync Now
+            ${t("syncBtnNow")}
           </button>
         </div>
       </div>
@@ -47,15 +48,15 @@ export function renderMaterialPricingWizardHTML(): string {
         <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-7 border border-[#E6E4DD] shadow-xs space-y-5">
           <div class="flex items-center justify-between pb-3 border-b border-[#E6E4DD]">
             <div>
-              <h2 class="text-lg sm:text-xl font-bold text-[#292929] font-serif">Your Costs & Time</h2>
-              <p class="text-xs text-[#5C5C57]">Enter every expense in simple rupees (₹)</p>
+              <h2 class="text-lg sm:text-xl font-bold text-[#292929] font-serif">${t("wizardHeading")}</h2>
+              <p class="text-xs text-[#5C5C57]">${t("wizardSub")}</p>
             </div>
             <button
               type="button"
               class="audio-btn w-9 h-9 rounded-full text-[#292929] bg-[#DCE5C5] hover:bg-[#B8C77B] flex items-center justify-center cursor-pointer"
-              data-audio-text="Enter how much you spent on materials, your labour cost or hours worked, packaging, other expenses, and the profit margin you want."
-              aria-label="Listen to instructions"
-              title="Listen to instructions"
+              data-audio-text="${t("wizardAudioPrompt").replace(/"/g, "&quot;")}"
+              aria-label="${t("listenInstructionsAria")}"
+              title="${t("listenInstructionsAria")}"
             >
               🔊
             </button>
@@ -64,42 +65,42 @@ export function renderMaterialPricingWizardHTML(): string {
           <!-- Optional: Apply directly to an existing product -->
           <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] space-y-2">
             <label for="pricing-target-product" class="block text-xs sm:text-sm font-semibold text-[#292929]">
-              Apply Price to One of Your Products (Optional)
+              ${t("applyPriceSectionTitle")}
             </label>
             <select
               id="pricing-target-product"
               class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-white text-sm text-[#292929]"
             >
-              <option value="">-- Just calculate or create a new product below --</option>
+              <option value="">${t("applyPriceNewOption")}</option>
             </select>
-            <p class="text-[11px] text-[#5C5C57]">Pick a product above if you want to save this calculated price straight onto its listing.</p>
+            <p class="text-[11px] text-[#5C5C57]">${t("applyPriceHint")}</p>
           </div>
 
           <!-- 1. Raw Material Cost -->
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="material-catalog-select" class="block text-xs sm:text-sm font-semibold text-[#292929] mb-1">
-                Main Material (Optional)
+                ${t("mainMaterialLabel")}
               </label>
               <select
                 id="material-catalog-select"
                 name="material_type"
                 class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm font-medium text-[#292929]"
               >
-                <option value="Clay">Clay (Terracotta / Pottery)</option>
-                <option value="Yarn">Yarn (Khadi / Cotton)</option>
-                <option value="Wood">Wood (Carving / Toys)</option>
-                <option value="Silk">Silk</option>
-                <option value="Brass">Brass / Bell Metal</option>
-                <option value="Bamboo">Bamboo & Cane</option>
-                <option value="Stone">Stone</option>
-                <option value="Leather">Leather</option>
+                <option value="Clay">${t("materialClayOpt")}</option>
+                <option value="Yarn">${t("materialYarnOpt")}</option>
+                <option value="Wood">${t("materialWoodOpt")}</option>
+                <option value="Silk">${t("materialSilkOpt")}</option>
+                <option value="Brass">${t("materialBrassOpt")}</option>
+                <option value="Bamboo">${t("materialBambooOpt")}</option>
+                <option value="Stone">${t("materialStoneOpt")}</option>
+                <option value="Leather">${t("materialLeatherOpt")}</option>
               </select>
             </div>
 
             <div>
               <label for="material-cost-input" class="block text-xs sm:text-sm font-semibold text-[#292929] mb-1">
-                1. Raw Material Cost (₹)
+                ${t("materialCostNumLabel")}
               </label>
               <div class="relative">
                 <span class="absolute left-3.5 top-3 text-[#5C5C57] font-bold">₹</span>
@@ -114,23 +115,23 @@ export function renderMaterialPricingWizardHTML(): string {
                   class="w-full pl-8 pr-3.5 py-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm font-bold text-[#292929]"
                 />
               </div>
-              <p class="text-[11px] text-[#5C5C57] mt-1">Clay, yarn, wood, colours, beads, or metal you bought.</p>
+              <p class="text-[11px] text-[#5C5C57] mt-1">${t("materialCostHint")}</p>
             </div>
           </div>
 
           <!-- 2. Labour Cost (Hours × Rate OR Direct Amount) -->
           <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs sm:text-sm font-semibold text-[#292929]">2. Your Work & Labour Cost</span>
+              <span class="text-xs sm:text-sm font-semibold text-[#292929]">${t("labourSectionNumLabel")}</span>
               <div class="inline-flex rounded-xl bg-white p-0.5 border border-[#E6E4DD] text-xs">
-                <button type="button" id="labour-mode-hours" class="px-3 py-1 rounded-lg bg-[#B8C77B] text-[#292929] font-semibold cursor-pointer">Hours × Rate</button>
-                <button type="button" id="labour-mode-direct" class="px-3 py-1 rounded-lg text-[#5C5C57] font-medium cursor-pointer">Direct ₹</button>
+                <button type="button" id="labour-mode-hours" class="px-3 py-1 rounded-lg bg-[#B8C77B] text-[#292929] font-semibold cursor-pointer">${t("labourByHoursMode")}</button>
+                <button type="button" id="labour-mode-direct" class="px-3 py-1 rounded-lg text-[#5C5C57] font-medium cursor-pointer">${t("labourFixedRateMode")}</button>
               </div>
             </div>
 
             <div id="labour-hours-panel" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label for="labor-hours-input" class="block text-xs font-semibold text-[#292929] mb-1">Working Hours</label>
+                <label for="labor-hours-input" class="block text-xs font-semibold text-[#292929] mb-1">${t("hoursWorkedLabel")}</label>
                 <input
                   type="number"
                   id="labor-hours-input"
@@ -142,7 +143,7 @@ export function renderMaterialPricingWizardHTML(): string {
                 />
               </div>
               <div>
-                <label for="hourly-wage-input" class="block text-xs font-semibold text-[#292929] mb-1">Labour Rate (₹ per hour)</label>
+                <label for="hourly-wage-input" class="block text-xs font-semibold text-[#292929] mb-1">${t("hourlyRateLabel")}</label>
                 <input
                   type="number"
                   id="hourly-wage-input"
@@ -156,7 +157,7 @@ export function renderMaterialPricingWizardHTML(): string {
             </div>
 
             <div id="labour-direct-panel" class="hidden">
-              <label for="direct-labour-cost-input" class="block text-xs font-semibold text-[#292929] mb-1">Total Labour Cost (₹)</label>
+              <label for="direct-labour-cost-input" class="block text-xs font-semibold text-[#292929] mb-1">${t("fixedLabourLabel")}</label>
               <input
                 type="number"
                 id="direct-labour-cost-input"
@@ -167,23 +168,23 @@ export function renderMaterialPricingWizardHTML(): string {
               />
             </div>
 
-            <p class="text-[11px] text-[#5C5C57]">Value of the time and skill you or family helpers spent making the piece.</p>
+            <p class="text-[11px] text-[#5C5C57]">${t("labourHint")}</p>
 
             <!-- Living-Wage Floor Line & Warning -->
             <div class="pt-2 border-t border-[#E6E4DD] space-y-2">
               <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <label for="living-wage-floor-input" class="font-semibold text-[#3F4D22]">
-                  ${WAGE_FLOOR_CONFIG.state} Living-Wage Floor (₹/hr)
+                  ${t("wageFloorLabel")}
                 </label>
                 <div class="flex items-center gap-1.5">
                   <input type="number" id="living-wage-floor-input" min="20" step="0.25"
                     value="${(WAGE_FLOOR_CONFIG.minimumHourlyFloorPaise / 100).toFixed(2)}"
                     class="w-24 px-2.5 py-1.5 rounded-lg border border-[#E6E4DD] bg-white text-xs font-bold text-right text-[#292929]" />
-                  <span class="text-xs text-[#5C5C57]">(₹${WAGE_FLOOR_CONFIG.minimumDailyWageInr}/day)</span>
+                  <span class="text-xs text-[#5C5C57]">${t("wageFloorDailyNote", { daily: formatNumber(WAGE_FLOOR_CONFIG.minimumDailyWageInr) })}</span>
                 </div>
               </div>
               <div id="wage-floor-warning" class="hidden p-2.5 rounded-xl bg-[#EBC5A9]/75 border border-[#EBC5A9] text-xs font-semibold text-[#292929]">
-                ⚠ Hourly labour rate is below the Rajasthan living-wage floor (${formatPaiseInr(WAGE_FLOOR_CONFIG.minimumHourlyFloorPaise)}/hr). Consider raising your rate.
+                ${t("wageFloorWarning", { floor: formatPaiseInr(WAGE_FLOOR_CONFIG.minimumHourlyFloorPaise) })}
               </div>
             </div>
           </div>
@@ -191,31 +192,31 @@ export function renderMaterialPricingWizardHTML(): string {
           <!-- Bill of Materials Table (Deterministic Paise Line Items) -->
           <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <span class="text-xs sm:text-sm font-semibold text-[#292929]">Bill of Materials (Auto-sums Raw Materials)</span>
-              <span class="text-xs font-medium text-[#5C5C57]">Deterministic paise math · No AI</span>
+              <span class="text-xs sm:text-sm font-semibold text-[#292929]">${t("bomHeading")}</span>
+              <span class="text-xs font-medium text-[#5C5C57]">${t("bomNoAiNote")}</span>
             </div>
             <div class="overflow-x-auto">
               <table class="w-full text-xs text-left border-collapse">
                 <thead>
                   <tr class="border-b border-[#E6E4DD] text-[#5C5C57]">
-                    <th class="py-1.5 pr-2 font-semibold">Material</th>
-                    <th class="py-1.5 px-2 font-semibold w-16">Qty</th>
-                    <th class="py-1.5 px-2 font-semibold w-24">Unit (₹)</th>
-                    <th class="py-1.5 pl-2 text-right font-semibold">Total</th>
+                    <th class="py-1.5 pr-2 font-semibold">${t("bomColItem")}</th>
+                    <th class="py-1.5 px-2 font-semibold w-16">${t("bomColQty")}</th>
+                    <th class="py-1.5 px-2 font-semibold w-24">${t("bomColUnit")}</th>
+                    <th class="py-1.5 pl-2 text-right font-semibold">${t("bomColTotal")}</th>
                   </tr>
                 </thead>
                 <tbody id="bom-table-rows">
                   <tr class="border-b border-[#E6E4DD]/60">
-                    <td class="py-2 pr-2"><input type="text" value="Quartz Powder &amp; Clay" class="bom-name w-full bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs" /></td>
+                    <td class="py-2 pr-2"><input type="text" value="${t("bomRowClay").replace(/"/g, "&quot;")}" class="bom-name w-full bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs" /></td>
                     <td class="py-2 px-2"><input type="number" min="0" step="0.5" value="2" class="bom-qty w-16 bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs font-semibold" /></td>
                     <td class="py-2 px-2"><input type="number" min="0" step="5" value="95" class="bom-unit w-20 bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs font-semibold" /></td>
-                    <td class="py-2 pl-2 text-right font-bold bom-line-total">₹190</td>
+                    <td class="py-2 pl-2 text-right font-bold bom-line-total">${formatCurrency(190)}</td>
                   </tr>
                   <tr class="border-b border-[#E6E4DD]/60">
-                    <td class="py-2 pr-2"><input type="text" value="Cobalt Glaze &amp; Pigments" class="bom-name w-full bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs" /></td>
+                    <td class="py-2 pr-2"><input type="text" value="${t("bomRowGlaze").replace(/"/g, "&quot;")}" class="bom-name w-full bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs" /></td>
                     <td class="py-2 px-2"><input type="number" min="0" step="0.5" value="1" class="bom-qty w-16 bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs font-semibold" /></td>
                     <td class="py-2 px-2"><input type="number" min="0" step="5" value="185" class="bom-unit w-20 bg-white px-2 py-1 rounded-lg border border-[#E6E4DD] text-xs font-semibold" /></td>
-                    <td class="py-2 pl-2 text-right font-bold bom-line-total">₹185</td>
+                    <td class="py-2 pl-2 text-right font-bold bom-line-total">${formatCurrency(185)}</td>
                   </tr>
                 </tbody>
               </table>
@@ -226,7 +227,7 @@ export function renderMaterialPricingWizardHTML(): string {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label for="packaging-cost-input" class="block text-xs sm:text-sm font-semibold text-[#292929] mb-1">
-                3. Packaging Cost (₹)
+                ${t("packingCostNumLabel")}
               </label>
               <div class="relative">
                 <span class="absolute left-3.5 top-3 text-[#5C5C57] font-bold">₹</span>
@@ -239,12 +240,12 @@ export function renderMaterialPricingWizardHTML(): string {
                   class="w-full pl-8 pr-3.5 py-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm font-bold text-[#292929]"
                 />
               </div>
-              <p class="text-[11px] text-[#5C5C57] mt-1">Box, cloth wrap, tape, or cushion material.</p>
+              <p class="text-[11px] text-[#5C5C57] mt-1">${t("packingHint")}</p>
             </div>
 
             <div>
               <label for="other-expenses-input" class="block text-xs sm:text-sm font-semibold text-[#292929] mb-1">
-                4. Other Expenses (₹)
+                ${t("otherExpensesNumLabel")}
               </label>
               <div class="relative">
                 <span class="absolute left-3.5 top-3 text-[#5C5C57] font-bold">₹</span>
@@ -257,7 +258,7 @@ export function renderMaterialPricingWizardHTML(): string {
                   class="w-full pl-8 pr-3.5 py-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm font-bold text-[#292929]"
                 />
               </div>
-              <p class="text-[11px] text-[#5C5C57] mt-1">Kiln fuel, electricity, workshop rent, or travel.</p>
+              <p class="text-[11px] text-[#5C5C57] mt-1">${t("overheadHint")}</p>
             </div>
           </div>
 
@@ -265,7 +266,7 @@ export function renderMaterialPricingWizardHTML(): string {
           <div>
             <div class="flex items-center justify-between mb-1">
               <label for="profit-margin-input" class="text-xs sm:text-sm font-semibold text-[#292929]">
-                5. Desired Profit Margin (%)
+                ${t("desiredMarginNumLabel")}
               </label>
               <span class="text-xs font-semibold text-[#3F4D22]" id="margin-preview-label">20%</span>
             </div>
@@ -287,20 +288,20 @@ export function renderMaterialPricingWizardHTML(): string {
                 class="w-20 p-2.5 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm font-bold text-center text-[#292929]"
               />
             </div>
-            <p class="text-[11px] text-[#5C5C57] mt-1">Extra earnings above your costs to help your workshop grow.</p>
+            <p class="text-[11px] text-[#5C5C57] mt-1">${t("marginHint")}</p>
           </div>
 
           <!-- Optional: Save as New Product Name -->
           <div class="pt-3 border-t border-[#E6E4DD] space-y-3">
             <div>
               <label for="product-name-input" class="block text-xs sm:text-sm font-semibold text-[#292929] mb-1">
-                New Product Name (Only if saving as a new listing)
+                ${t("productNameSaveLabel")}
               </label>
               <input
                 type="text"
                 id="product-name-input"
                 name="product_name"
-                placeholder="e.g. Hand-Painted Terracotta Lamp"
+                placeholder="${t("productNameSavePlaceholder").replace(/"/g, "&quot;")}"
                 class="w-full p-3 rounded-xl border border-[#E6E4DD] bg-[#FAFAF8] text-sm text-[#292929]"
               />
             </div>
@@ -311,14 +312,14 @@ export function renderMaterialPricingWizardHTML(): string {
                 id="btn-apply-price-to-product"
                 class="hidden min-h-[44px] px-5 py-2.5 rounded-xl bg-[#556436] hover:bg-[#46532c] text-white font-semibold text-xs sm:text-sm cursor-pointer"
               >
-                Save Price to Selected Product
+                ${t("savePriceSelectedBtn")}
               </button>
               <button
                 type="submit"
                 id="btn-submit-listing"
                 class="min-h-[44px] px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-xs sm:text-sm cursor-pointer"
               >
-                Save as New Listing →
+                ${t("saveNewCraftListingBtn")} →
               </button>
             </div>
           </div>
@@ -331,43 +332,43 @@ export function renderMaterialPricingWizardHTML(): string {
           <div class="rounded-3xl bg-[#DCE5C5]/70 p-6 border border-[#B8C77B] space-y-4">
             <div class="flex items-start justify-between gap-2">
               <div>
-                <span class="text-xs font-semibold uppercase tracking-wider text-[#3F4D22]">Suggested Selling Price</span>
+                <span class="text-xs font-semibold uppercase tracking-wider text-[#3F4D22]">${t("suggestedSellingPriceLabel")}</span>
                 <div id="final-price-display" class="font-serif text-4xl sm:text-5xl font-bold text-[#292929] mt-1">
-                  ₹1,620
+                  ${formatCurrency(1620)}
                 </div>
               </div>
               <button
                 type="button"
                 id="btn-tts-final-price"
                 class="audio-btn px-3 py-2 rounded-xl text-xs font-semibold bg-white text-[#292929] border border-[#E6E4DD] hover:bg-[#FAFAF8] flex items-center gap-1 cursor-pointer"
-                data-audio-text="Suggested selling price is 1620 rupees."
-                aria-label="Listen to suggested price"
+                data-audio-text="${t("pricingSpokenText", { cost: 1350, pct: 20, price: 1620 }).replace(/"/g, "&quot;")}"
+                aria-label="${t("listenPriceAria")}"
               >
-                <span>🔊</span> <span>Listen</span>
+                <span>🔊</span> <span>${t("listenShortLabel")}</span>
               </button>
             </div>
 
             <!-- Everyday Explanation Breakdown -->
             <div class="bg-white rounded-2xl p-4 border border-[#E6E4DD] space-y-2.5 text-xs sm:text-sm">
               <div class="flex items-center justify-between">
-                <span class="text-[#5C5C57]">Material Cost</span>
-                <span id="formula-mat-display" class="font-semibold text-[#292929]">₹300</span>
+                <span class="text-[#5C5C57]">${t("materialCostRowLabel")}</span>
+                <span id="formula-mat-display" class="font-semibold text-[#292929]">${formatCurrency(300)}</span>
               </div>
               <div class="flex items-center justify-between">
-                <span class="text-[#5C5C57]">Labour Cost (<span id="formula-labor-subtext">10 hrs × ₹90/hr</span>)</span>
-                <span id="formula-labor-display" class="font-semibold text-[#292929]">₹900</span>
+                <span class="text-[#5C5C57]">${t("labourCostRowLabel")} (<span id="formula-labor-subtext">${t("labourHoursSubtext", { hours: formatNumber(10), wage: formatNumber(90) })}</span>)</span>
+                <span id="formula-labor-display" class="font-semibold text-[#292929]">${formatCurrency(900)}</span>
               </div>
               <div class="flex items-center justify-between">
-                <span class="text-[#5C5C57]">Packaging & Other Expenses</span>
-                <span id="formula-expenses-display" class="font-semibold text-[#292929]">₹150</span>
+                <span class="text-[#5C5C57]">${t("expensesRowLabel")}</span>
+                <span id="formula-expenses-display" class="font-semibold text-[#292929]">${formatCurrency(150)}</span>
               </div>
               <div class="flex items-center justify-between pt-2 border-t border-[#E6E4DD] font-semibold">
-                <span class="text-[#292929]">Total Production Cost</span>
-                <span id="formula-total-cost-display" class="text-[#292929]">₹1,350</span>
+                <span class="text-[#292929]">${t("totalCostRowLabel")}</span>
+                <span id="formula-total-cost-display" class="text-[#292929]">${formatCurrency(1350)}</span>
               </div>
               <div class="flex items-center justify-between text-[#3F4D22] font-semibold">
-                <span>Profit Amount (<span id="formula-margin-pct">20%</span>)</span>
-                <span id="formula-profit-display">+ ₹270</span>
+                <span>${t("profitAmountRowLabel")} (<span id="formula-margin-pct">20%</span>)</span>
+                <span id="formula-profit-display">+ ${formatCurrency(270)}</span>
               </div>
             </div>
 
@@ -375,10 +376,10 @@ export function renderMaterialPricingWizardHTML(): string {
             <div class="bg-white rounded-2xl p-4 border border-[#E6E4DD] space-y-2">
               <div class="flex items-center justify-between">
                 <label for="final-manual-price-input" class="text-xs font-semibold text-[#292929]">
-                  Adjust Final Selling Price (₹)
+                  ${t("adjustFinalPriceLabel")}
                 </label>
                 <button type="button" id="btn-reset-suggested-price" class="text-[11px] font-semibold text-[#3F4D22] hover:underline cursor-pointer">
-                  Use suggested
+                  ${t("resetSuggestedBtn")}
                 </button>
               </div>
               <div class="relative">
@@ -393,26 +394,26 @@ export function renderMaterialPricingWizardHTML(): string {
                 />
               </div>
               <p class="text-[11px] text-[#5C5C57] leading-relaxed">
-                Formula: <strong>(Materials + Labour + Packing + Other Expenses) × (1 + Profit% / 100)</strong>. Computed deterministically in integer paise.
+                ${t("pricingFormulaNote")}
               </p>
             </div>
 
             <!-- District Price Band Bar & Outlier Flag (Human-in-the-Loop) -->
             <div id="district-band-card" class="bg-white rounded-2xl p-4 border border-[#E6E4DD] space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-bold text-[#292929]">District Band (${JAIPUR_DEFAULT_BAND.district})</span>
+                <span class="text-xs font-bold text-[#292929]">${t("districtBandTitle", { district: JAIPUR_DEFAULT_BAND.district })}</span>
                 <span id="district-band-status-pill" class="px-2.5 py-0.5 rounded-full bg-[#DCE5C5] text-[#3F4D22] text-xs font-bold">
-                  Within fair district band
+                  ${t("bandWithinStatus")}
                 </span>
               </div>
               <div class="relative pt-4 pb-1">
                 <div class="h-3 rounded-full bg-gradient-to-r from-[#EBC5A9] via-[#B8C77B] to-[#EBC5A9] border border-[#E6E4DD]"></div>
-                <div id="district-band-marker" class="absolute top-1 -translate-x-1/2 w-3.5 h-6 rounded-full bg-[#3F4D22] border-2 border-white shadow-xs transition-all" style="left: 50%;" title="Your price"></div>
+                <div id="district-band-marker" class="absolute top-1 -translate-x-1/2 w-3.5 h-6 rounded-full bg-[#3F4D22] border-2 border-white shadow-xs transition-all" style="left: 50%;"></div>
               </div>
               <div class="flex items-center justify-between text-xs text-[#5C5C57] font-medium">
-                <span>Low: ${formatPaiseInr(JAIPUR_DEFAULT_BAND.lowPaise)}</span>
-                <span>Typical: ${formatPaiseInr(JAIPUR_DEFAULT_BAND.typicalPaise)}</span>
-                <span>High: ${formatPaiseInr(JAIPUR_DEFAULT_BAND.highPaise)}</span>
+                <span>${t("bandLowShort", { val: formatPaiseInr(JAIPUR_DEFAULT_BAND.lowPaise) })}</span>
+                <span>${t("bandTypicalShort", { val: formatPaiseInr(JAIPUR_DEFAULT_BAND.typicalPaise) })}</span>
+                <span>${t("bandHighShort", { val: formatPaiseInr(JAIPUR_DEFAULT_BAND.highPaise) })}</span>
               </div>
               <p id="district-band-detail" class="text-xs text-[#5C5C57] leading-relaxed"></p>
             </div>
@@ -421,7 +422,7 @@ export function renderMaterialPricingWizardHTML(): string {
           <!-- Optional Payment Journey Timeline -->
           <details class="bg-white rounded-2xl p-5 border border-[#E6E4DD]">
             <summary class="flex items-center justify-between cursor-pointer font-serif font-bold text-sm text-[#292929]">
-              <span>View Craft Sale Steps (Optional)</span>
+              <span>${t("viewCraftStepsSummary")}</span>
               <svg class="details-chevron w-4 h-4 text-[#5C5C57] transition-transform" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
             </summary>
             <div id="milestone-timeline-container" class="pt-4">
@@ -440,6 +441,10 @@ export class MaterialPricingWizardController {
   private audioAssistant: VillageAudioAssistant;
   private supabaseService: SupabaseArtisanService;
 
+  private mountContainer: HTMLElement | null = null;
+  private productsUpdatedBound = false;
+  private langListenerBound = false;
+  private activeTimelineStatus: MilestoneStatus = "listed";
   private benchmarks: Record<string, number> = { ...INTERNAL_MATERIAL_BENCHMARKS };
   private activeArtisanId = "artisan-1";
   private labourMode: "hours" | "direct" = "hours";
@@ -453,7 +458,7 @@ export class MaterialPricingWizardController {
   });
 
   constructor() {
-    this.audioAssistant = new VillageAudioAssistant();
+    this.audioAssistant = new VillageAudioAssistant(getSpeechLang());
     this.supabaseService = new SupabaseArtisanService();
 
     this.syncManager = new OfflineSyncManager(
@@ -463,6 +468,8 @@ export class MaterialPricingWizardController {
   }
 
   public async init(containerElement: HTMLElement): Promise<void> {
+    this.mountContainer = containerElement;
+    this.audioAssistant.setLanguage(getSpeechLang());
     containerElement.innerHTML = renderMaterialPricingWizardHTML();
     await this.hydrateMaterialBenchmarks();
     this.audioAssistant.attachToAllButtons(containerElement);
@@ -471,7 +478,78 @@ export class MaterialPricingWizardController {
     this.recalculatePricing();
     this.refreshProductOptions();
 
-    window.addEventListener("artisan-products-updated", () => this.refreshProductOptions());
+    if (!this.productsUpdatedBound) {
+      this.productsUpdatedBound = true;
+      window.addEventListener("artisan-products-updated", () => this.refreshProductOptions());
+    }
+    if (!this.langListenerBound) {
+      this.langListenerBound = true;
+      window.addEventListener("languagechange", () => this.rerenderPreservingState());
+    }
+  }
+
+  private rerenderPreservingState(): void {
+    const container = this.mountContainer;
+    if (!container || !document.body.contains(container) || !container.querySelector("#craft-pricing-form")) {
+      return;
+    }
+    const readVal = (id: string) => (document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null)?.value;
+    const saved = {
+      targetProduct: readVal("pricing-target-product") || "",
+      materialType: readVal("material-catalog-select") || "Clay",
+      materialCost: readVal("material-cost-input") || "300",
+      hours: readVal("labor-hours-input") || "10",
+      wage: readVal("hourly-wage-input") || "90",
+      directLabour: readVal("direct-labour-cost-input") || "900",
+      floor: readVal("living-wage-floor-input"),
+      packing: readVal("packaging-cost-input") || "80",
+      other: readVal("other-expenses-input") || "70",
+      margin: readVal("profit-margin-input") || "20",
+      productName: readVal("product-name-input") || "",
+      manualPrice: readVal("final-manual-price-input") || "",
+    };
+
+    this.audioAssistant.setLanguage(getSpeechLang());
+    container.innerHTML = renderMaterialPricingWizardHTML();
+
+    const writeVal = (id: string, val?: string) => {
+      if (val === undefined) return;
+      const el = document.getElementById(id) as HTMLInputElement | HTMLSelectElement | null;
+      if (el) el.value = val;
+    };
+    writeVal("material-catalog-select", saved.materialType);
+    writeVal("material-cost-input", saved.materialCost);
+    writeVal("labor-hours-input", saved.hours);
+    writeVal("hourly-wage-input", saved.wage);
+    writeVal("direct-labour-cost-input", saved.directLabour);
+    writeVal("living-wage-floor-input", saved.floor);
+    writeVal("packaging-cost-input", saved.packing);
+    writeVal("other-expenses-input", saved.other);
+    writeVal("profit-margin-input", saved.margin);
+    writeVal("profit-margin-slider", saved.margin);
+    writeVal("product-name-input", saved.productName);
+    if (this.manualFinalPriceEdited && saved.manualPrice) {
+      writeVal("final-manual-price-input", saved.manualPrice);
+    }
+
+    const hoursPanel = document.getElementById("labour-hours-panel");
+    const directPanel = document.getElementById("labour-direct-panel");
+    const btnModeHours = document.getElementById("labour-mode-hours");
+    const btnModeDirect = document.getElementById("labour-mode-direct");
+    if (this.labourMode === "direct") {
+      directPanel?.classList.remove("hidden");
+      hoursPanel?.classList.add("hidden");
+      if (btnModeDirect) btnModeDirect.className = "px-3 py-1 rounded-lg bg-[#B8C77B] text-[#292929] font-semibold cursor-pointer";
+      if (btnModeHours) btnModeHours.className = "px-3 py-1 rounded-lg text-[#5C5C57] font-medium cursor-pointer";
+    }
+
+    this.setTimelineStatus(this.activeTimelineStatus);
+    this.audioAssistant.attachToAllButtons(container);
+    this.bindFormEvents();
+    this.bindSyncBannerEvents();
+    this.refreshProductOptions();
+    writeVal("pricing-target-product", saved.targetProduct);
+    this.recalculatePricing();
   }
 
   public refreshProductOptions(): void {
@@ -488,8 +566,8 @@ export class MaterialPricingWizardController {
       myProducts = [];
     }
 
-    selectEl.innerHTML = `<option value="">-- Just calculate or create a new product below --</option>` +
-      myProducts.map(p => `<option value="${p.id}">${p.title} (Current: ₹${Number(p.finalPrice).toLocaleString("en-IN")})</option>`).join("");
+    selectEl.innerHTML = `<option value="">${t("applyPriceNewOption")}</option>` +
+      myProducts.map(p => `<option value="${p.id}">${t("selectedProductOptionLabel", { title: p.title, price: formatCurrency(Number(p.finalPrice)) })}</option>`).join("");
 
     if (currentVal && myProducts.some(p => p.id === currentVal)) {
       selectEl.value = currentVal;
@@ -573,7 +651,7 @@ export class MaterialPricingWizardController {
       if (finalManualInput) {
         finalManualInput.value = String(this.lastSummary.suggestedSellingPrice);
       }
-      this.notifyUser("Reset to suggested selling price.", "info");
+      this.notifyUser(t("pricingResetToast"), "info");
     });
 
     productSelect?.addEventListener("change", () => {
@@ -615,13 +693,16 @@ export class MaterialPricingWizardController {
     if (this.labourMode === "direct") {
       const directEl = document.getElementById("direct-labour-cost-input") as HTMLInputElement | null;
       const val = Math.max(0, Number(directEl?.value) || 0);
-      return { labourCost: val, subtext: "Direct amount" };
+      return { labourCost: val, subtext: t("labourDirectAmountSubtext") };
     }
     const hoursEl = document.getElementById("labor-hours-input") as HTMLInputElement | null;
     const wageEl = document.getElementById("hourly-wage-input") as HTMLInputElement | null;
     const hours = Math.max(0, Number(hoursEl?.value) || 0);
     const wage = Math.max(0, Number(wageEl?.value) || 0);
-    return { labourCost: Math.round(hours * wage), subtext: `${hours} hrs × ₹${wage}/hr` };
+    return {
+      labourCost: Math.round(hours * wage),
+      subtext: t("labourHoursSubtext", { hours: formatNumber(hours), wage: formatNumber(wage) }),
+    };
   }
 
   private recalculatePricing(): void {
@@ -647,15 +728,15 @@ export class MaterialPricingWizardController {
       if (el) el.textContent = text;
     };
 
-    setEl("formula-mat-display", `₹${summary.materialCost.toLocaleString("en-IN")}`);
-    setEl("formula-labor-display", `₹${summary.labourCost.toLocaleString("en-IN")}`);
+    setEl("formula-mat-display", formatCurrency(summary.materialCost));
+    setEl("formula-labor-display", formatCurrency(summary.labourCost));
     setEl("formula-labor-subtext", subtext);
-    setEl("formula-expenses-display", `₹${summary.otherAndPackagingTotal.toLocaleString("en-IN")}`);
-    setEl("formula-total-cost-display", `₹${summary.totalProductionCost.toLocaleString("en-IN")}`);
-    setEl("formula-margin-pct", `${summary.profitMarginPercent}%`);
-    setEl("margin-preview-label", `${summary.profitMarginPercent}%`);
-    setEl("formula-profit-display", `+ ₹${summary.profitAmount.toLocaleString("en-IN")}`);
-    setEl("final-price-display", `₹${summary.suggestedSellingPrice.toLocaleString("en-IN")}`);
+    setEl("formula-expenses-display", formatCurrency(summary.otherAndPackagingTotal));
+    setEl("formula-total-cost-display", formatCurrency(summary.totalProductionCost));
+    setEl("formula-margin-pct", `${formatNumber(summary.profitMarginPercent)}%`);
+    setEl("margin-preview-label", `${formatNumber(summary.profitMarginPercent)}%`);
+    setEl("formula-profit-display", `+ ${formatCurrency(summary.profitAmount)}`);
+    setEl("final-price-display", formatCurrency(summary.suggestedSellingPrice));
 
     if (finalManualInput && !this.manualFinalPriceEdited) {
       finalManualInput.value = String(summary.suggestedSellingPrice);
@@ -669,6 +750,7 @@ export class MaterialPricingWizardController {
     const activeHourlyPaise = toPaise(Number(wageInput?.value) || 0);
     if (wageWarning) {
       const belowFloor = this.labourMode === "hours" && activeHourlyPaise < floorPaise;
+      wageWarning.textContent = t("wageFloorWarning", { floor: formatPaiseInr(floorPaise) });
       wageWarning.classList.toggle("hidden", !belowFloor);
     }
 
@@ -691,7 +773,11 @@ export class MaterialPricingWizardController {
     if (ttsFinalBtn) {
       ttsFinalBtn.setAttribute(
         "data-audio-text",
-        `Total production cost is ${summary.totalProductionCost} rupees. Suggested selling price with ${summary.profitMarginPercent} percent profit is ${summary.suggestedSellingPrice} rupees.`
+        t("pricingSpokenText", {
+          cost: summary.totalProductionCost,
+          pct: summary.profitMarginPercent,
+          price: summary.suggestedSellingPrice,
+        })
       );
     }
   }
@@ -709,7 +795,7 @@ export class MaterialPricingWizardController {
     const productSelect = document.getElementById("pricing-target-product") as HTMLSelectElement | null;
     const productId = productSelect?.value;
     if (!productId) {
-      this.notifyUser("Please pick one of your products first.", "warning");
+      this.notifyUser(t("selectProductFirst"), "warning");
       return;
     }
 
@@ -746,7 +832,7 @@ export class MaterialPricingWizardController {
     window.dispatchEvent(
       new CustomEvent("artisan-price-applied", { detail: { productId, updates } })
     );
-    this.notifyUser(`Updated product price to ₹${finalPrice.toLocaleString("en-IN")}!`, "success");
+    this.notifyUser(t("pricingUpdatedToast", { price: formatCurrency(finalPrice) }), "success");
     this.refreshProductOptions();
   }
 
@@ -764,7 +850,7 @@ export class MaterialPricingWizardController {
 
     const productName = nameInput?.value.trim() || "";
     if (!productName) {
-      this.notifyUser("Enter a new product name, or choose an existing product above to update its price.", "warning");
+      this.notifyUser(t("pricingNeedNameToast"), "warning");
       nameInput?.focus();
       return;
     }
@@ -785,10 +871,7 @@ export class MaterialPricingWizardController {
 
     if (authService.isDemoSession()) {
       window.dispatchEvent(new CustomEvent("artisan-demo-create-product", { detail: payload }));
-      this.notifyUser(
-        `Demo Mode: "${productName}" added to Meera Devi's sample catalog (no server sync).`,
-        "success"
-      );
+      this.notifyUser(t("pricingSavedDemoToast", { name: productName }), "success");
       this.setTimelineStatus("listed");
       nameInput.value = "";
       return;
@@ -798,19 +881,20 @@ export class MaterialPricingWizardController {
     if (result.success) {
       this.notifyUser(
         result.isOffline
-          ? "Saved safely on this device. Will sync when online."
-          : `"${productName}" listed at ₹${chosenPrice.toLocaleString("en-IN")}.`,
+          ? t("pricingSavedOfflineToast")
+          : t("pricingSavedLiveToast", { name: productName, price: formatCurrency(chosenPrice) }),
         "success"
       );
       this.setTimelineStatus("listed");
       nameInput.value = "";
       window.dispatchEvent(new CustomEvent("artisan-refresh-products"));
     } else {
-      this.notifyUser(result.message || "Could not save right now. Please try again.", "error");
+      this.notifyUser(result.message || t("pricingSaveErrorToast"), "error");
     }
   }
 
   public setTimelineStatus(status: MilestoneStatus): void {
+    this.activeTimelineStatus = status;
     const container = document.getElementById("milestone-timeline-container");
     if (container) {
       container.innerHTML = renderFinancialTimelineHTML(status);
@@ -829,17 +913,19 @@ export class MaterialPricingWizardController {
 
     if (isOnline) {
       indicator.className = "w-2.5 h-2.5 rounded-full bg-[#3F4D22] pulse-subtle";
-      text.textContent = queuedCount > 0 ? `Online • Syncing ${queuedCount} item(s)...` : "Saved & Ready";
+      text.textContent = queuedCount > 0
+        ? t("syncSyncingCount", { count: formatNumber(queuedCount) })
+        : t("syncSavedReady");
       banner.className = "rounded-xl px-3.5 py-2 bg-[#DCE5C5] border border-[#B8C77B] flex items-center gap-2.5 text-xs self-start sm:self-auto";
     } else {
       indicator.className = "w-2.5 h-2.5 rounded-full bg-[#292929] animate-pulse";
-      text.textContent = "Offline • Saving on device";
+      text.textContent = t("syncOfflineSaving");
       banner.className = "rounded-xl px-3.5 py-2 bg-[#EBC5A9] border border-[#E6E4DD] flex items-center gap-2.5 text-xs self-start sm:self-auto";
     }
 
     if (badge) {
       badge.classList.toggle("hidden", queuedCount === 0);
-      badge.textContent = `${queuedCount} Saved`;
+      badge.textContent = `${formatNumber(queuedCount)}`;
     }
     if (syncBtn) {
       syncBtn.classList.toggle("hidden", !(isOnline && queuedCount > 0));
@@ -849,9 +935,9 @@ export class MaterialPricingWizardController {
   private bindSyncBannerEvents(): void {
     const syncBtn = document.getElementById("btn-force-sync");
     syncBtn?.addEventListener("click", async () => {
-      syncBtn.textContent = "Syncing...";
+      syncBtn.textContent = t("syncBtnSyncing");
       await this.syncManager.flushQueue();
-      syncBtn.textContent = "Sync Now";
+      syncBtn.textContent = t("syncBtnNow");
     });
   }
 }

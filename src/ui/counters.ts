@@ -1,6 +1,8 @@
+import { formatNumber } from "../i18n/index.ts";
+
 /**
  * Reusable count-up animation using requestAnimationFrame.
- * Honors decimals, suffixes, Indian comma formatting, and prefers-reduced-motion.
+ * Honors decimals, suffixes, localized Indian comma formatting, and prefers-reduced-motion.
  */
 export function animateCounterValue(
   el: HTMLElement,
@@ -13,7 +15,7 @@ export function animateCounterValue(
     const fixed = decimals > 0 ? val.toFixed(decimals) : String(Math.round(val));
     if (!locale) return `${prefix}${fixed}${suffix}`;
     const numVal = Number(fixed);
-    return `${prefix}${numVal.toLocaleString("en-IN", {
+    return `${prefix}${formatNumber(numVal, {
       minimumFractionDigits: decimals,
       maximumFractionDigits: decimals,
     })}${suffix}`;

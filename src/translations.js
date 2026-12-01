@@ -2,6 +2,13 @@
  * Artisan Multilingual Dictionary for Indian Regional Languages
  * Supports: English, Hindi, Bengali, Marathi, Tamil, Telugu, Gujarati, Kannada, Odia
  */
+import { PUBLIC_TRANSLATIONS } from "./i18n/locale-public.js";
+import { DASHBOARD_TRANSLATIONS } from "./i18n/locale-dashboard.js";
+import { DASHBOARD_INDIC_1 } from "./i18n/locale-dashboard-indic1.js";
+import { DASHBOARD_INDIC_2 } from "./i18n/locale-dashboard-indic2.js";
+import { DASHBOARD_INDIC_3 } from "./i18n/locale-dashboard-indic3.js";
+import { HELPERS_TRANSLATIONS } from "./i18n/locale-helpers.js";
+import { CATALOG_NAMES_TRANSLATIONS } from "./i18n/locale-catalog-names.js";
 
 export const TRANSLATIONS = {
   en: {
@@ -884,6 +891,17 @@ export const TRANSLATIONS = {
     copied: "କପି ହୋଇଗଲା!"
   }
 };
+
+const DASHBOARD_POOLS = [DASHBOARD_TRANSLATIONS, DASHBOARD_INDIC_1, DASHBOARD_INDIC_2, DASHBOARD_INDIC_3, HELPERS_TRANSLATIONS, CATALOG_NAMES_TRANSLATIONS];
+for (const code of Object.keys(TRANSLATIONS)) {
+  const pub = PUBLIC_TRANSLATIONS[code] || {};
+  const dash = Object.assign({}, ...DASHBOARD_POOLS.map((pool) => pool[code] || {}));
+  TRANSLATIONS[code] = {
+    ...TRANSLATIONS[code],
+    ...pub,
+    ...dash,
+  };
+}
 
 export const SUPPORTED_LANGUAGES = [
   { code: "hi", name: "हिन्दी", label: "Hindi" },

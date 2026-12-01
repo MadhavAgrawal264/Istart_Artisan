@@ -9,7 +9,8 @@
     "start": "node dist/server.cjs",
     "preview": "vite preview",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit",
+    "i18n:check": "node scripts/i18n-check.mjs",
+    "lint": "npm run i18n:check && tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {
