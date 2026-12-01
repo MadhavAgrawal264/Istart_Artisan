@@ -3,7 +3,7 @@ declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<{ url: string; revision: string | null }>;
 };
 
-const CACHE_NAME = 'artisan-offline-v2';
+const CACHE_NAME = 'artisan-offline-v3';
 const PRECACHE_ENTRIES = self.__WB_MANIFEST;
 
 self.addEventListener('install', (event) => {
