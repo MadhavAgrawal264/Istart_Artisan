@@ -553,46 +553,78 @@
           <p class="text-sm text-[#5D6858] mt-1" data-i18n="exploreSubtitle">Browse authentic crafts directly from artisans across India.</p>
         </div>
 
-        <div class="craft-card p-5 sm:p-6 space-y-4">
-          <div class="flex flex-col md:flex-row gap-3">
-            <div class="relative flex-1 flex items-center gap-2">
-              <div class="relative flex-1">
-                <svg class="w-4 h-4 text-[#5D6858] absolute left-3.5 top-3.5 pointer-events-none" viewBox="0 0 24 24"
-                  fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-                  <circle cx="11" cy="11" r="8" />
-                  <path d="m21 21-4.3-4.3" />
-                </svg>
-                <input id="public-explore-search" type="text" placeholder="Search by craft, material, or state..." data-i18n-placeholder="exploreSearchPlaceholder"
-                  class="artisan-input w-full pl-10 pr-4 py-2.5 text-sm" />
-              </div>
-              <button type="button" id="public-explore-voice-btn" aria-label="Voice search crafts" data-i18n-aria-label="voiceSearchBtnTitle"
+        <div id="public-explore-filters-bar" class="craft-card p-5 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-stretch gap-2.5">
+            <div class="relative flex-1 min-w-[200px]">
+              <label for="public-explore-search" class="sr-only" data-i18n="exploreSearchLabel">Search handmade crafts</label>
+              <svg class="w-4 h-4 text-[#5D6858] absolute left-3.5 top-3.5 pointer-events-none" viewBox="0 0 24 24"
+                fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input id="public-explore-search" type="search" placeholder="Search by craft, material, or state..." data-i18n-placeholder="exploreSearchPlaceholder"
+                class="artisan-input w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm" />
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button type="button" id="public-explore-voice-btn"
                 title="Voice search crafts" data-i18n-title="voiceSearchBtnTitle"
-                class="btn-sage-primary min-h-[48px] px-4 py-2.5 rounded-full text-xs font-semibold flex items-center gap-1.5 cursor-pointer shrink-0">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                class="btn-sage-primary min-h-[44px] min-w-[44px] px-4 py-2.5 rounded-full text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer shrink-0">
+                <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" />
                   <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
                   <line x1="12" y1="19" x2="12" y2="22" />
                 </svg>
-                <span class="hidden sm:inline" data-i18n="speakBtn">Speak</span>
+                <span class="sr-only sm:not-sr-only" data-i18n="speakBtn">Speak</span>
               </button>
               <button type="button" id="public-explore-sample-voice-btn"
-                class="btn-secondary-pill min-h-[48px] px-4 py-2.5 rounded-full text-xs font-medium cursor-pointer shrink-0" data-i18n="sampleVoiceBtn">Sample voice</button>
+                class="btn-secondary-pill min-h-[44px] px-4 py-2.5 rounded-full text-xs font-medium cursor-pointer shrink-0" data-i18n="sampleVoiceBtn">Sample voice</button>
             </div>
-            <select id="public-explore-category"
-              class="artisan-input py-2.5 px-3.5 text-sm"></select>
-            <select id="public-explore-state"
-              class="artisan-input py-2.5 px-3.5 text-sm"></select>
           </div>
-          <div
-            class="flex flex-wrap items-center justify-between gap-4 pt-3 border-t border-[#1F2A1F]/10 text-xs text-[#5D6858]">
-            <div class="flex items-center gap-3 flex-1 max-w-xs">
-              <span class="font-medium whitespace-nowrap" data-i18n="filterPrice">Max Price:</span>
-              <input type="range" id="public-explore-price" min="500" max="10000" step="250" value="10000"
-                class="w-full accent-[#B5C27A]" />
-              <span id="public-explore-price-val" class="font-bold text-[#1F2A1F] min-w-[68px]">₹10,000</span>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-3 border-t border-[#1F2A1F]/10 text-xs">
+            <div id="public-explore-category-wrap" class="space-y-1">
+              <label for="public-explore-category" class="block font-semibold text-[#5D6858]" data-i18n="exploreCategoryLabel">Craft category</label>
+              <select id="public-explore-category" class="artisan-input w-full min-h-[44px] py-2 px-3 text-sm"></select>
             </div>
-            <div id="public-explore-count" class="font-semibold text-[#1F2A1F]">0 Products</div>
+
+            <div id="public-explore-state-wrap" class="space-y-1">
+              <label for="public-explore-state" class="block font-semibold text-[#5D6858]" data-i18n="exploreStateLabel">Location</label>
+              <select id="public-explore-state" class="artisan-input w-full min-h-[44px] py-2 px-3 text-sm"></select>
+            </div>
+
+            <div id="public-explore-price-wrap" class="grid grid-cols-2 gap-2">
+              <div class="space-y-1">
+                <label for="public-explore-min-price" class="block font-semibold text-[#5D6858]" data-i18n="exploreMinPriceLabel">Min price (₹)</label>
+                <input type="number" id="public-explore-min-price" min="0" step="50" inputmode="numeric"
+                  class="artisan-input w-full min-h-[44px] py-2 px-3 text-sm" />
+              </div>
+              <div class="space-y-1">
+                <label for="public-explore-max-price" class="block font-semibold text-[#5D6858]" data-i18n="exploreMaxPriceLabel">Max price (₹)</label>
+                <input type="number" id="public-explore-max-price" min="0" step="50" inputmode="numeric"
+                  class="artisan-input w-full min-h-[44px] py-2 px-3 text-sm" />
+              </div>
+            </div>
+
+            <div id="public-explore-sort-wrap" class="space-y-1">
+              <label for="public-explore-sort" class="block font-semibold text-[#5D6858]" data-i18n="exploreSortLabel">Sort by</label>
+              <select id="public-explore-sort" class="artisan-input w-full min-h-[44px] py-2 px-3 text-sm"></select>
+            </div>
           </div>
+
+          <div class="flex flex-wrap items-center gap-4 text-xs text-[#1F2A1F]">
+            <label id="public-explore-verified-wrap" class="inline-flex items-center gap-2 min-h-[44px] cursor-pointer font-medium">
+              <input type="checkbox" id="public-explore-verified" class="w-4 h-4 accent-[#4A5A2B] rounded" />
+              <span data-i18n="exploreVerifiedOnlyLabel">Verified artisans only</span>
+            </label>
+            <label id="public-explore-available-wrap" class="inline-flex items-center gap-2 min-h-[44px] cursor-pointer font-medium">
+              <input type="checkbox" id="public-explore-available" class="w-4 h-4 accent-[#4A5A2B] rounded" />
+              <span data-i18n="exploreAvailableOnlyLabel">Available only</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="flex items-center justify-between gap-3">
+          <div id="public-explore-count" class="text-xs sm:text-sm font-semibold text-[#1F2A1F]">0 Products</div>
         </div>
 
         <div id="public-explore-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
@@ -2379,41 +2411,89 @@
 
   <div id="buyer-inquiry-modal" role="dialog" aria-modal="true" aria-labelledby="buyer-inq-modal-heading"
     class="hidden fixed inset-0 z-50 bg-[#292929]/55 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white max-w-lg w-full rounded-3xl shadow-xl p-6 sm:p-8 relative border border-[#E6E4DD]">
+    <div class="bg-white max-w-lg w-full max-h-[92vh] overflow-y-auto rounded-3xl shadow-xl p-6 sm:p-8 relative border border-[#E6E4DD]">
       <button id="btn-close-inquiry-modal" type="button" aria-label="Close buyer enquiry form" data-i18n-aria-label="closeInquiryFormAria"
-        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
-      <h3 id="buyer-inq-modal-heading" class="font-serif text-lg sm:text-xl font-bold text-[#292929] mb-1" data-i18n="sendDirectInquiryHeading">Send Direct Buyer Enquiry</h3>
-      <p class="text-xs text-[#5C5C57] mb-4" data-i18n="artisanRepliesDirectlyNote">The artisan will reply to you directly via WhatsApp or phone.</p>
-      <div
-        class="p-3.5 rounded-2xl bg-[#DCE5C5]/60 border border-[#B8C77B]/40 mb-4 flex items-center justify-between text-xs">
-        <span id="inq-product-title-display" class="font-serif font-bold text-[#292929] truncate max-w-xs"></span>
-        <span id="inq-product-price-display" class="font-serif font-bold text-[#292929]"></span>
+        class="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
+      <h3 id="buyer-inq-modal-heading" class="font-serif text-lg sm:text-xl font-bold text-[#292929] mb-1 pr-10" data-i18n="sendDirectInquiryHeading">Send Direct Buyer Enquiry</h3>
+      <p class="text-xs text-[#5C5C57] mb-3" data-i18n="artisanRepliesDirectlyNote">The artisan will reply to you directly via WhatsApp or phone.</p>
+
+      <div id="inq-demo-sample-note" class="hidden p-3 rounded-2xl bg-[#FAF0E6] border border-[#E0B996] text-xs text-[#6B4423] mb-3 font-medium" data-i18n="enquirySampleBanner">
+        Sample mode: This enquiry is saved only to your local demo inbox in this browser.
       </div>
-      <form id="buyer-inquiry-form" class="space-y-3.5 text-xs">
-        <div><label for="inq-buyer-name" class="block font-semibold mb-1" data-i18n="inquiryYourNameLabel">Your Name</label><input type="text"
-            id="inq-buyer-name" required class="w-full p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
-            placeholder="Your name" data-i18n-placeholder="yourNamePlaceholder" /></div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><label for="inq-buyer-phone" class="block font-semibold mb-1" data-i18n="inquiryPhoneLabel">Phone / WhatsApp</label><input type="tel"
-              id="inq-buyer-phone" required class="w-full p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
-              placeholder="+91 98123 45678" /></div>
-          <div><label for="inq-buyer-email" class="block font-semibold mb-1" data-i18n="inquiryEmailOptionalLabel">Email (Optional)</label><input type="email"
-              id="inq-buyer-email" class="w-full p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
-              placeholder="you@example.com" /></div>
+
+      <div class="p-3.5 rounded-2xl bg-[#DCE5C5]/60 border border-[#B8C77B]/40 mb-4 flex items-center justify-between gap-3 text-xs">
+        <div class="min-w-0">
+          <div id="inq-product-title-display" class="font-serif font-bold text-[#292929] truncate"></div>
+          <div id="inq-product-maker-display" class="text-[11px] text-[#3F4D22] truncate mt-0.5"></div>
         </div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <div><label for="inq-buyer-location" class="block font-semibold mb-1" data-i18n="inquiryCityStateLabel">City / State</label><input type="text"
-              id="inq-buyer-location" class="w-full p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
-              placeholder="e.g. Jaipur, Rajasthan" data-i18n-placeholder="villageLocationPlaceholder" /></div>
-          <div><label for="inq-quantity" class="block font-semibold mb-1" data-i18n="inquiryQuantityLabel">Quantity</label><input type="number"
-              id="inq-quantity" value="1" min="1"
-              class="w-full p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]" /></div>
+        <span id="inq-product-price-display" class="font-serif font-bold text-[#292929] shrink-0"></span>
+      </div>
+
+      <div id="inq-form-alert" role="alert" class="hidden p-3 rounded-2xl border text-xs font-medium mb-3"></div>
+
+      <form id="buyer-inquiry-form" novalidate class="space-y-3.5 text-xs">
+        <!-- Honeypot field for spam bots -->
+        <div aria-hidden="true" class="sr-only" style="position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden;">
+          <label for="inq-hp-website">Website</label>
+          <input type="text" id="inq-hp-website" name="website" tabindex="-1" autocomplete="off" />
         </div>
-        <div><label for="inq-message" class="block font-semibold mb-1" data-i18n="messageLabel">Message</label><textarea id="inq-message"
-            rows="3" class="w-full p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
-            placeholder="Ask about colors, sizing, or delivery..." data-i18n-placeholder="inquiryMsgPlaceholder"></textarea></div>
-        <button type="submit"
-          class="w-full py-3.5 rounded-2xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-sm cursor-pointer" data-i18n="btnSubmitInquiry">Send Direct Inquiry to Artisan</button>
+
+        <div>
+          <label for="inq-buyer-name" class="block font-semibold mb-1" data-i18n="inquiryYourNameLabel">Your Name</label>
+          <input type="text" id="inq-buyer-name" autocomplete="name" class="w-full min-h-[44px] p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
+            placeholder="Your name" data-i18n-placeholder="yourNamePlaceholder" />
+          <p id="inq-err-name" role="alert" class="hidden text-xs text-[#A3422B] mt-1 font-medium"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="inq-buyer-phone" class="block font-semibold mb-1" data-i18n="inquiryPhoneLabel">Phone / WhatsApp</label>
+            <input type="tel" id="inq-buyer-phone" autocomplete="tel" class="w-full min-h-[44px] p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
+              placeholder="+91 98123 45678" />
+            <p id="inq-err-phone" role="alert" class="hidden text-xs text-[#A3422B] mt-1 font-medium"></p>
+          </div>
+          <div>
+            <label for="inq-buyer-email" class="block font-semibold mb-1" data-i18n="inquiryEmailOptionalLabel">Email (Optional)</label>
+            <input type="email" id="inq-buyer-email" autocomplete="email" class="w-full min-h-[44px] p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
+              placeholder="you@example.com" />
+            <p id="inq-err-email" role="alert" class="hidden text-xs text-[#A3422B] mt-1 font-medium"></p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="inq-buyer-location" class="block font-semibold mb-1" data-i18n="inquiryCityStateLabel">City / State</label>
+            <input type="text" id="inq-buyer-location" class="w-full min-h-[44px] p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
+              placeholder="e.g. Jaipur, Rajasthan" data-i18n-placeholder="villageLocationPlaceholder" />
+          </div>
+          <div>
+            <label for="inq-quantity" class="block font-semibold mb-1" data-i18n="inquiryQuantityLabel">Quantity</label>
+            <input type="number" id="inq-quantity" value="1" min="1" max="500"
+              class="w-full min-h-[44px] p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]" />
+            <p id="inq-err-quantity" role="alert" class="hidden text-xs text-[#A3422B] mt-1 font-medium"></p>
+          </div>
+        </div>
+
+        <div>
+          <label for="inq-message" class="block font-semibold mb-1" data-i18n="messageLabel">Message</label>
+          <textarea id="inq-message" rows="3" class="w-full p-3 rounded-xl border border-[#E6E4DD] text-sm bg-[#FAFAF8]"
+            placeholder="Ask about colors, sizing, or delivery..." data-i18n-placeholder="inquiryMsgPlaceholder"></textarea>
+          <p id="inq-err-message" role="alert" class="hidden text-xs text-[#A3422B] mt-1 font-medium"></p>
+        </div>
+
+        <div>
+          <label class="flex items-start gap-2.5 min-h-[44px] py-1 cursor-pointer text-xs text-[#292929]">
+            <input type="checkbox" id="inq-consent-checkbox" class="mt-0.5 w-4 h-4 accent-[#4A5A2B] shrink-0" />
+            <span>
+              <span data-i18n="enquiryConsentLabel">I agree that the artisan may contact me about this enquiry</span>
+              (<button type="button" data-info-modal="privacy" class="underline font-semibold text-[#3F4D22] cursor-pointer" data-i18n="footerPrivacy">Privacy Policy</button>)
+            </span>
+          </label>
+          <p id="inq-err-consent" role="alert" class="hidden text-xs text-[#A3422B] mt-1 font-medium"></p>
+        </div>
+
+        <button type="submit" id="inq-submit-btn"
+          class="w-full min-h-[44px] py-3.5 rounded-2xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] font-semibold text-sm cursor-pointer disabled:opacity-60" data-i18n="btnSubmitInquiry">Send Direct Inquiry to Artisan</button>
       </form>
     </div>
   </div>
@@ -2478,11 +2558,11 @@
 
   <!-- Footer Info Modal (FAQs / Privacy / Terms) -->
   <div id="info-policy-modal" role="dialog" aria-modal="true" aria-labelledby="info-modal-title"
-    class="hidden fixed inset-0 z-50 bg-[#292929]/55 backdrop-blur-xs flex items-center justify-center p-4">
+    class="hidden fixed inset-0 z-[60] bg-[#292929]/55 backdrop-blur-xs flex items-center justify-center p-4">
     <div
       class="bg-white max-w-lg w-full max-h-[85vh] rounded-3xl overflow-y-auto shadow-xl p-6 sm:p-8 relative border border-[#E6E4DD] space-y-4">
       <button id="btn-close-info-modal" type="button" aria-label="Close dialog" data-i18n-aria-label="closeDialogAria"
-        class="absolute top-4 right-4 w-9 h-9 rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
+        class="absolute top-3 right-3 min-w-[44px] min-h-[44px] rounded-full bg-[#FAFAF8] text-[#292929] flex items-center justify-center font-bold text-sm border border-[#E6E4DD] cursor-pointer">✕</button>
       <h3 id="info-modal-title" class="font-serif text-xl font-bold text-[#292929]"></h3>
       <div id="info-modal-body" class="text-sm text-[#5C5C57] space-y-3 leading-relaxed"></div>
     </div>
