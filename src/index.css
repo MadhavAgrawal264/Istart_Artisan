@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/tokens.css";
+@import "./public/public.css";
 
 @theme {
   --font-serif: "Playfair Display", "Noto Serif Devanagari", "Noto Serif Bengali", "Noto Serif Tamil", "Noto Serif Telugu", "Noto Serif Gujarati", "Noto Serif Kannada", "Noto Serif Oriya", Georgia, "Times New Roman", serif;

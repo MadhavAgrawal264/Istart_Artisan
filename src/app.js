@@ -27,7 +27,7 @@ import {
 } from "./i18n/catalog-labels.ts";
 import { INITIAL_PRODUCTS, INITIAL_ARTISANS, CRAFT_CATEGORIES, INDIAN_STATES } from "./catalog-data.js";
 import { authService, getDashboardRouteForRole, getDemoCredentials, isValidIndianMobile } from "./services/auth.ts";
-import { parseCurrentLocation, navigateTo, buildFullPath, assetUrl, resolveApiUrl, isJsonResponse } from "./router.ts";
+import { parseCurrentLocation, navigateTo, buildFullPath, assetUrl, resolveApiUrl, isJsonResponse, hasExpressApiBackend } from "./router.ts";
 import { scrollChoreographer } from "./services/scrollytelling.ts";
 import { getTierBadgeHTML, renderTierMeaningContentHTML } from "./services/tiers.ts";
 import { IdempotentOutbox } from "./services/storage.ts";
@@ -38,7 +38,14 @@ import { playHeroEntrance, initHeroInteractions } from "./ui/hero.ts";
 import { initScrollReveals } from "./ui/reveal.ts";
 import { initCraftMarquee } from "./ui/marquee.ts";
 import { initHeroStatCounters, animateCounterValue } from "./ui/counters.ts";
-import { initStickyNavbar, syncPublicNavUnderline, runRouteTransition } from "./ui/nav.ts";
+import { runRouteTransition } from "./ui/nav.ts";
+import { initPublicNavigation, closeMobileMenu, syncPublicNavUnderline } from "./public/nav.ts";
+import {
+  initPublicHomeInteractions,
+  renderHomeFeaturedProductsView,
+  applyPublicSiteConfig,
+  fetchPublishedSupabaseProducts,
+} from "./public/home.ts";
 
 
 // ==============================================================================
@@ -572,7 +579,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   setupAudioTTS();
 
   // Public site & authentication setup
-  applySiteConfig();
+  applyPublicSiteConfig();
   bindModalAccessibility();
   setupPublicRouter();
   setupPublicExploreFilters();
@@ -587,8 +594,13 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   });
 
-  // Restore active session (real user or isolated demo session) before evaluating routes
-  state.authUser = await authService.getCurrentUser();
+  // Restore active session (real artisan or isolated demo session) before evaluating routes
+  let restoredUser = await authService.getCurrentUser();
+  if (restoredUser?.accountType === "buyer") {
+    await authService.logout();
+    restoredUser = null;
+  }
+  state.authUser = restoredUser;
   syncPublicAuthHeader();
 
   // Render initial skeleton shimmers before hydrating featured crafts
@@ -597,8 +609,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   // Apply route immediately (defaults to public homepage '/')
   await applyRoute(parseCurrentLocation());
 
-  // Heritage UI choreography: sticky nav, marquee, hero reveal, counters, and scroll reveals
-  initStickyNavbar();
+  // Heritage UI choreography: single responsive public nav, hero search, marquee, counters, and reveals
+  initPublicNavigation();
+  initPublicHomeInteractions((target) => navigateAndRender(target));
   initHeroInteractions();
   initCraftMarquee();
   initHeroStatCounters();
@@ -608,10 +621,22 @@ document.addEventListener("DOMContentLoaded", async () => {
     onRevealComplete: () => playHeroEntrance(),
   });
 
-  // Fetch live backend products/inquiries ONLY when not in isolated Demo Mode
+  // Fetch live backend products/inquiries ONLY when an Express or Supabase backend is configured
   if (!isDemoMode()) {
-    fetchProducts();
-    fetchInquiries();
+    if (hasExpressApiBackend()) {
+      fetchProducts();
+      fetchInquiries();
+    } else {
+      fetchPublishedSupabaseProducts().then((rows) => {
+        if (Array.isArray(rows) && rows.length > 0) {
+          const existingIds = new Set(state.products.map((p) => p.id));
+          const merged = [...rows.filter((r) => !existingIds.has(r.id)), ...state.products];
+          state.products = merged;
+          renderHomeFeaturedProducts();
+          renderPublicExplore();
+        }
+      });
+    }
   }
 
   // Setup Interactive AI Artisan Advisor
@@ -748,7 +773,7 @@ async function refreshAllLocalizedViews() {
   renderCatalog();
   renderArtisanStudio();
   renderArtisanProfilePage();
-  renderBuyerDashboard();
+  applyPublicSiteConfig();
 
   const routeName = state.currentRoute?.name;
   if (routeName === "product" && state.currentRoute?.params?.id) {
@@ -1063,13 +1088,21 @@ function setupPublicRouter() {
     const targetRoute = link.getAttribute("data-route");
     if (!targetRoute) return;
     e.preventDefault();
-    document.getElementById("public-mobile-menu")?.classList.add("hidden");
+    closeMobileMenu(false);
     navigateAndRender(targetRoute);
   });
 
   window.addEventListener("popstate", () => {
+    closeMobileMenu(false);
     applyRoute(parseCurrentLocation());
   });
+}
+
+function showExploreBuyerNotice() {
+  const banner = document.getElementById("explore-buyer-notice");
+  if (banner) {
+    banner.classList.remove("hidden");
+  }
 }
 
 function renderCatalogSkeletons() {
@@ -1100,29 +1133,31 @@ function syncPublicAuthHeader() {
   const userMobile = document.getElementById("public-mobile-auth-user");
   const dashLinkMobile = document.getElementById("public-mobile-dashboard-link");
 
-  const isLoggedIn = Boolean(state.authUser);
-  const dashPath = getDashboardRouteForRole(state.authUser?.accountType);
+  const isArtisanLoggedIn = Boolean(
+    state.authUser && (state.authUser.accountType === "artisan" || state.authUser.accountType === "organization")
+  );
+  const dashPath = "/artisan/dashboard";
 
-  if (guestDesktop) guestDesktop.classList.toggle("hidden", isLoggedIn);
+  if (guestDesktop) guestDesktop.classList.toggle("hidden", isArtisanLoggedIn);
   if (userDesktop) {
-    userDesktop.classList.toggle("hidden", !isLoggedIn);
-    userDesktop.classList.toggle("flex", isLoggedIn);
+    userDesktop.classList.toggle("hidden", !isArtisanLoggedIn);
+    userDesktop.classList.toggle("flex", isArtisanLoggedIn);
   }
   if (dashLinkDesktop) {
     dashLinkDesktop.setAttribute("href", dashPath);
     dashLinkDesktop.setAttribute("data-route", dashPath);
-    dashLinkDesktop.textContent = state.authUser?.accountType === "artisan" ? t("navArtisanStudio") : t("navMyDashboard");
+    dashLinkDesktop.textContent = t("navArtisanStudio");
   }
 
-  if (guestMobile) guestMobile.classList.toggle("hidden", isLoggedIn);
+  if (guestMobile) guestMobile.classList.toggle("hidden", isArtisanLoggedIn);
   if (userMobile) {
-    userMobile.classList.toggle("hidden", !isLoggedIn);
-    userMobile.classList.toggle("flex", isLoggedIn);
+    userMobile.classList.toggle("hidden", !isArtisanLoggedIn);
+    userMobile.classList.toggle("flex", isArtisanLoggedIn);
   }
   if (dashLinkMobile) {
     dashLinkMobile.setAttribute("href", dashPath);
     dashLinkMobile.setAttribute("data-route", dashPath);
-    dashLinkMobile.textContent = state.authUser?.accountType === "artisan" ? t("navArtisanStudio") : t("navMyDashboard");
+    dashLinkMobile.textContent = t("navArtisanStudio");
   }
 }
 
@@ -1159,7 +1194,12 @@ async function applyRoute(route) {
       return;
     }
     if (state.authUser.accountType === "buyer") {
-      navigateAndRender("/buyer/dashboard", true);
+      await authService.logout();
+      state.authUser = null;
+      syncPublicAuthHeader();
+      showToast(t("buyerNoAccountNeededNotice"), "info", 5000);
+      showExploreBuyerNotice();
+      navigateAndRender("/explore", true);
       return;
     }
 
@@ -1197,17 +1237,17 @@ async function applyRoute(route) {
     return;
   }
 
-  // Protected: /buyer/dashboard
+  // Removed buyer account dashboard: gracefully redirect to /explore with friendly notice
   if (route.name === "buyer-dashboard") {
-    if (!state.authUser) {
-      showToast(t("pleaseLoginToast"), "warning");
-      navigateAndRender("/login", true);
-      return;
+    if (state.authUser?.accountType === "buyer") {
+      await authService.logout();
+      state.authUser = null;
+      syncPublicAuthHeader();
     }
-    if (state.authUser.accountType === "artisan" || state.authUser.accountType === "organization") {
-      navigateAndRender("/artisan/dashboard", true);
-      return;
-    }
+    showToast(t("buyerNoAccountNeededNotice"), "info", 5000);
+    showExploreBuyerNotice();
+    navigateAndRender("/explore", true);
+    return;
   }
 
   // Public shell routes
@@ -1240,6 +1280,12 @@ async function applyRoute(route) {
       state.publicFilters.category = catParam;
       const catEl = document.getElementById("public-explore-category");
       if (catEl) catEl.value = catParam;
+    }
+    const qParam = route.query?.get("q");
+    if (qParam !== null && qParam !== undefined) {
+      state.publicFilters.search = qParam;
+      const searchEl = document.getElementById("public-explore-search");
+      if (searchEl) searchEl.value = qParam;
     }
     renderPublicExplore();
   } else if (route.name === "product") {
@@ -1275,65 +1321,34 @@ async function applyRoute(route) {
     }
   } else if (route.name === "register") {
     const typeParam = route.query?.get("type");
+    if (typeParam === "buyer") {
+      showToast(t("buyerNoAccountNeededNotice"), "info", 5000);
+      showExploreBuyerNotice();
+      navigateAndRender("/explore", true);
+      return;
+    }
     const regSelect = document.getElementById("reg-account-type");
-    if (regSelect && (typeParam === "artisan" || typeParam === "buyer")) {
-      regSelect.value = typeParam;
+    if (regSelect) {
+      regSelect.value = "artisan";
     }
     const fields = document.querySelectorAll("#public-page-register .auth-stagger-field");
     if (fields.length > 0 && !(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)) {
       animate(fields, { y: [14, 0], opacity: [0, 1] }, { duration: 0.35, delay: stagger(0.05) });
     }
-  } else if (route.name === "buyer-dashboard") {
-    renderBuyerDashboard();
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
 function renderHomeFeaturedProducts() {
-  const container = document.getElementById("home-featured-products");
-  if (!container) return;
-
-  const published = state.products.filter(p => p.isApprovedByArtisan !== false).slice(0, 4);
-  if (published.length === 0) {
-    container.innerHTML = `<div class="col-span-full p-8 text-center bg-white rounded-2xl border border-[#E6E4DD] text-sm text-[#5C5C57]">${t("noFeaturedYet")}</div>`;
-    return;
-  }
-
-  container.innerHTML = published.map(p => {
-    const artisan = state.artisans.find(a => a.id === p.artisanId) || state.currentArtisan;
-    const localizedTitle = getLocalizedProductField(p, "title", "titleRegional");
-    const tierHtml = getTierBadgeHTML(p.tier || artisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
-    const leadTimeText = p.leadTime || t("leadTimeDefault");
-    const verifyHref = buildVerifyHref(p);
-    return `
-      <div class="craft-card overflow-hidden flex flex-col">
-        <div class="relative aspect-[4/3] bg-[#F4F5EE] overflow-hidden">
-          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(localizedTitle)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
-          <div class="absolute top-3 left-3">${tierHtml}</div>
-        </div>
-        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
-          <div>
-            <h3 class="font-serif font-bold text-[#1F2A1F] text-base leading-snug line-clamp-2">${escapeHtml(localizedTitle)}</h3>
-            <p class="text-xs text-[#5D6858] mt-1">
-              <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#4A5A2B] hover:underline">${escapeHtml(artisan.fullName)}</a>
-              • ${escapeHtml(translateStateName(p.originState || artisan.state || "India"))}
-            </p>
-            <div class="text-xs text-[#4A5A2B] font-semibold mt-1">${escapeHtml(leadTimeText)}</div>
-          </div>
-          <div class="pt-3 border-t border-[#1F2A1F]/10 flex items-center justify-between gap-2">
-            <div>
-              <span class="font-serif font-bold text-lg text-[#1F2A1F] block">${formatCurrency(Number(p.finalPrice))}</span>
-              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#4A5A2B] hover:underline">${t("verifySealLink")}</a>
-            </div>
-            <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="craft-view-chip px-4 py-2 rounded-full bg-[#E9EFE0] text-[#1F2A1F] text-xs font-semibold">
-              ${t("btnView")}
-            </a>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join("");
+  renderHomeFeaturedProductsView({
+    products: state.products,
+    myProducts: state.myProducts,
+    artisans: state.artisans,
+    currentArtisan: state.currentArtisan,
+    demoMode: isDemoMode(),
+    buildVerifyHref,
+  });
 }
 
 function setupPublicExploreFilters() {
@@ -1598,76 +1613,7 @@ function renderPublicProductDetail(productId) {
   });
 }
 
-function renderBuyerDashboard() {
-  const nameEl = document.getElementById("buyer-dash-name");
-  const metaEl = document.getElementById("buyer-dash-meta");
-  const listEl = document.getElementById("buyer-dash-enquiries");
-
-  if (nameEl) nameEl.textContent = state.authUser?.fullName || t("buyerDefaultName");
-  if (metaEl) metaEl.textContent = `${state.authUser?.email || ""} ${state.authUser?.mobileNumber ? "• " + state.authUser.mobileNumber : ""}`;
-
-  if (listEl) {
-    if (state.inquiries.length === 0) {
-      listEl.innerHTML = `<p class="text-sm text-[#5C5C57]">${t("noBuyerEnquiriesYet")}</p>`;
-    } else {
-      listEl.innerHTML = state.inquiries.slice(0, 5).map(inq => {
-        const prod = state.products.find(p => p.id === inq.productId);
-        const title = prod ? getLocalizedProductField(prod, "title", "titleRegional") : t("craftStudioCardFallback");
-        return `
-          <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] flex items-center justify-between gap-3">
-            <div>
-              <div class="font-semibold text-[#292929]">${escapeHtml(title)}</div>
-              <div class="text-xs text-[#5C5C57]">${t("quantityPrefix")} ${formatNumber(inq.quantity || 1)} • ${escapeHtml(inq.message || t("enquirySentDefault"))}</div>
-            </div>
-            <span class="px-2.5 py-1 rounded-full bg-[#DCE5C5] text-xs font-semibold text-[#292929]">${t("statusSent")}</span>
-          </div>
-        `;
-      }).join("");
-    }
-  }
-}
-
-function applySiteConfig() {
-  const emailEl = document.getElementById("contact-support-email");
-  const phoneEl = document.getElementById("contact-support-phone");
-  const fallbackEl = document.getElementById("contact-support-fallback");
-  const emailVal = String(SITE_CONFIG.contactEmail || "").trim();
-  const phoneVal = String(SITE_CONFIG.contactPhone || "").trim();
-  if (emailEl) {
-    emailEl.textContent = emailVal;
-    emailEl.classList.toggle("hidden", !emailVal);
-  }
-  if (phoneEl) {
-    phoneEl.textContent = phoneVal;
-    phoneEl.classList.toggle("hidden", !phoneVal);
-  }
-  if (fallbackEl) {
-    fallbackEl.classList.toggle("hidden", Boolean(emailVal || phoneVal));
-  }
-
-  const connectCol = document.getElementById("public-footer-connect-col");
-  const socialWrap = document.getElementById("public-footer-social-links");
-  if (connectCol && socialWrap) {
-    const entries = [
-      { label: "Instagram", url: SITE_CONFIG.social?.instagram },
-      { label: "Facebook", url: SITE_CONFIG.social?.facebook },
-      { label: "YouTube", url: SITE_CONFIG.social?.youtube },
-    ].filter((s) => Boolean(String(s.url || "").trim()));
-
-    if (entries.length === 0) {
-      connectCol.classList.add("hidden");
-      socialWrap.innerHTML = "";
-    } else {
-      connectCol.classList.remove("hidden");
-      socialWrap.innerHTML = entries
-        .map(
-          (s) =>
-            `<a href="${escapeHtml(s.url)}" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-lg bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] hover:bg-[#DCE5C5]">${escapeHtml(s.label)}</a>`
-        )
-        .join("");
-    }
-  }
-}
+// Buyer accounts removed: legacy buyer dashboard replaced by direct explore redirect in applyRoute()
 
 function bindModalAccessibility() {
   const modalIds = [
@@ -1727,10 +1673,8 @@ function bindModalAccessibility() {
 }
 
 function setupPublicInteractions() {
-  const mobileBtn = document.getElementById("public-mobile-menu-btn");
-  const mobileMenu = document.getElementById("public-mobile-menu");
-  mobileBtn?.addEventListener("click", () => {
-    mobileMenu?.classList.toggle("hidden");
+  document.getElementById("explore-buyer-notice-close")?.addEventListener("click", () => {
+    document.getElementById("explore-buyer-notice")?.classList.add("hidden");
   });
 
   const handleExitTo = async (targetPath, message) => {
@@ -1749,8 +1693,10 @@ function setupPublicInteractions() {
     }
     loadLocalOverrides();
     syncPublicAuthHeader();
-    fetchProducts();
-    fetchInquiries();
+    if (hasExpressApiBackend()) {
+      fetchProducts();
+      fetchInquiries();
+    }
     showToast(message, "info");
     const loginEmail = document.getElementById("login-email");
     const loginPass = document.getElementById("login-password");
@@ -1764,7 +1710,6 @@ function setupPublicInteractions() {
 
   document.getElementById("public-btn-logout")?.addEventListener("click", handleLogout);
   document.getElementById("public-mobile-btn-logout")?.addEventListener("click", handleLogout);
-  document.getElementById("buyer-btn-logout")?.addEventListener("click", handleLogout);
   document.getElementById("dashboard-btn-logout")?.addEventListener("click", () => {
     if (isDemoMode()) handleExitDemo();
     else handleLogout();
@@ -1791,6 +1736,9 @@ function setupPublicInteractions() {
     if (submitBtn) submitBtn.disabled = true;
 
     try {
+      if (!hasExpressApiBackend()) {
+        throw new Error("Static hosting");
+      }
       const res = await apiFetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -1897,6 +1845,17 @@ function setupAuthForms() {
         errBox.textContent = result.error || t("invalidCredentialsErr");
         errBox.classList.remove("hidden");
       }
+      return;
+    }
+
+    if (result.user.accountType === "buyer") {
+      await authService.logout();
+      state.authUser = null;
+      syncPublicAuthHeader();
+      showToast(t("buyerNoAccountNeededNotice"), "info", 5000);
+      showExploreBuyerNotice();
+      prefillDemoLoginFields({ resetCleared: true });
+      await navigateAndRender("/explore", true);
       return;
     }
 
@@ -3317,7 +3276,7 @@ async function openMarketCardModal(product) {
 // 9. PRODUCT MANAGEMENT, FILTERS & EDIT MODAL
 // ==============================================================================
 async function fetchProducts() {
-  if (isDemoMode()) return;
+  if (isDemoMode() || !hasExpressApiBackend()) return;
   try {
     const pubRes = await apiFetch("/api/products");
     if (pubRes.ok && isJsonResponse(pubRes)) {
@@ -3924,20 +3883,22 @@ function setupInquiryModal() {
       };
 
       let savedInquiry = null;
-      try {
-        const res = await apiFetch("/api/inquiries", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
-        if (res.ok && isJsonResponse(res)) {
-          const data = await res.json();
-          if (data.success && data.inquiry) {
-            savedInquiry = data.inquiry;
+      if (hasExpressApiBackend()) {
+        try {
+          const res = await apiFetch("/api/inquiries", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
+          if (res.ok && isJsonResponse(res)) {
+            const data = await res.json();
+            if (data.success && data.inquiry) {
+              savedInquiry = data.inquiry;
+            }
           }
+        } catch {
+          // Fallback below on static hosting
         }
-      } catch {
-        // Fallback below on static hosting
       }
 
       if (!savedInquiry) {
@@ -3979,7 +3940,7 @@ function openInquiryModal(product) {
 let selectedInquiryStatus = "all";
 
 async function fetchInquiries() {
-  if (isDemoMode()) return;
+  if (isDemoMode() || !hasExpressApiBackend()) return;
   try {
     const token = authService.getAccessToken();
     const artisanId = getMyArtisanId();
@@ -4407,7 +4368,7 @@ async function renderPublicArtisanPage(artisanId) {
     ? state.myProducts.filter(p => p.status !== "draft" && p.isApprovedByArtisan !== false)
     : state.products.filter(p => p.artisanId === artisanId && p.status !== "draft" && p.isApprovedByArtisan !== false);
 
-  if (!isDemoProfile) {
+  if (!isDemoProfile && hasExpressApiBackend()) {
     try {
       const res = await apiFetch(`/api/artisans/${encodeURIComponent(artisanId)}`, { headers: getAuthHeaders() });
       if (res.ok && isJsonResponse(res)) {

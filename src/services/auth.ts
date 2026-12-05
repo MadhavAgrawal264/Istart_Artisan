@@ -8,7 +8,7 @@
  */
 
 import { getSupabaseClient } from "./supabase.ts";
-import { resolveApiUrl, isJsonResponse } from "../router.ts";
+import { resolveApiUrl, isJsonResponse, hasExpressApiBackend } from "../router.ts";
 
 export type AccountType = "artisan" | "buyer" | "organization";
 
@@ -108,7 +108,7 @@ export function getDashboardRouteForRole(accountType: AccountType | string | und
   if (accountType === "artisan" || accountType === "organization") {
     return "/artisan/dashboard";
   }
-  return "/buyer/dashboard";
+  return "/explore";
 }
 
 function mapSupabaseUser(user: any): AuthUser {
@@ -193,20 +193,22 @@ export async function checkBackendConnectivity(): Promise<BackendConnectivitySta
       details: "Connected via Supabase Auth.",
     };
   }
-  try {
-    const res = await fetch(resolveApiUrl("/api/status"));
-    if (res.ok && isJsonResponse(res)) {
-      const data = await res.json();
-      if (data?.status === "ok") {
-        return {
-          mode: "express",
-          backendReachable: true,
-          details: `Connected to Express API (${data.activeProductsCount ?? 0} crafts loaded).`,
-        };
+  if (hasExpressApiBackend()) {
+    try {
+      const res = await fetch(resolveApiUrl("/api/status"));
+      if (res.ok && isJsonResponse(res)) {
+        const data = await res.json();
+        if (data?.status === "ok") {
+          return {
+            mode: "express",
+            backendReachable: true,
+            details: `Connected to Express API (${data.activeProductsCount ?? 0} crafts loaded).`,
+          };
+        }
       }
+    } catch {
+      // Static mode fallback below
     }
-  } catch {
-    // Static mode fallback below
   }
   return {
     mode: "browser_local",
@@ -250,7 +252,7 @@ export class AuthService {
     }
 
     const token = this.getStoredToken();
-    if (token) {
+    if (token && hasExpressApiBackend()) {
       try {
         const res = await fetch(resolveApiUrl("/api/auth/me"), {
           headers: { Authorization: `Bearer ${token}` },
@@ -276,10 +278,15 @@ export class AuthService {
     const mobileNumber = String(payload.mobileNumber || "").trim();
     const mobileDigits = mobileNumber.replace(/\D/g, "");
     const password = String(payload.password || "");
+    if (payload.accountType === "buyer") {
+      return {
+        success: false,
+        user: null,
+        error: "Buyers no longer need an account. Browse and contact artisans directly.",
+      };
+    }
     const accountType: AccountType =
-      payload.accountType === "artisan" || payload.accountType === "organization"
-        ? payload.accountType
-        : "buyer";
+      payload.accountType === "organization" ? "organization" : "artisan";
 
     if (fullName.length < 2) {
       return { success: false, user: null, error: "Please enter your full name (at least 2 characters)." };
@@ -361,32 +368,34 @@ export class AuthService {
       }
     }
 
-    try {
-      const res = await fetch(resolveApiUrl("/api/auth/register"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          fullName,
-          email: normalizedEmail,
-          mobileNumber,
-          password,
-          accountType,
-          organizationName: payload.organizationName,
-        }),
-      });
-      if (isJsonResponse(res)) {
-        const data = await res.json();
-        if (!res.ok || !data.success) {
-          return { success: false, user: null, error: data.error || "Could not create account." };
+    if (hasExpressApiBackend()) {
+      try {
+        const res = await fetch(resolveApiUrl("/api/auth/register"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            fullName,
+            email: normalizedEmail,
+            mobileNumber,
+            password,
+            accountType,
+            organizationName: payload.organizationName,
+          }),
+        });
+        if (isJsonResponse(res)) {
+          const data = await res.json();
+          if (!res.ok || !data.success) {
+            return { success: false, user: null, error: data.error || "Could not create account." };
+          }
+          if (data.token) {
+            this.setStoredToken(data.token);
+          }
+          this.clearLocalSession();
+          return { success: true, user: data.user, error: null, authMode: "express" };
         }
-        if (data.token) {
-          this.setStoredToken(data.token);
-        }
-        this.clearLocalSession();
-        return { success: true, user: data.user, error: null, authMode: "express" };
+      } catch {
+        // Static hosting or offline backend -> fall back seamlessly to local account store below
       }
-    } catch {
-      // Static hosting or offline backend -> fall back seamlessly to local account store below
     }
 
     return this.registerLocally({
@@ -459,28 +468,30 @@ export class AuthService {
 
     this.clearDemoSession();
 
-    try {
-      const res = await fetch(resolveApiUrl("/api/auth/login"), {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: normalizedEmail, password }),
-      });
-      if (isJsonResponse(res)) {
-        const data = await res.json();
-        if (res.ok && data.success) {
-          if (data.token) {
-            this.setStoredToken(data.token);
+    if (hasExpressApiBackend()) {
+      try {
+        const res = await fetch(resolveApiUrl("/api/auth/login"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email: normalizedEmail, password }),
+        });
+        if (isJsonResponse(res)) {
+          const data = await res.json();
+          if (res.ok && data.success) {
+            if (data.token) {
+              this.setStoredToken(data.token);
+            }
+            this.clearLocalSession();
+            return { success: true, user: data.user, error: null, authMode: "express" };
           }
-          this.clearLocalSession();
-          return { success: true, user: data.user, error: null, authMode: "express" };
+          const hasLocal = loadLocalAccounts().some((a) => a.email === normalizedEmail);
+          if (!hasLocal || res.status !== 401) {
+            return { success: false, user: null, error: data.error || "Invalid email or password." };
+          }
         }
-        const hasLocal = loadLocalAccounts().some((a) => a.email === normalizedEmail);
-        if (!hasLocal || res.status !== 401) {
-          return { success: false, user: null, error: data.error || "Invalid email or password." };
-        }
+      } catch {
+        // Static hosting or offline backend -> fall back seamlessly to local account store below
       }
-    } catch {
-      // Static hosting or offline backend -> fall back seamlessly to local account store below
     }
 
     return this.loginLocally(normalizedEmail, password);
@@ -520,7 +531,7 @@ export class AuthService {
     }
 
     const token = this.getStoredToken();
-    if (token) {
+    if (token && hasExpressApiBackend()) {
       try {
         const res = await fetch(resolveApiUrl("/api/auth/account"), {
           method: "PUT",
@@ -591,7 +602,7 @@ export class AuthService {
     }
 
     const token = this.getStoredToken();
-    if (token) {
+    if (token && hasExpressApiBackend()) {
       try {
         const res = await fetch(resolveApiUrl("/api/auth/change-password"), {
           method: "POST",
@@ -640,7 +651,7 @@ export class AuthService {
       }
     } else {
       const token = this.getStoredToken();
-      if (token) {
+      if (token && hasExpressApiBackend()) {
         try {
           await fetch(resolveApiUrl("/api/auth/logout"), {
             method: "POST",
