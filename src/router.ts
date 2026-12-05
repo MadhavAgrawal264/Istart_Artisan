@@ -82,6 +82,25 @@ export function resolveApiUrl(apiPath: string): string {
   return clean;
 }
 
+/**
+ * Returns true only when an Express API backend is configured or running at root origin
+ * (prevents spurious 404/500 console noise on static GitHub Pages / Vite subpath previews).
+ */
+export function hasExpressApiBackend(): boolean {
+  try {
+    const rawBase = String((import.meta as any)?.env?.VITE_API_BASE_URL || "").trim();
+    if (rawBase) return true;
+    if (getBasePath() !== "/") return false;
+    if (typeof window !== "undefined") {
+      const port = window.location.port;
+      if (port === "4173" || port === "4179") return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function isJsonResponse(res: Response): boolean {
   const ct = res.headers.get("content-type") || "";
   return ct.toLowerCase().includes("application/json");
@@ -136,7 +155,7 @@ export function parseCurrentLocation(): ParsedRoute {
   if (path === "/artisan/dashboard") {
     return { name: "artisan-dashboard", path, params: {}, query };
   }
-  if (path === "/buyer/dashboard") {
+  if (path === "/buyer/dashboard" || path === "/buyer" || path.startsWith("/buyer/")) {
     return { name: "buyer-dashboard", path, params: {}, query };
   }
 
