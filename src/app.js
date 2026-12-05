@@ -46,6 +46,21 @@ import {
   applyPublicSiteConfig,
   fetchPublishedSupabaseProducts,
 } from "./public/home.ts";
+import {
+  initPublicExplore,
+  enterExploreFromRoute,
+  renderPublicExploreView,
+} from "./public/explore.ts";
+import { renderPublicProductDetailView } from "./public/product.ts";
+import {
+  initDirectEnquiryModal,
+  openDirectEnquiryModal,
+} from "./public/enquiry.ts";
+import {
+  renderSingleVerificationBadgeHTML,
+  formatPublicDistrictState,
+  getPublicWhatsappHref,
+} from "./public/verification.ts";
 
 
 // ==============================================================================
@@ -603,6 +618,10 @@ document.addEventListener("DOMContentLoaded", async () => {
   state.authUser = restoredUser;
   syncPublicAuthHeader();
 
+  if (isDemoMode() && state.myProducts.length === 0) {
+    await loadDemoDashboardData();
+  }
+
   // Render initial skeleton shimmers before hydrating featured crafts
   renderCatalogSkeletons();
 
@@ -750,8 +769,6 @@ function refreshLocalizedSelectOptions() {
     }
   };
 
-  populateSelect("public-explore-category", CRAFT_CATEGORIES, translateCategoryName);
-  populateSelect("public-explore-state", INDIAN_STATES, translateStateName);
   populateSelect("catalog-category-filter", CRAFT_CATEGORIES, translateCategoryName);
   const editableCats = CRAFT_CATEGORIES.filter(c => c !== "All Categories");
   populateSelect("input-review-category", editableCats, translateCategoryName);
@@ -1275,21 +1292,9 @@ async function applyRoute(route) {
     initHeroStatCounters();
     playHeroEntrance();
   } else if (route.name === "explore") {
-    const catParam = route.query?.get("category");
-    if (catParam) {
-      state.publicFilters.category = catParam;
-      const catEl = document.getElementById("public-explore-category");
-      if (catEl) catEl.value = catParam;
-    }
-    const qParam = route.query?.get("q");
-    if (qParam !== null && qParam !== undefined) {
-      state.publicFilters.search = qParam;
-      const searchEl = document.getElementById("public-explore-search");
-      if (searchEl) searchEl.value = qParam;
-    }
-    renderPublicExplore();
+    enterExploreFromRoute(window.location.search);
   } else if (route.name === "product") {
-    renderPublicProductDetail(route.params.id);
+    void renderPublicProductDetail(route.params.id);
   } else if (route.name === "public-artisan") {
     renderPublicArtisanPage(route.params.id);
   } else if (route.name === "verify") {
@@ -1352,264 +1357,39 @@ function renderHomeFeaturedProducts() {
 }
 
 function setupPublicExploreFilters() {
-  const searchEl = document.getElementById("public-explore-search");
-  const catEl = document.getElementById("public-explore-category");
-  const stateEl = document.getElementById("public-explore-state");
-  const priceEl = document.getElementById("public-explore-price");
-  const priceValEl = document.getElementById("public-explore-price-val");
-  const voiceBtn = document.getElementById("public-explore-voice-btn");
-  const sampleVoiceBtn = document.getElementById("public-explore-sample-voice-btn");
-
-  const runExploreSearch = (query) => {
-    state.publicFilters.search = query;
-    if (searchEl) searchEl.value = query;
-    renderPublicExplore();
-  };
-
-  voiceBtn?.addEventListener("click", () => {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SpeechRecognition) {
-      showToast(t("voiceUnavailableToast"), "info");
-      runExploreSearch("Pottery");
-      return;
-    }
-    try {
-      const rec = new SpeechRecognition();
-      rec.lang = getSpeechLang();
-      rec.interimResults = false;
-      voiceBtn.classList.add("ring-2", "ring-[#556436]");
-      rec.onresult = (ev) => {
-        const transcript = ev.results?.[0]?.[0]?.transcript || "";
-        if (transcript) {
-          runExploreSearch(transcript);
-          showToast(t("voiceSearchFoundToast", { query: transcript }), "success");
-        }
-      };
-      rec.onerror = () => {
-        voiceBtn.classList.remove("ring-2", "ring-[#556436]");
-        showToast(t("voiceUnavailableToast"), "warning");
-      };
-      rec.onend = () => voiceBtn.classList.remove("ring-2", "ring-[#556436]");
-      rec.start();
-    } catch {
-      voiceBtn.classList.remove("ring-2", "ring-[#556436]");
-      runExploreSearch("Pottery");
-    }
+  initPublicExplore({
+    getProducts: () => state.products,
+    setProducts: (next) => {
+      state.products = next;
+    },
+    getMyProducts: () => state.myProducts,
+    getArtisans: () => state.artisans,
+    getCurrentArtisan: () => state.currentArtisan,
+    isDemoMode,
+    getSpeechLang,
+    onToast: (msg, tone, ms) => showToast(msg, tone, ms),
   });
-
-  sampleVoiceBtn?.addEventListener("click", () => {
-    runExploreSearch("Jaipur Blue Pottery");
-    showToast(t("voiceSampleQueryToast", { query: "Jaipur Blue Pottery" }), "info");
-  });
-
-  if (catEl) {
-    catEl.innerHTML = CRAFT_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(translateCategoryName(c))}</option>`).join("");
-    catEl.addEventListener("change", (e) => {
-      state.publicFilters.category = e.target.value;
-      renderPublicExplore();
-    });
-  }
-
-  if (stateEl) {
-    stateEl.innerHTML = INDIAN_STATES.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(translateStateName(s))}</option>`).join("");
-    stateEl.addEventListener("change", (e) => {
-      state.publicFilters.state = e.target.value;
-      renderPublicExplore();
-    });
-  }
-
-  if (searchEl) {
-    searchEl.addEventListener("input", (e) => {
-      state.publicFilters.search = e.target.value;
-      renderPublicExplore();
-    });
-  }
-
-  if (priceEl) {
-    priceEl.addEventListener("input", (e) => {
-      state.publicFilters.maxPrice = Number(e.target.value);
-      if (priceValEl) priceValEl.textContent = formatCurrency(state.publicFilters.maxPrice);
-      renderPublicExplore();
-    });
-  }
 }
 
 function renderPublicExplore() {
-  const grid = document.getElementById("public-explore-grid");
-  const countEl = document.getElementById("public-explore-count");
-  const priceValEl = document.getElementById("public-explore-price-val");
-  if (priceValEl) priceValEl.textContent = formatCurrency(state.publicFilters.maxPrice);
-  if (!grid) return;
-
-  const q = state.publicFilters.search.toLowerCase().trim();
-  const filtered = state.products.filter(p => {
-    if (p.isApprovedByArtisan === false) return false;
-    const okCat = matchesCategoryFilter(p.category, state.publicFilters.category);
-    const okState = state.publicFilters.state === "All States" || (p.originState && p.originState.toLowerCase() === state.publicFilters.state.toLowerCase());
-    const okPrice = Number(p.finalPrice) <= state.publicFilters.maxPrice;
-    const localizedTitle = getLocalizedProductField(p, "title", "titleRegional").toLowerCase();
-    const localizedDesc = getLocalizedProductField(p, "description", "descriptionRegional").toLowerCase();
-    const okSearch = !q ||
-      p.title.toLowerCase().includes(q) ||
-      localizedTitle.includes(q) ||
-      p.category.toLowerCase().includes(q) ||
-      translateCategoryName(p.category).toLowerCase().includes(q) ||
-      (p.originState && p.originState.toLowerCase().includes(q)) ||
-      (p.description && p.description.toLowerCase().includes(q)) ||
-      localizedDesc.includes(q);
-    return okCat && okState && okPrice && okSearch;
-  });
-
-  if (countEl) countEl.textContent = t("countProducts", { count: filtered.length });
-
-  if (filtered.length === 0) {
-    grid.innerHTML = `
-      <div class="col-span-full py-14 px-6 bg-white rounded-3xl border border-[#E6E4DD] text-center space-y-3">
-        <p class="font-serif text-lg font-bold text-[#292929]">${t("noMatchingCrafts")}</p>
-        <p class="text-xs sm:text-sm text-[#5C5C57]">${t("tryClearingSearch")}</p>
-        <button type="button" id="public-reset-explore-btn" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-xs font-semibold cursor-pointer">${t("resetFiltersBtn")}</button>
-      </div>
-    `;
-    document.getElementById("public-reset-explore-btn")?.addEventListener("click", () => {
-      state.publicFilters = { search: "", category: "All Categories", state: "All States", maxPrice: 10000 };
-      const s = document.getElementById("public-explore-search");
-      const c = document.getElementById("public-explore-category");
-      const st = document.getElementById("public-explore-state");
-      const pr = document.getElementById("public-explore-price");
-      const pv = document.getElementById("public-explore-price-val");
-      if (s) s.value = "";
-      if (c) c.value = "All Categories";
-      if (st) st.value = "All States";
-      if (pr) pr.value = "10000";
-      if (pv) pv.textContent = formatCurrency(10000);
-      renderPublicExplore();
-    });
-    return;
-  }
-
-  grid.innerHTML = filtered.map(p => {
-    const artisan = state.artisans.find(a => a.id === p.artisanId) || state.currentArtisan;
-    const localizedTitle = getLocalizedProductField(p, "title", "titleRegional");
-    const tierHtml = getTierBadgeHTML(p.tier || artisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
-    const leadTimeText = p.leadTime || t("leadTimeDefault");
-    const verifyHref = buildVerifyHref(p);
-    return `
-      <div class="craft-card overflow-hidden flex flex-col">
-        <div class="relative aspect-[4/3] bg-[#F4F5EE] overflow-hidden">
-          <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(localizedTitle)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
-          <div class="absolute top-3 left-3">${tierHtml}</div>
-          <span class="absolute bottom-3 right-3 bg-white/95 text-[#1F2A1F] text-xs font-semibold px-2.5 py-0.5 rounded-full border border-[#1F2A1F]/10">
-            ${escapeHtml(translateStateName(p.originState || "India"))}
-          </span>
-        </div>
-        <div class="p-5 flex-1 flex flex-col justify-between gap-4">
-          <div>
-            <div class="text-xs font-semibold text-[#4A5A2B] uppercase tracking-wide">${escapeHtml(translateCategoryName(p.category))}</div>
-            <h3 class="font-serif font-bold text-[#1F2A1F] text-base leading-snug line-clamp-2 mt-1">${escapeHtml(localizedTitle)}</h3>
-            <p class="text-xs text-[#5D6858] mt-1">
-              <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:text-[#4A5A2B] hover:underline">${escapeHtml(artisan.fullName)}</a>
-            </p>
-            <div class="text-xs text-[#5D6858] font-medium mt-1">${escapeHtml(leadTimeText)}</div>
-          </div>
-          <div class="pt-3 border-t border-[#1F2A1F]/10 flex items-center justify-between gap-2">
-            <div>
-              <span class="font-serif font-bold text-lg text-[#1F2A1F] block">${formatCurrency(Number(p.finalPrice))}</span>
-              <a href="${verifyHref}" data-route="${verifyHref}" class="text-xs font-semibold text-[#4A5A2B] hover:underline">${t("verifySealLink")}</a>
-            </div>
-            <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="craft-view-chip px-4 py-2 rounded-full bg-[#E9EFE0] text-[#1F2A1F] text-xs font-semibold">
-              ${t("btnView")}
-            </a>
-          </div>
-        </div>
-      </div>
-    `;
-  }).join("");
+  renderPublicExploreView();
 }
 
-function renderPublicProductDetail(productId) {
+async function renderPublicProductDetail(productId) {
   const container = document.getElementById("public-product-detail-container");
-  if (!container) return;
-
-  const product = state.products.find(p => p.id === productId) || state.myProducts.find(p => p.id === productId);
-  if (!product) {
-    container.innerHTML = `
-      <div class="text-center py-12 space-y-3">
-        <h2 class="font-serif text-2xl font-bold text-[#292929]">${t("craftNotFoundHeading")}</h2>
-        <p class="text-sm text-[#5C5C57]">${t("craftNotFoundDesc")}</p>
-        <a href="/explore" data-route="/explore" class="inline-block px-5 py-2.5 rounded-xl bg-[#B8C77B] text-[#292929] text-sm font-semibold">${t("exploreAllCraftsLink")}</a>
-      </div>
-    `;
-    return;
-  }
-
-  const artisan = state.artisans.find(a => a.id === product.artisanId) || state.currentArtisan;
-  const localizedTitle = getLocalizedProductField(product, "title", "titleRegional");
-  const localizedDesc = getLocalizedProductField(product, "description", "descriptionRegional");
-  const localizedStory = getLocalizedProductField(product, "culturalStory", "storyRegional") || t("handcraftedFallbackStory");
-  const mats = Array.isArray(product.materials) ? product.materials.join(", ") : (product.materials || "Natural Materials");
-  const rawPhone = (artisan.phone || "").replace(/\D/g, "");
-  const waText = encodeURIComponent(`Namaste ${artisan.fullName}! I saw "${localizedTitle}" on ARTISAN (${formatCurrency(Number(product.finalPrice))}) and would like to know more.`);
-  const tierHtml = getTierBadgeHTML(product.tier || artisan.tierCode || "T3", { showHelpTrigger: true });
-  const verifyHref = buildVerifyHref(product);
-  const leadTimeText = product.leadTime || t("leadTimeDefault");
-
-  container.innerHTML = `
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-      <div class="lg:col-span-6 space-y-4">
-        <div class="aspect-[4/3] rounded-2xl overflow-hidden bg-[#F0EFF5] border border-[#E6E4DD]">
-          <img src="${escapeHtml(product.enhancedImageUrl || product.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(localizedTitle)}" class="w-full h-full object-cover" />
-        </div>
-      </div>
-
-      <div class="lg:col-span-6 space-y-5">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">${escapeHtml(translateCategoryName(product.category))}</span>
-          ${tierHtml}
-          <span class="px-3 py-1 rounded-full bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] text-xs font-medium">${escapeHtml(leadTimeText)}</span>
-          ${product.hasGiTag ? `<span class="px-3 py-1 rounded-full bg-[#EBC5A9] text-[#292929] text-xs font-semibold">${t("giHeritageBadge")}</span>` : ""}
-        </div>
-
-        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#292929] leading-snug">${escapeHtml(localizedTitle)}</h1>
-
-        <div class="flex flex-wrap items-center justify-between gap-3">
-          <div class="flex items-baseline gap-3">
-            <span class="font-serif text-3xl font-bold text-[#292929]">${formatCurrency(Number(product.finalPrice))}</span>
-            ${product.marketBenchmarkPrice ? `<span class="text-sm text-[#5C5C57] line-through">${formatCurrency(Number(product.marketBenchmarkPrice))}</span>` : ""}
-          </div>
-          <a href="${verifyHref}" data-route="${verifyHref}" class="px-3.5 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#DCE5C5] border border-[#E6E4DD] text-xs font-semibold text-[#3F4D22]">${t("verifyQrFullLink")}</a>
-        </div>
-
-        <p class="text-sm text-[#5C5C57] leading-relaxed">${escapeHtml(localizedDesc)}</p>
-
-        <div class="p-4 rounded-2xl bg-[#FAFAF8] border border-[#E6E4DD] space-y-1.5">
-          <div class="text-xs font-semibold text-[#3F4D22] uppercase">${t("heritageStoryHeading")}</div>
-          <p class="text-xs sm:text-sm text-[#292929] italic leading-relaxed">${escapeHtml(localizedStory)}</p>
-        </div>
-
-        <div class="text-xs text-[#5C5C57] space-y-1">
-          <div><strong class="text-[#292929]">${t("materialsColon")}</strong> ${escapeHtml(mats)}</div>
-          <div><strong class="text-[#292929]">${t("originColon")}</strong> ${escapeHtml(translateStateName(product.originState || artisan.state || "India"))}</div>
-        </div>
-
-        <div class="p-4 rounded-2xl bg-[#DCE5C5]/60 border border-[#B8C77B]/50 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div class="flex items-center gap-3">
-            <img src="${escapeHtml(artisan.profileImage || assetUrl("./assets/sitadevi_profile.webp"))}" alt="${escapeHtml(artisan.fullName)}" class="w-12 h-12 rounded-xl object-cover border border-[#B8C77B]" />
-            <div>
-              <a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="font-serif font-bold text-sm text-[#292929] hover:underline">${escapeHtml(artisan.fullName)}</a>
-              <div class="text-xs text-[#5C5C57]">${escapeHtml(artisan.districtVillage || translateStateName(artisan.state || "India"))}</div>
-            </div>
-          </div>
-          <div class="flex flex-wrap gap-2">
-            ${rawPhone && !isDemoMode() ? `<a href="https://wa.me/${rawPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl bg-white border border-[#E6E4DD] text-xs font-semibold text-[#292929]">WhatsApp</a>` : ""}
-            <button type="button" id="public-detail-enquiry-btn" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-xs font-semibold text-[#292929] cursor-pointer">${t("sendEnquiryBtn")}</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
-
-  document.getElementById("public-detail-enquiry-btn")?.addEventListener("click", () => {
-    openInquiryModal(product);
+  await renderPublicProductDetailView(container, {
+    productId,
+    getProducts: () => state.products,
+    getMyProducts: () => state.myProducts,
+    getArtisans: () => state.artisans,
+    getCurrentArtisan: () => state.currentArtisan,
+    demoMode: isDemoMode(),
+    loadDemoDataset: loadDemoDashboardData,
+    onUpdateProducts: (next) => {
+      state.products = next;
+    },
+    onContactArtisan: (product) => openInquiryModal(product),
+    buildVerifyHref,
   });
 }
 
@@ -3802,32 +3582,28 @@ function openProductDetailModal(product) {
     modalArtisanImg.src = artisan.profileImage || assetUrl("./assets/sitadevi_profile.webp");
   }
 
-  // WhatsApp click to chat
+  // Public WhatsApp link only when explicit opt-in exists (never expose raw artisan phone/email)
   const waBtn = document.getElementById("detail-btn-whatsapp");
   if (waBtn) {
-    const rawPhone = (artisan.phone || "").replace(/\D/g, "");
-    const waText = encodeURIComponent(`Namaste ${artisan.fullName}! I am interested in your handcrafted item "${product.title}" listed on Artisan for ₹${product.finalPrice}. Is it available for order?`);
-    if (!rawPhone || isDemoMode()) {
+    const publicWaUrl = getPublicWhatsappHref(
+      product,
+      artisan,
+      `Namaste ${artisan.fullName}! I am interested in your handcrafted item "${product.title}" listed on Artisan for ₹${product.finalPrice}.`
+    );
+    if (!publicWaUrl) {
       waBtn.classList.add("hidden");
     } else {
       waBtn.classList.remove("hidden");
       waBtn.onclick = () => {
-        window.open(`https://wa.me/${rawPhone}?text=${waText}`, "_blank", "noopener,noreferrer");
+        window.open(publicWaUrl, "_blank", "noopener,noreferrer");
       };
     }
   }
 
-  // Call Artisan
+  // Never expose raw personal phone numbers on public cards/modals
   const callBtn = document.getElementById("detail-btn-call");
   if (callBtn) {
-    if (!artisan.phone || isDemoMode()) {
-      callBtn.classList.add("hidden");
-    } else {
-      callBtn.classList.remove("hidden");
-      callBtn.onclick = () => {
-        window.location.href = `tel:${artisan.phone}`;
-      };
-    }
+    callBtn.classList.add("hidden");
   }
 
   // Inquire button
@@ -3846,92 +3622,30 @@ function openProductDetailModal(product) {
 // ==============================================================================
 // 11. BUYER INQUIRY & ORDER MODAL
 // ==============================================================================
-let activeInquiryProduct = null;
 function setupInquiryModal() {
-  const form = document.getElementById("buyer-inquiry-form");
-  const closeBtn = document.getElementById("btn-close-inquiry-modal");
-  const modal = document.getElementById("buyer-inquiry-modal");
-
-  if (closeBtn && modal) {
-    closeBtn.addEventListener("click", () => modal.classList.add("hidden"));
-  }
-
-  if (form) {
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const buyerName = document.getElementById("inq-buyer-name")?.value;
-      const buyerPhone = document.getElementById("inq-buyer-phone")?.value;
-      const buyerEmail = document.getElementById("inq-buyer-email")?.value || "";
-      const buyerLocation = document.getElementById("inq-buyer-location")?.value;
-      const quantity = document.getElementById("inq-quantity")?.value;
-      const message = document.getElementById("inq-message")?.value;
-
-      if (!buyerName || !buyerPhone) {
-        showToast(t("fillNamePhoneToast"), "warning");
-        return;
-      }
-
-      const payload = {
-        productId: activeInquiryProduct?.id,
-        artisanId: activeInquiryProduct?.artisanId || "artisan-1",
-        buyerName,
-        buyerPhone,
-        buyerEmail,
-        buyerLocation,
-        quantity: Number(quantity) || 1,
-        message
-      };
-
-      let savedInquiry = null;
-      if (hasExpressApiBackend()) {
-        try {
-          const res = await apiFetch("/api/inquiries", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
-          });
-          if (res.ok && isJsonResponse(res)) {
-            const data = await res.json();
-            if (data.success && data.inquiry) {
-              savedInquiry = data.inquiry;
-            }
-          }
-        } catch {
-          // Fallback below on static hosting
-        }
-      }
-
-      if (!savedInquiry) {
-        savedInquiry = {
-          id: `inq-${Date.now()}`,
-          ...payload,
-          status: "new",
-          artisanReply: "",
-          createdAt: new Date().toISOString()
-        };
-      }
-
-      state.inquiries.unshift(savedInquiry);
-      saveLocalInquiries();
-      showToast(t("inquirySuccess"), "success");
-      modal.classList.add("hidden");
-      form.reset();
+  initDirectEnquiryModal({
+    isDemoMode,
+    getArtisanForProduct: (product) =>
+      state.artisans.find(a => a.id === product?.artisanId) ||
+      (state.currentArtisan && state.currentArtisan.id === product?.artisanId ? state.currentArtisan : null) ||
+      state.currentArtisan,
+    onDemoSaved: (record) => {
+      state.inquiries.unshift(record);
+      saveDemoInquiries();
       renderDashboard();
       renderArtisanStudio();
-    });
-  }
+    },
+    onRealSaved: (record) => {
+      state.inquiries.unshift(record);
+      renderDashboard();
+      renderArtisanStudio();
+    },
+    onToast: (msg, tone, ms) => showToast(msg, tone, ms),
+  });
 }
 
 function openInquiryModal(product) {
-  activeInquiryProduct = product;
-  const modal = document.getElementById("buyer-inquiry-modal");
-  const titleEl = document.getElementById("inq-product-title-display");
-  const priceEl = document.getElementById("inq-product-price-display");
-
-  if (titleEl) titleEl.textContent = getLocalizedProductField(product, "title", "titleRegional");
-  if (priceEl) priceEl.textContent = formatCurrency(Number(product.finalPrice));
-
-  if (modal) modal.classList.remove("hidden");
+  openDirectEnquiryModal(product);
 }
 
 // ==============================================================================
@@ -4392,10 +4106,13 @@ async function renderPublicArtisanPage(artisanId) {
     return;
   }
 
-  const locationStr = [artisan.districtVillage, translateStateName(artisan.state)].filter(Boolean).join(", ") || translateStateName("India");
-  const rawPhone = (artisan.phone || "").replace(/\D/g, "");
-  const waText = encodeURIComponent(`Namaste ${artisan.fullName}! I saw your craft profile on ARTISAN and would love to know more.`);
-  const tierHtml = getTierBadgeHTML(artisan.tierCode || (isDemoProfile ? "T3" : "T2"), { showHelpTrigger: true });
+  const locationStr = formatPublicDistrictState(null, artisan);
+  const publicWaUrl = getPublicWhatsappHref(
+    null,
+    artisan,
+    `Namaste ${artisan.fullName}! I saw your craft profile on ARTISAN and would love to know more.`
+  );
+  const verificationHtml = renderSingleVerificationBadgeHTML(null, artisan, false);
 
   container.innerHTML = `
     <div class="bg-white rounded-3xl border border-[#E6E4DD] p-6 sm:p-10 flex flex-col md:flex-row items-center md:items-start gap-6 sm:gap-8">
@@ -4403,7 +4120,7 @@ async function renderPublicArtisanPage(artisanId) {
       <div class="flex-1 space-y-3 text-center md:text-left">
         <div class="flex flex-wrap items-center justify-center md:justify-start gap-2">
           <span class="px-3 py-1 rounded-full bg-[#DCE5C5] text-[#292929] text-xs font-semibold">${escapeHtml(artisan.craftSpecialty || "Indian Handicrafts")}</span>
-          ${tierHtml}
+          ${verificationHtml}
           <span class="px-3 py-1 rounded-full bg-[#FAFAF8] border border-[#E6E4DD] text-[#5C5C57] text-xs font-medium">${escapeHtml(locationStr)}</span>
           ${artisan.yearsExperience ? `<span class="px-3 py-1 rounded-full bg-[#EBC5A9]/60 text-[#292929] text-xs font-medium">${t("artisanYearsExperienceFull", { years: formatNumber(artisan.yearsExperience) })}</span>` : ""}
         </div>
@@ -4417,9 +4134,8 @@ async function renderPublicArtisanPage(artisanId) {
         ` : ""}
         <div class="flex flex-wrap items-center justify-center md:justify-start gap-3 pt-1">
           ${isDemoProfile
-            ? `<span class="px-4 py-2 rounded-xl bg-[#EBC5A9]/70 text-[#292929] text-xs font-semibold">${t("demoWaDisabledNote")}</span>`
-            : `${rawPhone ? `<a href="https://wa.me/${rawPhone}?text=${waText}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs sm:text-sm font-semibold">${t("messageWhatsappBtn")}</a>` : ""}
-               ${artisan.phone ? `<a href="tel:${escapeHtml(artisan.phone)}" class="px-5 py-2.5 rounded-xl bg-[#FAFAF8] border border-[#E6E4DD] text-[#292929] text-xs sm:text-sm font-semibold">${t("callArtisanBtn")}</a>` : ""}`}
+            ? `<span class="px-4 py-2 rounded-xl bg-[#EBC5A9]/70 text-[#292929] text-xs font-semibold">${t("sampleListingBadge")}</span>`
+            : `${publicWaUrl ? `<a href="${escapeHtml(publicWaUrl)}" target="_blank" rel="noopener noreferrer" class="px-5 py-2.5 rounded-xl bg-[#B8C77B] hover:bg-[#a6b668] text-[#292929] text-xs sm:text-sm font-semibold">${t("messageWhatsappBtn")}</a>` : ""}`}
         </div>
       </div>
     </div>
@@ -4431,26 +4147,21 @@ async function renderPublicArtisanPage(artisanId) {
           ? `<div class="col-span-full p-8 bg-white rounded-2xl border border-[#E6E4DD] text-center text-sm text-[#5C5C57]">${t("noPublishedByArtisanYet")}</div>`
           : artisanProducts.map(p => {
               const pLocalizedTitle = getLocalizedProductField(p, "title", "titleRegional");
-              const pTierHtml = getTierBadgeHTML(p.tier || artisan.tierCode || "T3", { showHelpTrigger: true, compact: true });
-              const vHref = buildVerifyHref(p);
+              const pBadgeHtml = renderSingleVerificationBadgeHTML(p, artisan, true);
               return `
               <div class="craft-card rounded-2xl overflow-hidden flex flex-col">
                 <div class="relative aspect-[4/3] bg-[#F0EFF5] overflow-hidden">
                   <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(pLocalizedTitle)}" class="w-full h-full object-cover" />
-                  <div class="absolute top-2.5 left-2.5">${pTierHtml}</div>
+                  <div class="absolute top-2.5 left-2.5">${pBadgeHtml}</div>
                 </div>
                 <div class="p-4 flex-1 flex flex-col justify-between gap-3">
                   <div>
                     <div class="text-xs font-semibold text-[#3F4D22] uppercase">${escapeHtml(translateCategoryName(p.category))}</div>
                     <h3 class="font-serif font-bold text-sm text-[#292929] line-clamp-2 mt-0.5">${escapeHtml(pLocalizedTitle)}</h3>
-                    <div class="text-xs text-[#5C5C57] mt-1">${escapeHtml(p.leadTime || t("leadTimeDefault"))}</div>
                   </div>
                   <div class="flex items-center justify-between pt-2 border-t border-[#E6E4DD]">
-                    <div>
-                      <span class="font-serif font-bold text-base text-[#292929] block">${formatCurrency(Number(p.finalPrice))}</span>
-                      <a href="${vHref}" data-route="${vHref}" class="text-xs font-semibold text-[#3F4D22] hover:underline">${t("verifySealLink")}</a>
-                    </div>
-                    <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="px-3.5 py-1.5 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] text-xs font-semibold">${t("btnView")}</a>
+                    <span class="font-serif font-bold text-base text-[#292929]">${formatCurrency(Number(p.finalPrice))}</span>
+                    <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}" class="min-h-[44px] inline-flex items-center px-3.5 py-1.5 rounded-xl bg-[#DCE5C5] hover:bg-[#B8C77B] text-[#292929] text-xs font-semibold">${t("btnView")}</a>
                   </div>
                 </div>
               </div>
