@@ -1,0 +1,130 @@
+/* ========================================================================= */
+/* ARTISAN PUBLIC WEBSITE SCOPED STYLES (.public-site)                       */
+/* Preserves tokens from src/styles/tokens.css and leaves Dashboard untouched*/
+/* ========================================================================= */
+
+body.public-nav-lock {
+  overflow: hidden;
+  touch-action: none;
+}
+
+.public-site .hero-editorial-title {
+  font-size: clamp(1.85rem, 6.2vw, 4.25rem);
+  line-height: 1.06;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+  overflow-wrap: break-word;
+  word-break: normal;
+  color: var(--ink);
+}
+
+html.font-indic .public-site .hero-editorial-title {
+  font-size: clamp(1.7rem, 5.4vw, 3.75rem);
+  line-height: 1.24 !important;
+  letter-spacing: normal !important;
+  text-transform: none !important;
+}
+
+.public-site .section-editorial-title {
+  font-size: clamp(1.55rem, 3.2vw, 2.4rem);
+  line-height: 1.18;
+  text-wrap: balance;
+}
+
+/* Tablet breakpoint (md: 768px - 1023px) compact single-row nav fit */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .public-site #public-site-header .public-header-inner {
+    gap: 0.5rem;
+    padding-left: 0.875rem;
+    padding-right: 0.875rem;
+  }
+  .public-site #public-site-header .public-brand-text {
+    font-size: 0.95rem;
+    letter-spacing: 0.1em;
+  }
+  .public-site #public-desktop-nav {
+    gap: 0.125rem;
+  }
+  .public-site #public-desktop-nav .public-nav-link {
+    padding: 0.4rem 0.55rem;
+    font-size: 0.75rem;
+    white-space: nowrap;
+  }
+  .public-site #public-lang-trigger {
+    padding: 0.375rem 0.55rem;
+    min-height: 36px;
+    font-size: 0.75rem;
+  }
+  .public-site #public-lang-current {
+    max-width: 4.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .public-site .public-header-cta {
+    padding: 0.4rem 0.65rem !important;
+    min-height: 38px !important;
+    font-size: 0.75rem !important;
+    white-space: nowrap;
+  }
+}
+
+/* Accessible Mobile Navigation Drawer & Backdrop */
+.public-site #public-mobile-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 29;
+  background-color: rgba(31, 42, 31, 0.36);
+  backdrop-filter: blur(2px);
+}
+
+.public-site #public-mobile-menu {
+  max-height: calc(100dvh - 4.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.public-site #public-mobile-menu a,
+.public-site #public-mobile-menu button,
+.public-site #public-mobile-menu select {
+  min-height: 44px;
+}
+
+/* Hero Product Search Form */
+.public-site .public-search-shell {
+  background-color: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 1.5rem;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+@media (min-width: 640px) {
+  .public-site .public-search-shell {
+    border-radius: 9999px;
+  }
+}
+
+.public-site .public-search-shell:focus-within {
+  border-color: var(--sage-700);
+  box-shadow: 0 0 0 3px var(--sage-100), var(--shadow-card);
+}
+
+/* How ARTISAN Works 3-step cards */
+.public-site .public-step-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 18px;
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.2s ease, transform 0.22s var(--ease-calm);
+}
+
+.public-site .public-step-card:hover {
+  border-color: var(--sage-300);
+  transform: translateY(-2px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .public-site .public-step-card:hover {
+    transform: none;
+  }
+}
