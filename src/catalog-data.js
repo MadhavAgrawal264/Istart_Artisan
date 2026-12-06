@@ -264,8 +264,8 @@ export const INITIAL_PRODUCTS = [
     finalPrice: 1450,
     marketBenchmarkPrice: 2200,
 
-    imageUrl: "./assets/craft_pottery.webp",
-    enhancedImageUrl: "./assets/craft_pottery.webp",
+    imageUrl: "./assets/demo_bp_vase.webp",
+    enhancedImageUrl: "./assets/demo_bp_vase.webp",
     backgroundStyle: "silk_velvet",
     stockQuantity: 5,
     isInStock: true,
@@ -330,8 +330,8 @@ export const INITIAL_PRODUCTS = [
     finalPrice: 2490,
     marketBenchmarkPrice: 3800,
 
-    imageUrl: "./assets/craft_dhokra.webp",
-    enhancedImageUrl: "./assets/craft_dhokra.webp",
+    imageUrl: "./assets/prod_dhokra.webp",
+    enhancedImageUrl: "./assets/prod_dhokra.webp",
     backgroundStyle: "raw_canvas",
     stockQuantity: 4,
     isInStock: true,

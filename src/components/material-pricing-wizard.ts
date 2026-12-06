@@ -866,7 +866,7 @@ export class MaterialPricingWizardController {
       calculated_price: chosenPrice,
       price_override_percent: this.lastSummary.profitMarginPercent,
       status: "listed",
-      image_url: assetUrl("./assets/logo.webp"),
+      image_url: assetUrl("./assets/demo_bp_vase.webp"),
     };
 
     if (authService.isDemoSession()) {

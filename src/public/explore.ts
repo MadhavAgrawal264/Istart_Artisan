@@ -501,7 +501,7 @@ export function renderPublicExploreView(): void {
       return `
         <article class="craft-card overflow-hidden flex flex-col">
           <a href="${escapeHtml(fullProductHref)}" data-route="${escapeHtml(productHref)}" class="relative aspect-[4/3] bg-[#F4F5EE] overflow-hidden block">
-            <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(localizedTitle)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
+            <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/demo_bp_vase.webp"))}" alt="${escapeHtml(localizedTitle)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
             ${
               isSample
                 ? `<span class="sample-listing-badge absolute top-3 right-3 bg-[#1F2A1F]/85 text-[#FAFAF5] text-[11px] font-semibold px-2.5 py-0.5 rounded-full">${escapeHtml(t("sampleListingBadge"))}</span>`

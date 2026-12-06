@@ -85,7 +85,7 @@ export class ArtisanScrollChoreographer {
         badge: t("scrollStep1Badge"),
         caption: t("scrollStep1Caption"),
         bg: "#E9EFE0",
-        img: assetUrl("./assets/craft_pottery.webp"),
+        img: assetUrl("./assets/register_atelier.webp"),
       },
       {
         badge: t("scrollStep2Badge"),
@@ -97,7 +97,7 @@ export class ArtisanScrollChoreographer {
         badge: t("scrollStep3Badge"),
         caption: t("scrollStep3Caption"),
         bg: "#CEDBB3",
-        img: assetUrl("./assets/craft_channapatna.webp"),
+        img: assetUrl("./assets/login_atelier.webp"),
       },
       {
         badge: t("scrollStep4Badge"),

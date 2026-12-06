@@ -67,6 +67,8 @@ async function run() {
     for (const vp of VIEWPORTS) {
       const context = await browser.newContext({ viewport: vp });
       const page = await context.newPage();
+      await page.route('https://fonts.googleapis.com/**', (r) => r.abort());
+      await page.route('https://fonts.gstatic.com/**', (r) => r.abort());
 
       await page.goto(`${BASE_URL}/login`, { waitUntil: 'load' });
       await page.click('#login-submit-btn');

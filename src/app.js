@@ -239,25 +239,18 @@ function isDemoMode() {
 }
 
 function getMeeraAvatarDataUrl() {
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#DCE5C5"/><stop offset="100%" stop-color="#EBC5A9"/></linearGradient></defs><rect width="96" height="96" rx="18" fill="url(#g)"/><circle cx="48" cy="44" r="34" fill="none" stroke="#2B5B84" stroke-width="1.5" stroke-dasharray="4 3" opacity="0.55"/><path d="M18 92 C20 71,32 64,48 64 C64 64,76 71,78 92 Z" fill="#2B5B84"/><path d="M26 92 C29 76,40 70,52 70 C59 70,66 73,70 92 Z" fill="#3F4D22" opacity="0.9"/><circle cx="48" cy="40" r="14" fill="#F4D3B8" stroke="#292929" stroke-width="1.5"/><path d="M33 40 C33 25,63 25,63 40 C60 32,36 32,33 40 Z" fill="#292929"/><circle cx="48" cy="34" r="1.8" fill="#B64926"/><rect x="33" y="68" width="30" height="18" rx="9" fill="#FAFAF8" stroke="#B8C77B" stroke-width="1.5"/><text x="48" y="81" text-anchor="middle" font-family="Georgia, serif" font-size="11" font-weight="700" fill="#292929">MD</text></svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  return assetUrl("./assets/demo_meera_avatar.webp");
 }
 
 function getPotteryArtDataUrl(artKey) {
-  let inner = "";
-  if (artKey === "teaset") {
-    inner = `<ellipse cx="160" cy="186" rx="108" ry="14" fill="#DCE5C5"/><path d="M84 102 C84 72,152 72,152 102 L144 168 C144 176,92 176,92 168 Z" fill="#FFF" stroke="#1E4D7B" stroke-width="4"/><path d="M152 96 C172 90,178 128,148 136" fill="none" stroke="#1E4D7B" stroke-width="4" stroke-linecap="round"/><path d="M86 108 L62 90" stroke="#1E4D7B" stroke-width="6" stroke-linecap="round"/><circle cx="118" cy="130" r="14" fill="#3B8EA5" opacity="0.28"/><circle cx="118" cy="130" r="5" fill="#1E4D7B"/><path d="M196 124 L248 124 L238 168 L206 168 Z" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="222" cy="146" r="6" fill="#3B8EA5"/>`;
-  } else if (artKey === "tiles") {
-    inner = `<g transform="translate(86,32)"><rect x="0" y="0" width="68" height="68" rx="8" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="34" cy="34" r="16" fill="#3B8EA5" opacity="0.35"/><path d="M34 12 L42 34 L34 56 L26 34 Z" fill="#1E4D7B"/><rect x="80" y="0" width="68" height="68" rx="8" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="114" cy="34" r="16" fill="#EBC5A9"/><circle cx="114" cy="34" r="7" fill="#1E4D7B"/><rect x="0" y="80" width="68" height="68" rx="8" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="34" cy="114" r="16" fill="#EBC5A9"/><circle cx="34" cy="114" r="7" fill="#1E4D7B"/><rect x="80" y="80" width="68" height="68" rx="8" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="114" cy="114" r="16" fill="#3B8EA5" opacity="0.35"/><path d="M92 114 L114 106 L136 114 L114 122 Z" fill="#1E4D7B"/></g>`;
-  } else if (artKey === "planter") {
-    inner = `<ellipse cx="160" cy="192" rx="80" ry="12" fill="#DCE5C5"/><path d="M156 102 C142 66,114 54,108 32 C134 38,154 58,160 94 Z" fill="#3F4D22"/><path d="M160 102 C176 58,204 46,216 30 C208 62,182 82,164 102 Z" fill="#B8C77B"/><path d="M108 102 L212 102 L194 186 L126 186 Z" fill="#FFF" stroke="#1E4D7B" stroke-width="4"/><line x1="114" y1="130" x2="206" y2="130" stroke="#3B8EA5" stroke-width="3"/><line x1="120" y1="158" x2="200" y2="158" stroke="#1E4D7B" stroke-width="3"/><circle cx="160" cy="144" r="7" fill="#1E4D7B"/>`;
-  } else if (artKey === "coasters") {
-    inner = `<circle cx="114" cy="112" r="52" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="114" cy="112" r="32" fill="#3B8EA5" opacity="0.25" stroke="#1E4D7B" stroke-dasharray="5 3"/><circle cx="114" cy="112" r="9" fill="#1E4D7B"/><circle cx="204" cy="116" r="52" fill="#FFF" stroke="#1E4D7B" stroke-width="3.5"/><circle cx="204" cy="116" r="32" fill="#EBC5A9" opacity="0.5" stroke="#1E4D7B" stroke-dasharray="5 3"/><circle cx="204" cy="116" r="9" fill="#1E4D7B"/>`;
-  } else {
-    inner = `<ellipse cx="160" cy="194" rx="76" ry="11" fill="#DCE5C5"/><path d="M134 42 L186 42 L178 70 C210 86,218 136,188 184 L132 184 C102 136,110 86,142 70 Z" fill="#FFF" stroke="#1E4D7B" stroke-width="4"/><path d="M128 116 Q160 94 192 116 Q160 146 128 116 Z" fill="#3B8EA5" opacity="0.32"/><circle cx="160" cy="120" r="12" fill="#1E4D7B"/><circle cx="136" cy="132" r="6" fill="#3B8EA5"/><circle cx="184" cy="132" r="6" fill="#3B8EA5"/>`;
-  }
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220"><rect width="320" height="220" fill="#FAFAF8"/>${inner}</svg>`;
-  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  const artMap = {
+    teaset: "./assets/demo_bp_teaset.webp",
+    tiles: "./assets/demo_bp_tiles.webp",
+    planter: "./assets/demo_bp_planter.webp",
+    coasters: "./assets/demo_bp_coasters.webp",
+    vase: "./assets/demo_bp_vase.webp",
+  };
+  return assetUrl(artMap[artKey] || artMap.vase);
 }
 
 async function loadDemoDashboardData() {
@@ -2047,7 +2040,7 @@ function renderDashboard() {
       recentGrid.innerHTML = recent.map(p => {
         const localizedTitle = getLocalizedProductField(p, "title", "titleRegional");
         const isPublished = p.status !== "draft" && p.isApprovedByArtisan !== false;
-        const coverImg = (Array.isArray(p.images) && p.images[0]) || p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp");
+        const coverImg = (Array.isArray(p.images) && p.images[0]) || p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/demo_bp_vase.webp");
         const tierHtml = getTierBadgeHTML(p.tier || state.currentArtisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
         const verifyHref = buildVerifyHref(p);
         return `
@@ -2345,13 +2338,13 @@ function loadSampleCraft(craftType) {
       title: "Channapatna Wooden Toy"
     },
     bluepottery: {
-      url: assetUrl("./assets/craft_pottery.webp"),
+      url: assetUrl("./assets/demo_bp_vase.webp"),
       voice: "Jaipur Traditional Blue Pottery vase, quartz powder and cobalt blue glaze, hand-painted floral design.",
       color: "#1e40af",
       title: "Jaipur Blue Pottery Vase"
     },
     dhokra: {
-      url: assetUrl("./assets/craft_dhokra.webp"),
+      url: assetUrl("./assets/prod_dhokra.webp"),
       voice: "Bastar Dhokra brass musician statue, Chhattisgarh lost-wax bell metal casting, 16 hours of handwork.",
       color: "#854d0e",
       title: "Bastar Dhokra Brass Statue"
@@ -2902,7 +2895,7 @@ async function publishDraftProduct(targetStatus = "published") {
 
   const images = Array.isArray(state.draft.images) && state.draft.images.length > 0
     ? [...state.draft.images]
-    : [state.draft.enhancedImageBase64 || state.draft.rawImageBase64 || assetUrl("./assets/logo.webp")];
+    : [state.draft.enhancedImageBase64 || state.draft.rawImageBase64 || assetUrl("./assets/demo_bp_vase.webp")];
 
   if (state.draft.enhancedImageBase64 && images[0]) {
     images[0] = state.draft.enhancedImageBase64;
@@ -3227,7 +3220,7 @@ function renderCatalog() {
   grid.innerHTML = filtered.map(p => {
     const localizedTitle = getLocalizedProductField(p, "title", "titleRegional");
     const isPublished = p.status !== "draft" && p.isApprovedByArtisan !== false;
-    const images = Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp")];
+    const images = Array.isArray(p.images) && p.images.length > 0 ? p.images : [p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/demo_bp_vase.webp")];
     const tierHtml = getTierBadgeHTML(p.tier || state.currentArtisan?.tierCode || "T3", { showHelpTrigger: true, compact: true });
     const verifyHref = buildVerifyHref(p);
 
@@ -3404,7 +3397,7 @@ function setupEditProductModal() {
     const materials = materialsText
       ? materialsText.split(",").map(m => m.trim()).filter(Boolean)
       : ["Natural Materials"];
-    const images = state.editModalImages.length > 0 ? [...state.editModalImages] : [assetUrl("./assets/logo.webp")];
+    const images = state.editModalImages.length > 0 ? [...state.editModalImages] : [assetUrl("./assets/demo_bp_vase.webp")];
 
     const payload = {
       artisanId: getMyArtisanId(),

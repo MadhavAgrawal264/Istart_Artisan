@@ -466,7 +466,7 @@ export async function renderPublicArtisanStoreView(
                   return `
                     <article class="craft-card overflow-hidden flex flex-col">
                       <a href="${escapeHtml(fullProductHref)}" data-route="${escapeHtml(productHref)}" class="relative aspect-[4/3] bg-[#F4F5EE] overflow-hidden block">
-                        <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}"
+                        <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/demo_bp_vase.webp"))}"
                           alt="${escapeHtml(pLocalizedTitle)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
                         ${
                           isSample

@@ -57,7 +57,7 @@ function collectProductGalleryImages(product: Record<string, any>): string[] {
     product.images.forEach(pushUrl);
   }
   if (urls.length === 0) {
-    urls.push(assetUrl("./assets/logo.webp"));
+    urls.push(assetUrl("./assets/demo_bp_vase.webp"));
   }
   return urls;
 }
