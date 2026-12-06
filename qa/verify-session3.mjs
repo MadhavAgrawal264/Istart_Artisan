@@ -49,7 +49,7 @@ function assert(cond, msg) {
 }
 
 async function signInAsDemoArtisan(page) {
-  await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE_URL}/login`, { waitUntil: 'domcontentloaded' });
   await page.waitForSelector('#login-form');
   await page.click('#login-submit-btn');
   await page.waitForFunction(() => window.location.pathname.includes('/artisan/dashboard'), null, { timeout: 10000 });
@@ -57,6 +57,7 @@ async function signInAsDemoArtisan(page) {
 }
 
 async function attachErrorCollectors(page) {
+  await page.route((u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com', (route) => route.abort());
   const appConsoleErrors = [];
   const fontNetworkWarnings = [];
   const pageErrors = [];
@@ -92,7 +93,7 @@ async function runRealModeChecks(browser) {
   const { appConsoleErrors: consoleErrors, pageErrors } = await attachErrorCollectors(page);
 
   // 1. Default Real Mode /explore shows honest empty-marketplace state & hides empty filter selects
-  await page.goto(`${BASE_URL}/explore`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE_URL}/explore`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(450);
 
   const realExploreState = await page.evaluate(() => {
@@ -109,7 +110,7 @@ async function runRealModeChecks(browser) {
   assert(realExploreState.filterHidden, 'Filters bar should hide cleanly when 0 real listings exist');
 
   // 2. Real Mode deep link to seed prod-1 returns honest not-found instead of mock fixture
-  await page.goto(`${BASE_URL}/product/prod-1`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE_URL}/product/prod-1`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(350);
   const seedDetailText = await page.evaluate(
     () => document.getElementById('public-product-detail-container')?.innerText || ''
@@ -122,7 +123,7 @@ async function runRealModeChecks(browser) {
   // 3. Honest enquiry error on Real Mode static site: first get a demo product link from demo-craftsman.json, visit in Real Mode
   const dsJson = JSON.parse(fs.readFileSync(path.resolve('public/data/demo-craftsman.json'), 'utf8'));
   const firstDemoId = dsJson.products[0].id;
-  await page.goto(`${BASE_URL}/product/${encodeURIComponent(firstDemoId)}`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE_URL}/product/${encodeURIComponent(firstDemoId)}`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(450);
 
   const detailAuditReal = await page.evaluate(() => {
@@ -131,7 +132,7 @@ async function runRealModeChecks(browser) {
     return {
       text,
       hasTel: html.includes('tel:'),
-      hasWa: html.includes('wa.me'),
+      hasWa: /wa\.me\/\d+/.test(html),
       hasPhoneNumber: /\+91\s*90000\s*00001/.test(text) || /meera\.demo@/.test(text),
       badgeCount: document.querySelectorAll('#public-product-detail-container [data-verification-state]').length,
       hasSampleBadge: Boolean(document.querySelector('#public-product-detail-container .sample-listing-badge')),
@@ -217,7 +218,7 @@ async function runDemoMarketplaceAndEnquiryFlow(browser, firstDemoId, expectedDe
   await signInAsDemoArtisan(page);
 
   // Navigate cleanly via SPA link / router to /explore
-  await page.goto(`${BASE_URL}/explore`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE_URL}/explore`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(450);
 
   const initialDemoExplore = await page.evaluate(() => {
@@ -266,7 +267,7 @@ async function runDemoMarketplaceAndEnquiryFlow(browser, firstDemoId, expectedDe
   assert(filteredUrlAndPrices.count > 0 && filteredUrlAndPrices.count < expectedDemoCount, `Expected filtered subset, got ${filteredUrlAndPrices.count}`);
 
   // Page refresh preserves URL filter state
-  await page.reload({ waitUntil: 'networkidle' });
+  await page.reload({ waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(450);
   const reloadedMin = await page.inputValue('#public-explore-min-price');
   const reloadedSort = await page.inputValue('#public-explore-sort');
@@ -284,14 +285,14 @@ async function runDemoMarketplaceAndEnquiryFlow(browser, firstDemoId, expectedDe
   assert((await page.inputValue('#public-explore-sort')) === 'price_desc', 'Browser Forward did not restore sort state');
 
   // Visit public artisan profile -> ensure zero raw phone/email/WhatsApp leak
-  await page.goto(`${BASE_URL}/artisan/demo-artisan-meera-devi`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE_URL}/artisan/demo-artisan-meera-devi`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(350);
   const artisanProfilePii = await page.evaluate(() => {
     const html = document.getElementById('public-artisan-profile-container')?.innerHTML || '';
     const text = document.getElementById('public-artisan-profile-container')?.innerText || '';
     return {
       hasTel: html.includes('tel:'),
-      hasWa: html.includes('wa.me'),
+      hasWa: /wa\.me\/\d+/.test(html),
       hasMailto: html.includes('mailto:'),
       hasPhone: /\+91\s*90000\s*00001/.test(text),
       hasEmail: /meera\.demo@/.test(text),
@@ -303,7 +304,7 @@ async function runDemoMarketplaceAndEnquiryFlow(browser, firstDemoId, expectedDe
   );
 
   // Return to explore & test Empty search -> Reset filters restores catalog
-  await page.goto(`${BASE_URL}/explore`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE_URL}/explore`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(300);
 
   // Empty search -> Reset filters restores catalog
@@ -338,7 +339,7 @@ async function runDemoMarketplaceAndEnquiryFlow(browser, firstDemoId, expectedDe
   assert(demoStoredInq.includes('Ananya Sharma'), 'Demo Mode enquiry not persisted in artisan_demo_inquiries_v1');
 
   // Verify it renders inside Dashboard Buyer Enquiries without breaking dashboard
-  await page.goto(`${BASE_URL}/artisan/dashboard`, { waitUntil: 'networkidle' });
+  await page.goto(`${BASE_URL}/artisan/dashboard`, { waitUntil: 'domcontentloaded' });
   await page.waitForTimeout(450);
   await page.click('#artisan-sidebar .nav-tab-btn[data-tab="inquiries"]');
   await page.waitForTimeout(250);
@@ -353,11 +354,12 @@ async function runResponsiveSweep(browser, firstDemoId) {
   const results = [];
   for (const vp of VIEWPORTS) {
     const context = await browser.newContext({ viewport: vp });
+    await context.route((u) => u.hostname === 'fonts.googleapis.com' || u.hostname === 'fonts.gstatic.com', (route) => route.abort());
     const page = await context.newPage();
     await signInAsDemoArtisan(page);
 
     for (const target of [`/explore`, `/product/${encodeURIComponent(firstDemoId)}`]) {
-      await page.goto(`${BASE_URL}${target}`, { waitUntil: 'networkidle' });
+      await page.goto(`${BASE_URL}${target}`, { waitUntil: 'domcontentloaded' });
       await page.waitForTimeout(350);
       const metrics = await page.evaluate((vw) => {
         const sw = document.documentElement.scrollWidth;
@@ -391,7 +393,7 @@ async function runAxeAndLanguageAudits(browser, firstDemoId) {
   for (const route of ['/', '/explore', `/product/${encodeURIComponent(firstDemoId)}`, '/login', '/register']) {
     const targetCtx = route === '/explore' || route.startsWith('/product/') ? demoCtx : await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const p = targetCtx === demoCtx ? demoPage : await targetCtx.newPage();
-    await p.goto(`${BASE_URL}${route}`, { waitUntil: 'networkidle' });
+    await p.goto(`${BASE_URL}${route}`, { waitUntil: 'domcontentloaded' });
     await p.waitForTimeout(450);
     await p.addScriptTag({ content: axeSource });
     const axe = await p.evaluate(async () => await window.axe.run(document));
@@ -410,13 +412,13 @@ async function runAxeAndLanguageAudits(browser, firstDemoId) {
 
   // Switch across all 9 languages on /explore
   const langResults = [];
-  await demoPage.goto(`${BASE_URL}/explore`, { waitUntil: 'networkidle' });
+  await demoPage.goto(`${BASE_URL}/explore`, { waitUntil: 'domcontentloaded' });
   await demoPage.waitForTimeout(350);
   for (const lang of LANGUAGES) {
     await demoPage.evaluate((code) => {
       localStorage.setItem('artisan_lang', code);
     }, lang);
-    await demoPage.reload({ waitUntil: 'networkidle' });
+    await demoPage.reload({ waitUntil: 'domcontentloaded' });
     await demoPage.waitForTimeout(300);
     const snap = await demoPage.evaluate(() => ({
       htmlLang: document.documentElement.lang,

@@ -45,6 +45,14 @@ async function run() {
         bestPractices: Math.round((cats['best-practices']?.score || 0) * 100),
         seo: Math.round((cats.seo?.score || 0) * 100),
       },
+      metrics: {
+        cls: runnerResult.lhr.audits['cumulative-layout-shift']?.numericValue ?? null,
+        lcp: runnerResult.lhr.audits['largest-contentful-paint']?.displayValue ?? null,
+        clsElements: (runnerResult.lhr.audits['layout-shift-elements']?.details?.items ?? []).map((it) => ({
+          score: it.score,
+          snippet: it.node?.snippet || it.node?.nodeLabel,
+        })),
+      },
       failingAudits: Object.values(runnerResult.lhr.audits)
         .filter((a) => a.score !== null && a.score < 0.9 && a.details?.items?.length)
         .slice(0, 12)

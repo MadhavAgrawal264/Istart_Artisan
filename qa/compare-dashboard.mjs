@@ -68,7 +68,7 @@ async function run() {
       const context = await browser.newContext({ viewport: vp });
       const page = await context.newPage();
 
-      await page.goto(`${BASE_URL}/login`, { waitUntil: 'networkidle' });
+      await page.goto(`${BASE_URL}/login`, { waitUntil: 'load' });
       await page.click('#login-submit-btn');
       await page.waitForFunction(() => {
         const dash = document.getElementById('artisan-dashboard-shell');
