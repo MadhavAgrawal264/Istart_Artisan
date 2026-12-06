@@ -166,7 +166,9 @@ export function openDirectEnquiryModal(product: Record<string, any>): void {
     makerEl.textContent = `${t("madeByLabel", { name: attribution.makerName })} • ${attribution.originLocation}`;
   }
   if (priceEl) {
-    priceEl.textContent = formatCurrency(Number(product.finalPrice || 0));
+    const rawPrice = Number(product.finalPrice || 0);
+    priceEl.textContent = rawPrice > 0 ? formatCurrency(rawPrice) : "";
+    priceEl.classList.toggle("hidden", rawPrice <= 0);
   }
   if (sampleNote) {
     const demo = Boolean(depsRef?.isDemoMode());

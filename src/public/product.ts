@@ -12,7 +12,7 @@
 
 import { t, formatCurrency, formatNumber, getLocalizedProductField } from "../i18n/index.ts";
 import { translateCategoryName } from "../i18n/catalog-labels.ts";
-import { assetUrl, hasExpressApiBackend, isJsonResponse, resolveApiUrl } from "../router.ts";
+import { assetUrl, buildFullPath, hasExpressApiBackend, isJsonResponse, resolveApiUrl } from "../router.ts";
 import { fetchPublishedSupabaseProducts, isRealPublishedListing } from "./home.ts";
 import {
   renderSingleVerificationBadgeHTML,
@@ -89,7 +89,7 @@ function renderDetailErrorHTML(message: string): string {
       <p class="text-sm text-[#5D6858] max-w-md mx-auto">${escapeHtml(message)}</p>
       <div class="flex flex-wrap justify-center gap-3">
         <button type="button" id="public-detail-retry-btn" class="btn-sage-primary min-h-[44px] px-5 py-2.5 rounded-full text-sm font-semibold cursor-pointer">${escapeHtml(t("retryBtn"))}</button>
-        <a href="/explore" data-route="/explore" class="btn-secondary-pill min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-full text-sm font-semibold">${escapeHtml(t("exploreAllCraftsLink"))}</a>
+        <a href="${escapeHtml(buildFullPath("/explore"))}" data-route="/explore" class="btn-secondary-pill min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-full text-sm font-semibold">${escapeHtml(t("exploreAllCraftsLink"))}</a>
       </div>
     </div>
   `;
@@ -100,7 +100,7 @@ function renderDetailNotFoundHTML(): string {
     <div class="text-center py-12 space-y-3">
       <h2 class="font-serif text-2xl font-bold text-[#1F2A1F]">${escapeHtml(t("craftNotFoundHeading"))}</h2>
       <p class="text-sm text-[#5D6858] max-w-md mx-auto">${escapeHtml(t("craftNotFoundDesc"))}</p>
-      <a href="/explore" data-route="/explore" class="btn-sage-primary min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-full text-sm font-semibold">${escapeHtml(t("exploreAllCraftsLink"))}</a>
+      <a href="${escapeHtml(buildFullPath("/explore"))}" data-route="/explore" class="btn-sage-primary min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-full text-sm font-semibold">${escapeHtml(t("exploreAllCraftsLink"))}</a>
     </div>
   `;
 }
@@ -297,7 +297,7 @@ export async function renderPublicProductDetailView(
           </div>
           ${
             verifyHref
-              ? `<a href="${escapeHtml(verifyHref)}" data-route="${escapeHtml(verifyHref)}" class="inline-flex items-center min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#E9EFE0] border border-[#E6E4DD] text-xs font-semibold text-[#3F4D22]">${escapeHtml(t("verifyQrFullLink"))}</a>`
+              ? `<a href="${escapeHtml(buildFullPath(verifyHref))}" data-route="${escapeHtml(verifyHref)}" class="inline-flex items-center min-h-[44px] px-3.5 py-2 rounded-xl bg-[#FAFAF8] hover:bg-[#E9EFE0] border border-[#E6E4DD] text-xs font-semibold text-[#3F4D22]">${escapeHtml(t("verifyQrFullLink"))}</a>`
               : ""
           }
         </div>
@@ -329,7 +329,7 @@ export async function renderPublicProductDetailView(
                 <div class="text-xs font-semibold text-[#4A5A2B]">
                   ${
                     artisan?.id && artisan?.isPublic !== false
-                      ? `<a href="/artisan/${encodeURIComponent(artisan.id)}" data-route="/artisan/${encodeURIComponent(artisan.id)}" class="hover:underline">${escapeHtml(t("madeByLabel", { name: attribution.makerName }))}</a>`
+                      ? `<a href="${escapeHtml(buildFullPath(`/store/${encodeURIComponent(artisan.id)}`))}" data-route="/store/${encodeURIComponent(artisan.id)}" class="hover:underline">${escapeHtml(t("madeByLabel", { name: attribution.makerName }))}</a>`
                       : escapeHtml(t("madeByLabel", { name: attribution.makerName }))
                   }
                 </div>

@@ -22,12 +22,17 @@
   <!-- Preload Hero Image for Instant LCP -->
   <link rel="preload" as="image" href="./assets/artisan_hero.webp?v=3" fetchpriority="high" />
 
-  <!-- Google Fonts: Playfair Display + Inter + 7 Indic Noto Sans/Serif scripts, display=swap -->
+  <!-- Google Fonts: Playfair Display + Inter + 7 Indic Noto Sans/Serif scripts (non-render-blocking) -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link
     href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Oriya:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Serif+Bengali:wght@600;700&family=Noto+Serif+Devanagari:wght@600;700&family=Noto+Serif+Gujarati:wght@600;700&family=Noto+Serif+Kannada:wght@600;700&family=Noto+Serif+Oriya:wght@600;700&family=Noto+Serif+Tamil:wght@600;700&family=Noto+Serif+Telugu:wght@600;700&family=Playfair+Display:wght@600;700&display=swap"
-    rel="stylesheet" />
+    rel="stylesheet" media="print" onload="this.media='all'" />
+  <noscript>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+Bengali:wght@400;600;700&family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Sans+Gujarati:wght@400;600;700&family=Noto+Sans+Kannada:wght@400;600;700&family=Noto+Sans+Oriya:wght@400;600;700&family=Noto+Sans+Tamil:wght@400;600;700&family=Noto+Sans+Telugu:wght@400;600;700&family=Noto+Serif+Bengali:wght@600;700&family=Noto+Serif+Devanagari:wght@600;700&family=Noto+Serif+Gujarati:wght@600;700&family=Noto+Serif+Kannada:wght@600;700&family=Noto+Serif+Oriya:wght@600;700&family=Noto+Serif+Tamil:wght@600;700&family=Noto+Serif+Telugu:wght@600;700&family=Playfair+Display:wght@600;700&display=swap"
+      rel="stylesheet" />
+  </noscript>
 
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
   <link rel="alternate icon" type="image/png" href="./assets/favicon.png" />
@@ -295,7 +300,7 @@
 
           <!-- Craft Marquee -->
           <div class="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-9 sm:mt-11 pt-5 border-t border-[#1F2A1F]/10">
-            <div id="hero-craft-marquee" aria-label="Indian craft traditions"></div>
+            <div id="hero-craft-marquee" class="min-h-[38px]" aria-label="Indian craft traditions"></div>
           </div>
 
           <!-- 2. Trust & Sector Statistics Strip (Sector Figures, Compact on Mobile) -->
@@ -418,6 +423,21 @@
 
           <div id="home-featured-products" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             <!-- Populated dynamically from real published crafts, demo mode samples, or honest empty state -->
+          </div>
+        </div>
+
+        <!-- 4B. Featured Artisans Strip (Hidden when 0 real artisans exist; Sample badge in Demo Mode) -->
+        <div id="home-featured-artisans-section" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-7 pb-10 sm:pb-12" data-reveal>
+          <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+            <div>
+              <span class="text-xs font-semibold uppercase tracking-wider text-[#4A5A2B]" data-i18n="featuredArtisansEyebrow">Master Makers</span>
+              <h2 class="section-editorial-title font-serif font-bold mt-1" data-i18n="featuredArtisansTitle">Featured Artisans</h2>
+            </div>
+            <a href="/artisans" data-route="/artisans" class="min-h-[44px] inline-flex items-center text-sm font-semibold text-[#4A5A2B] hover:text-[#1F2A1F] transition-colors" data-i18n="meetAllArtisansLink">Meet all artisans →</a>
+          </div>
+
+          <div id="home-featured-artisans-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <!-- Populated dynamically -->
           </div>
         </div>
 
@@ -662,22 +682,36 @@
             <div
               class="w-10 h-10 rounded-xl bg-[#E9EFE0] flex items-center justify-center font-serif font-bold text-[#4A5A2B]">
               01</div>
-            <h3 class="font-serif text-lg font-bold text-[#1F2A1F]" data-i18n="aboutCard1Title">Digital Cataloging</h3>
+            <h2 class="font-serif text-lg font-bold text-[#1F2A1F]" data-i18n="aboutCard1Title">Digital Cataloging</h2>
             <p class="text-sm text-[#5D6858] leading-relaxed" data-i18n="aboutCard1Desc">Artisans photograph their work or speak in their mother tongue to create rich product listings effortlessly.</p>
           </div>
           <div class="craft-card p-7 space-y-3">
             <div
               class="w-10 h-10 rounded-xl bg-[#F4F5EE] border border-[#CEDBB3] flex items-center justify-center font-serif font-bold text-[#1F2A1F]">
               02</div>
-            <h3 class="font-serif text-lg font-bold text-[#1F2A1F]" data-i18n="aboutCard2Title">Transparent Pricing</h3>
-            <p class="text-sm text-[#5D6858] leading-relaxed" data-i18n="aboutCard2Desc">Materials plus skilled hours at a fair hourly rate protect craftspeople from middleman undercutting.</p>
+            <h2 class="font-serif text-lg font-bold text-[#1F2A1F]" data-i18n="aboutCard2Title">Transparent Pricing</h2>
+            <p class="text-sm text-[#5D6858] leading-relaxed" data-i18n="aboutCard2Desc">Materials plus skilled craft hours at a fair hourly rate help estimate living-wage pricing transparently.</p>
           </div>
           <div class="craft-card p-7 space-y-3">
             <div
               class="w-10 h-10 rounded-xl bg-[#E9EFE0] flex items-center justify-center font-serif font-bold text-[#4A5A2B]">
               03</div>
-            <h3 class="font-serif text-lg font-bold text-[#1F2A1F]" data-i18n="aboutCard3Title">Direct Connections</h3>
-            <p class="text-sm text-[#5D6858] leading-relaxed" data-i18n="aboutCard3Desc">Buyers reach artisans directly via enquiry forms, phone, and WhatsApp with zero hidden markups.</p>
+            <h2 class="font-serif text-lg font-bold text-[#1F2A1F]" data-i18n="aboutCard3Title">Direct Connections</h2>
+            <p class="text-sm text-[#5D6858] leading-relaxed" data-i18n="aboutCard3Desc">Buyers reach artisans directly via enquiry forms with zero middleman markups.</p>
+          </div>
+        </div>
+
+        <div class="craft-card p-6 sm:p-8 space-y-4 bg-[#FAFAF8]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-[#4A5A2B]" data-i18n="aboutRoadmapEyebrow">Roadmap / Prototype Integrations</span>
+            <span class="px-3 py-1 rounded-full bg-[#FAF0E6] border border-[#E0B996] text-[#6B4423] text-xs font-semibold" data-i18n="aboutRoadmapTag">Prototype Simulation</span>
+          </div>
+          <h2 class="font-serif text-xl font-bold text-[#1F2A1F]" data-i18n="aboutRoadmapTitle">Planned Ecosystem &amp; Prototype Connectors</h2>
+          <p class="text-sm text-[#5D6858] leading-relaxed" data-i18n="aboutRoadmapDesc">Channel options for ONDC, Rajasthan e-Bazaar, and IndiaHandmade in the Artisan Studio are currently prototype simulations for evaluation—not live automated marketplace feeds.</p>
+          <div class="flex flex-wrap gap-2 text-xs">
+            <span class="px-3 py-1.5 rounded-full bg-white border border-[#E6E4DD] text-[#1F2A1F] font-medium">ONDC (Prototype)</span>
+            <span class="px-3 py-1.5 rounded-full bg-white border border-[#E6E4DD] text-[#1F2A1F] font-medium">Rajasthan e-Bazaar (Prototype)</span>
+            <span class="px-3 py-1.5 rounded-full bg-white border border-[#E6E4DD] text-[#1F2A1F] font-medium">IndiaHandmade (Prototype)</span>
           </div>
         </div>
       </section>
@@ -696,14 +730,14 @@
         <div class="grid grid-cols-1 md:grid-cols-12 gap-6">
           <div class="md:col-span-5 space-y-4">
             <div class="craft-card !bg-[#E9EFE0]/60 p-6 space-y-2">
-              <h3 class="font-serif font-bold text-lg text-[#1F2A1F]" data-i18n="artisanSupportDesk">Artisan Support Desk</h3>
+              <h2 class="font-serif font-bold text-lg text-[#1F2A1F]" data-i18n="artisanSupportDesk">Artisan Support Desk</h2>
               <p class="text-xs sm:text-sm text-[#5D6858]" data-i18n="supportHours">Mon – Sat, 9:30 AM – 6:00 PM IST</p>
               <p id="contact-support-email" class="hidden text-xs sm:text-sm font-semibold text-[#1F2A1F] pt-2"></p>
               <p id="contact-support-phone" class="hidden text-xs sm:text-sm font-semibold text-[#1F2A1F]"></p>
               <p id="contact-support-fallback" class="text-xs text-[#1F2A1F] pt-1" data-i18n="supportFallbackText">Use the contact form here to reach cluster coordinators directly.</p>
             </div>
             <div class="craft-card p-6 space-y-2">
-              <h3 class="font-serif font-bold text-base text-[#1F2A1F]" data-i18n="clustersCoopsTitle">Craft Clusters &amp; Cooperatives</h3>
+              <h2 class="font-serif font-bold text-base text-[#1F2A1F]" data-i18n="clustersCoopsTitle">Craft Clusters &amp; Cooperatives</h2>
               <p class="text-xs text-[#5D6858] leading-relaxed" data-i18n="clustersCoopsDesc">We collaborate with SHGs, village collectives, and cultural foundations across India.</p>
             </div>
           </div>
@@ -935,10 +969,43 @@
       </section>
 
       <!-- ================================================================= -->
-      <!-- PAGE 8: PUBLIC ARTISAN STORY & PRODUCTS (/artisan/:id)            -->
+      <!-- PAGE 7B: MEET ARTISANS DIRECTORY (/artisans)                      -->
+      <!-- ================================================================= -->
+      <section id="public-page-artisans"
+        class="public-page hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+        <div>
+          <span class="text-xs font-semibold uppercase tracking-wider text-[#4A5A2B]" data-i18n="featuredArtisansEyebrow">Master Makers</span>
+          <h1 class="section-editorial-title font-serif font-bold mt-1" data-i18n="artisansDirectoryHeading">Meet Our Artisans</h1>
+          <p class="text-sm text-[#5D6858] mt-1" data-i18n="artisansDirectorySub">Discover authentic craft workshops across India and open individual artisan stores.</p>
+        </div>
+
+        <div id="public-artisans-search-wrap" class="craft-card p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1">
+            <label for="public-artisans-search" class="sr-only" data-i18n="artisansSearchLabel">Search artisans by name, craft, or location</label>
+            <svg class="w-4 h-4 text-[#5D6858] absolute left-3.5 top-3.5 pointer-events-none" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input id="public-artisans-search" type="search"
+              placeholder="Search by artisan name, craft, or location..." data-i18n-placeholder="artisansSearchPlaceholder"
+              class="artisan-input w-full min-h-[44px] pl-10 pr-4 py-2.5 text-sm" />
+          </div>
+          <div id="public-artisans-count" class="text-xs sm:text-sm font-semibold text-[#1F2A1F] shrink-0">0 Artisans</div>
+        </div>
+
+        <div id="public-artisans-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <!-- Populated dynamically -->
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- PAGE 8: PUBLIC ARTISAN STORE (/store/:id & /artisan/:id)          -->
       <!-- ================================================================= -->
       <section id="public-page-public-artisan"
-        class="public-page hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-8">
+        class="public-page hidden max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-6">
+        <a href="/artisans" data-route="/artisans"
+          class="inline-flex items-center min-h-[44px] gap-1.5 text-sm font-medium text-[#5D6858] hover:text-[#1F2A1F]" data-i18n="meetAllArtisansLink">Meet all artisans →</a>
         <div id="public-artisan-profile-container" class="space-y-8">
           <!-- Populated dynamically -->
         </div>
@@ -953,6 +1020,22 @@
           class="inline-flex items-center gap-1.5 text-sm font-medium text-[#5D6858] hover:text-[#1F2A1F]" data-i18n="backToExplore">← Back to Explore Crafts</a>
         <div id="public-verify-container" class="craft-card p-6 sm:p-10 space-y-6">
           <!-- Populated dynamically by provenance verification -->
+        </div>
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- PAGE 11: FRIENDLY 404 NOT FOUND                                   -->
+      <!-- ================================================================= -->
+      <section id="public-page-not-found"
+        class="public-page hidden max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <div class="craft-card p-8 sm:p-12 text-center space-y-4">
+          <div class="font-serif text-4xl font-bold text-[#4A5A2B]">404</div>
+          <h1 class="font-serif text-2xl sm:text-3xl font-bold text-[#1F2A1F]" data-i18n="notFoundHeading">Page not found</h1>
+          <p class="text-sm sm:text-base text-[#5D6858] max-w-md mx-auto" data-i18n="notFoundDesc">We could not find the page you requested. Explore handmade crafts or return to the homepage.</p>
+          <div class="pt-2 flex flex-wrap justify-center gap-3">
+            <a href="/" data-route="/" class="btn-sage-primary min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-full text-sm font-semibold" data-i18n="returnHomeBtn">Go to Homepage</a>
+            <a href="/explore" data-route="/explore" class="btn-secondary-pill min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-full text-sm font-semibold" data-i18n="exploreAllCraftsLink">Explore All Crafts</a>
+          </div>
         </div>
       </section>
 
@@ -978,6 +1061,7 @@
           <ul class="space-y-1 text-xs text-[#5D6858]">
             <li><a href="/about" data-route="/about" class="inline-flex items-center min-h-[44px] sm:min-h-[32px] hover:text-[#4A5A2B]" data-i18n="footerAbout">About</a></li>
             <li><a href="/explore" data-route="/explore" class="inline-flex items-center min-h-[44px] sm:min-h-[32px] hover:text-[#4A5A2B]" data-i18n="navExplore">Explore Crafts</a></li>
+            <li><a href="/artisans" data-route="/artisans" class="inline-flex items-center min-h-[44px] sm:min-h-[32px] hover:text-[#4A5A2B]" data-i18n="navMeetArtisans">Meet Artisans</a></li>
             <li><a href="/register?type=artisan" data-route="/register?type=artisan" class="inline-flex items-center min-h-[44px] sm:min-h-[32px] hover:text-[#4A5A2B]" data-i18n="footerJoinArtisan">Join as Artisan</a></li>
             <li><a href="/contact" data-route="/contact" class="inline-flex items-center min-h-[44px] sm:min-h-[32px] hover:text-[#4A5A2B]" data-i18n="navContact">Contact</a></li>
           </ul>

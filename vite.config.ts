@@ -1,7 +1,33 @@
 import tailwindcss from '@tailwindcss/vite';
+import fs from 'fs';
 import path from 'path';
 import {defineConfig} from 'vite';
 import {VitePWA} from 'vite-plugin-pwa';
+
+function artisanBasePathAndRoutePlugin(rawBasePath: string) {
+  const routes = ['explore', 'artisans', 'about', 'contact', 'login', 'register'];
+  const basePath = rawBasePath.endsWith('/') ? rawBasePath : `${rawBasePath}/`;
+  return {
+    name: 'artisan-static-route-copies',
+    transformIndexHtml(html: string) {
+      let next = html.replace(/\b(href|src)="\.\/assets\//g, `$1="${basePath}assets/`);
+      if (basePath !== '/') {
+        next = next.replace(/(<a\b[^>]*?\bhref)="\/(?!Istart_Artisan\/)([^"]*)"/g, `$1="${basePath}$2"`);
+      }
+      return next;
+    },
+    closeBundle() {
+      const distDir = path.resolve(__dirname, 'dist');
+      const indexFile = path.join(distDir, 'index.html');
+      if (!fs.existsSync(indexFile)) return;
+      for (const route of routes) {
+        const routeDir = path.join(distDir, route);
+        fs.mkdirSync(routeDir, { recursive: true });
+        fs.copyFileSync(indexFile, path.join(routeDir, 'index.html'));
+      }
+    },
+  };
+}
 
 export default defineConfig(() => {
   const basePath = process.env.VITE_BASE_PATH || '/';
@@ -47,6 +73,7 @@ export default defineConfig(() => {
           globPatterns: ['**/*.{js,css,html,svg,png,webp,json,woff2}'],
         },
       }),
+      artisanBasePathAndRoutePlugin(basePath),
     ],
     resolve: {
       alias: {

@@ -10,6 +10,8 @@
 export type RouteName =
   | "home"
   | "explore"
+  | "artisans-directory"
+  | "artisan-store"
   | "product"
   | "public-artisan"
   | "about"
@@ -18,7 +20,8 @@ export type RouteName =
   | "register"
   | "verify"
   | "artisan-dashboard"
-  | "buyer-dashboard";
+  | "buyer-dashboard"
+  | "not-found";
 
 export interface ParsedRoute {
   name: RouteName;
@@ -128,13 +131,20 @@ export function parseCurrentLocation(): ParsedRoute {
   if (path === "/explore") {
     return { name: "explore", path, params: {}, query };
   }
-  if (path.startsWith("/product/")) {
+  if (path === "/artisans") {
+    return { name: "artisans-directory", path, params: {}, query };
+  }
+  if (path.startsWith("/product/") && path.length > "/product/".length) {
     const id = decodeURIComponent(path.slice("/product/".length));
     return { name: "product", path, params: { id }, query };
   }
-  if (path.startsWith("/artisan/") && path !== "/artisan/dashboard") {
+  if (path.startsWith("/store/") && path.length > "/store/".length) {
+    const id = decodeURIComponent(path.slice("/store/".length));
+    return { name: "artisan-store", path, params: { id }, query };
+  }
+  if (path.startsWith("/artisan/") && path !== "/artisan/dashboard" && path.length > "/artisan/".length) {
     const id = decodeURIComponent(path.slice("/artisan/".length));
-    return { name: "public-artisan", path, params: { id }, query };
+    return { name: "artisan-store", path, params: { id }, query };
   }
   if (path === "/about") {
     return { name: "about", path, params: {}, query };
@@ -148,7 +158,7 @@ export function parseCurrentLocation(): ParsedRoute {
   if (path === "/register") {
     return { name: "register", path, params: {}, query };
   }
-  if (path.startsWith("/verify/")) {
+  if (path.startsWith("/verify/") && path.length > "/verify/".length) {
     const id = decodeURIComponent(path.slice("/verify/".length));
     return { name: "verify", path, params: { id }, query };
   }
@@ -159,7 +169,7 @@ export function parseCurrentLocation(): ParsedRoute {
     return { name: "buyer-dashboard", path, params: {}, query };
   }
 
-  return { name: "home", path: "/", params: {}, query };
+  return { name: "not-found", path, params: {}, query };
 }
 
 export function navigateTo(appPath: string, replace = false): ParsedRoute {

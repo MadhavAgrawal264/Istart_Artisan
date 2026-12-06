@@ -401,7 +401,7 @@ export function renderPublicExploreView(): void {
     grid.innerHTML = `
       <div class="col-span-full py-12 px-6 bg-white rounded-3xl border border-[#E6E4DD] text-center space-y-3">
         <p class="font-serif text-lg font-bold text-[#1F2A1F]">${escapeHtml(t("noPublishedProductsYet"))}</p>
-        <a href="/register?type=artisan" data-route="/register?type=artisan" class="btn-sage-primary min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold">${escapeHtml(t("navSignup"))}</a>
+        <a href="${escapeHtml(buildFullPath("/register?type=artisan"))}" data-route="/register?type=artisan" class="btn-sage-primary min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-full text-xs sm:text-sm font-semibold">${escapeHtml(t("navSignup"))}</a>
       </div>
     `;
     return;
@@ -496,10 +496,11 @@ export function renderPublicExploreView(): void {
       const artisanName = String(artisan?.fullName || t("artisanDefaultName"));
       const isSample = Boolean(demo || p.isSample || String(p.id).startsWith("demo-"));
       const productHref = `/product/${encodeURIComponent(p.id)}`;
+      const fullProductHref = buildFullPath(productHref);
 
       return `
         <article class="craft-card overflow-hidden flex flex-col">
-          <a href="${escapeHtml(productHref)}" data-route="${escapeHtml(productHref)}" class="relative aspect-[4/3] bg-[#F4F5EE] overflow-hidden block">
+          <a href="${escapeHtml(fullProductHref)}" data-route="${escapeHtml(productHref)}" class="relative aspect-[4/3] bg-[#F4F5EE] overflow-hidden block">
             <img src="${escapeHtml(p.enhancedImageUrl || p.imageUrl || assetUrl("./assets/logo.webp"))}" alt="${escapeHtml(localizedTitle)}" loading="lazy" width="400" height="300" class="craft-card-media w-full h-full object-cover" />
             ${
               isSample
@@ -514,13 +515,13 @@ export function renderPublicExploreView(): void {
                 ${badgeHtml}
               </div>
               <h2 class="font-serif font-bold text-[#1F2A1F] text-base leading-snug line-clamp-2">
-                <a href="${escapeHtml(productHref)}" data-route="${escapeHtml(productHref)}" class="hover:underline">${escapeHtml(localizedTitle)}</a>
+                <a href="${escapeHtml(fullProductHref)}" data-route="${escapeHtml(productHref)}" class="hover:underline">${escapeHtml(localizedTitle)}</a>
               </h2>
               <p class="text-xs text-[#5D6858]">${escapeHtml(artisanName)} • ${escapeHtml(locationStr)}</p>
             </div>
             <div class="pt-3 border-t border-[#1F2A1F]/10 flex items-center justify-between gap-2">
               <span class="font-serif font-bold text-lg text-[#1F2A1F]">${formatCurrency(Number(p.finalPrice || 0))}</span>
-              <a href="${escapeHtml(productHref)}" data-route="${escapeHtml(productHref)}" class="craft-view-chip min-h-[44px] inline-flex items-center px-4 py-2 rounded-full bg-[#E9EFE0] text-[#1F2A1F] text-xs font-semibold">
+              <a href="${escapeHtml(fullProductHref)}" data-route="${escapeHtml(productHref)}" class="craft-view-chip min-h-[44px] inline-flex items-center px-4 py-2 rounded-full bg-[#E9EFE0] text-[#1F2A1F] text-xs font-semibold">
                 ${escapeHtml(t("btnView"))}
               </a>
             </div>

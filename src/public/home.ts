@@ -10,7 +10,7 @@
 
 import { t, formatCurrency, getLocalizedProductField } from "../i18n/index.ts";
 import { translateCategoryName, translateStateName } from "../i18n/catalog-labels.ts";
-import { assetUrl } from "../router.ts";
+import { assetUrl, buildFullPath } from "../router.ts";
 import { SITE_CONFIG } from "../site-config.js";
 import { getSupabaseClient, hasRealSupabaseConfig } from "../services/supabase.ts";
 
@@ -256,7 +256,7 @@ export function renderHomeFeaturedProductsView(params: {
           ${escapeHtml(t("noFeaturedPublishedYet"))}
         </p>
         <div class="pt-1 flex flex-wrap items-center justify-center gap-3">
-          <a href="/register?type=artisan" data-route="/register?type=artisan"
+          <a href="${escapeHtml(buildFullPath("/register?type=artisan"))}" data-route="/register?type=artisan"
             class="btn-sage-primary min-h-[44px] inline-flex items-center px-5 py-2.5 rounded-full text-xs font-semibold" data-i18n="navSignup">
             ${escapeHtml(t("navSignup"))}
           </a>
@@ -297,14 +297,14 @@ export function renderHomeFeaturedProductsView(params: {
                 <span class="font-medium text-[#1F2A1F]">${escapeHtml(artisanName)}</span> • ${escapeHtml(locationText)}
               </p>
               ${
-                demoMode
-                  ? `<div class="text-xs font-medium text-[#4A5A2B]"><a href="${verifyHref}" data-route="${verifyHref}" class="hover:underline">${escapeHtml(verificationText)}</a></div>`
+                  demoMode
+                  ? `<div class="text-xs font-medium text-[#4A5A2B]"><a href="${escapeHtml(buildFullPath(verifyHref))}" data-route="${escapeHtml(verifyHref)}" class="hover:underline">${escapeHtml(verificationText)}</a></div>`
                   : ""
               }
             </div>
             <div class="pt-3 border-t border-[#1F2A1F]/10 flex items-center justify-between gap-2">
               <span class="font-serif font-bold text-lg text-[#1F2A1F]">${formatCurrency(Number(p.finalPrice))}</span>
-              <a href="/product/${encodeURIComponent(p.id)}" data-route="/product/${encodeURIComponent(p.id)}"
+              <a href="${escapeHtml(buildFullPath(`/product/${encodeURIComponent(p.id)}`))}" data-route="/product/${encodeURIComponent(p.id)}"
                 class="craft-view-chip min-h-[44px] inline-flex items-center px-4 py-2 rounded-full bg-[#E9EFE0] text-[#1F2A1F] text-xs font-semibold">
                 ${escapeHtml(t("btnViewProduct"))}
               </a>

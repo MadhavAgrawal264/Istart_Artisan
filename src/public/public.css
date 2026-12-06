@@ -18,6 +18,15 @@ body.public-nav-lock {
   color: var(--ink);
 }
 
+@media (max-width: 639px) {
+  .public-site .hero-editorial-title {
+    min-height: 2.18em;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 html.font-indic .public-site .hero-editorial-title {
   font-size: clamp(1.7rem, 5.4vw, 3.75rem);
   line-height: 1.24 !important;
