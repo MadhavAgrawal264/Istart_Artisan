@@ -33,6 +33,7 @@ import { getTierBadgeHTML, renderTierMeaningContentHTML } from "./services/tiers
 import { IdempotentOutbox } from "./services/storage.ts";
 import { SITE_CONFIG } from "./site-config.js";
 import { animate, stagger } from "motion";
+import { initVoiceAssistant } from "./voice/assistant.js";
 import { runHeritagePreloader } from "./ui/preloader.ts";
 import { playHeroEntrance, initHeroInteractions } from "./ui/hero.ts";
 import { initScrollReveals } from "./ui/reveal.ts";
@@ -634,6 +635,12 @@ document.addEventListener("DOMContentLoaded", async () => {
   scrollChoreographer.init();
   runHeritagePreloader({
     onRevealComplete: () => playHeroEntrance(),
+  });
+  initVoiceAssistant({
+    navigateAndRender,
+    switchTab,
+    goToWizardStep,
+    isLoggedIn: () => Boolean(state.authUser && state.authUser.accountType !== "buyer"),
   });
 
   // Fetch live backend products/inquiries ONLY when an Express or Supabase backend is configured

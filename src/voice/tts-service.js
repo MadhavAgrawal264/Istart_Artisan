@@ -1,0 +1,283 @@
+/**
+ * ARTISAN REIMAGINED — Centralized Google Cloud Text-to-Speech Playback Service
+ * - Single shared audio player & queue used across the entire site.
+ * - Uses ONLY the centralized Chirp 3 HD Indian English / Hindi female identity.
+ * - Handles backend/API failures gracefully without silently switching accents.
+ */
+
+import { hasExpressApiBackend, resolveApiUrl } from "../router.ts";
+import { VOICE_IDENTITY, getVoiceProfileForLang, buildChirp3Ssml } from "./voice-config.js";
+
+const MAX_CACHE_ITEMS = 32;
+
+function createTtsService() {
+  const audioCache = new Map(); // cacheKey -> blobUrl
+  let activeAudio = null;
+  let activeController = null;
+  let playbackId = 0;
+  let speakingNow = false;
+  let pendingNow = false;
+  let queue = [];
+  let drainingQueue = false;
+
+  function cacheSet(key, blobUrl) {
+    if (audioCache.has(key)) {
+      audioCache.delete(key);
+    } else if (audioCache.size >= MAX_CACHE_ITEMS) {
+      const oldestKey = audioCache.keys().next().value;
+      const oldestUrl = audioCache.get(oldestKey);
+      audioCache.delete(oldestKey);
+      if (oldestUrl && typeof URL !== "undefined" && typeof URL.revokeObjectURL === "function") {
+        try {
+          URL.revokeObjectURL(oldestUrl);
+        } catch {
+          // ignore revoke error
+        }
+      }
+    }
+    audioCache.set(key, blobUrl);
+  }
+
+  function stopCurrentAudioOnly() {
+    if (activeController) {
+      try {
+        activeController.abort();
+      } catch {
+        // ignore abort error
+      }
+      activeController = null;
+    }
+    if (activeAudio) {
+      try {
+        activeAudio.pause();
+        activeAudio.currentTime = 0;
+        activeAudio.onended = null;
+        activeAudio.onerror = null;
+        activeAudio.onplay = null;
+      } catch {
+        // ignore audio reset errors
+      }
+      activeAudio = null;
+    }
+    speakingNow = false;
+    pendingNow = false;
+  }
+
+  /**
+   * Stops any active playback and clears any queued chunks immediately.
+   */
+  function stop() {
+    playbackId += 1;
+    queue = [];
+    drainingQueue = false;
+    stopCurrentAudioOnly();
+  }
+
+  function isSpeaking() {
+    return speakingNow;
+  }
+
+  function isPending() {
+    return pendingNow || queue.length > 0;
+  }
+
+  async function fetchSynthesizedBlobUrl(text, langCode, ssmlOverride, signal) {
+    if (!hasExpressApiBackend()) {
+      const err = new Error("Google Cloud TTS backend endpoint is not configured on this static host.");
+      err.code = "tts-unavailable";
+      throw err;
+    }
+
+    const profile = getVoiceProfileForLang(langCode);
+    const ssml = ssmlOverride || buildChirp3Ssml(text);
+    const cacheKey = `${profile.voiceName}:${profile.speakingRate}:${ssml}`;
+
+    if (audioCache.has(cacheKey)) {
+      return audioCache.get(cacheKey);
+    }
+
+    const res = await fetch(resolveApiUrl("/api/tts"), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: String(text || "").slice(0, 600),
+        ssml,
+        languageCode: profile.languageCode,
+        voiceName: profile.voiceName,
+        speakingRate: profile.speakingRate,
+      }),
+      signal,
+    });
+
+    if (!res.ok) {
+      let errCode = "tts-unavailable";
+      try {
+        const body = await res.json();
+        if (body?.code === "TTS_NOT_CONFIGURED") errCode = "tts-not-configured";
+      } catch {
+        // ignore parse failure
+      }
+      const err = new Error(`TTS HTTP ${res.status}`);
+      err.code = errCode;
+      throw err;
+    }
+
+    const ct = (res.headers.get("content-type") || "").toLowerCase();
+    if (!ct.includes("audio/") && !ct.includes("application/octet-stream")) {
+      const err = new Error("Unexpected TTS response format");
+      err.code = "tts-unavailable";
+      throw err;
+    }
+
+    const blob = await res.blob();
+    const blobUrl = URL.createObjectURL(blob);
+    cacheSet(cacheKey, blobUrl);
+    return blobUrl;
+  }
+
+  async function playUrl(blobUrl, myPlaybackId, options = {}) {
+    if (typeof Audio === "undefined") {
+      const err = new Error("Audio playback unavailable in environment");
+      err.code = "audio-unsupported";
+      throw err;
+    }
+    if (myPlaybackId !== playbackId) return;
+
+    const audio = new Audio(blobUrl);
+    audio.preload = "auto";
+    activeAudio = audio;
+
+    await new Promise((resolve, reject) => {
+      let started = false;
+      audio.onplay = () => {
+        if (myPlaybackId !== playbackId) return;
+        started = true;
+        pendingNow = false;
+        speakingNow = true;
+        options.onStart?.();
+      };
+      audio.onended = () => {
+        if (myPlaybackId === playbackId) {
+          speakingNow = false;
+          pendingNow = false;
+          if (activeAudio === audio) activeAudio = null;
+        }
+        options.onEnd?.();
+        resolve();
+      };
+      audio.onerror = () => {
+        if (myPlaybackId === playbackId) {
+          speakingNow = false;
+          pendingNow = false;
+          if (activeAudio === audio) activeAudio = null;
+        }
+        const err = new Error("Audio element playback error");
+        err.code = "audio-playback-error";
+        reject(err);
+      };
+
+      const playPromise = audio.play();
+      if (playPromise && typeof playPromise.then === "function") {
+        playPromise.then(() => {
+          if (!started && myPlaybackId === playbackId) {
+            started = true;
+            pendingNow = false;
+            speakingNow = true;
+            options.onStart?.();
+          }
+        }).catch((playErr) => {
+          if (myPlaybackId === playbackId) {
+            speakingNow = false;
+            pendingNow = false;
+            if (activeAudio === audio) activeAudio = null;
+          }
+          const isAutoplayBlock = playErr?.name === "NotAllowedError";
+          const wrapped = new Error(playErr?.message || "Playback blocked");
+          wrapped.code = isAutoplayBlock ? "not-allowed" : "audio-playback-error";
+          reject(wrapped);
+        });
+      }
+    });
+  }
+
+  /**
+   * Speaks text via Google Cloud Chirp 3 HD without overlapping previous audio
+   * and without silently falling back to US/UK/other accents on API failure.
+   */
+  async function speak(text, options = {}) {
+    const clean = String(text || "").trim();
+    if (!clean) return false;
+
+    const interrupt = options.interrupt !== false;
+    if (!interrupt && (speakingNow || pendingNow)) {
+      return false;
+    }
+
+    if (interrupt) {
+      stop();
+    }
+
+    const myId = ++playbackId;
+    pendingNow = true;
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    activeController = controller;
+
+    try {
+      const langCode = options.lang || VOICE_IDENTITY.defaultLanguageCode;
+      const blobUrl = await fetchSynthesizedBlobUrl(
+        clean,
+        langCode,
+        options.ssml || null,
+        controller?.signal
+      );
+      if (myId !== playbackId) return false;
+      activeController = null;
+      await playUrl(blobUrl, myId, options);
+      return true;
+    } catch (err) {
+      if (err?.name === "AbortError" || myId !== playbackId) {
+        return false;
+      }
+      if (myId === playbackId) {
+        pendingNow = false;
+        speakingNow = false;
+        activeController = null;
+      }
+      options.onError?.({ error: err?.code || "tts-unavailable", message: err?.message });
+      return false;
+    }
+  }
+
+  /**
+   * Queues streamed/sequential assistant response chunks using the exact same voice identity.
+   */
+  async function enqueue(text, options = {}) {
+    const clean = String(text || "").trim();
+    if (!clean) return;
+    queue.push({ clean, options });
+    if (drainingQueue) return;
+
+    drainingQueue = true;
+    while (queue.length > 0) {
+      const next = queue.shift();
+      if (!next) break;
+      await speak(next.clean, { ...next.options, interrupt: false });
+    }
+    drainingQueue = false;
+  }
+
+  function getVoiceIdentity() {
+    return VOICE_IDENTITY;
+  }
+
+  return {
+    speak,
+    enqueue,
+    stop,
+    isSpeaking,
+    isPending,
+    getVoiceIdentity,
+  };
+}
+
+export const ttsService = createTtsService();

@@ -1,0 +1,411 @@
+/* Minimal Black Editorial Voice Assistant */
+
+.va-root {
+  --va-bg: #111311;
+  --va-surface: #181a18;
+  --va-surface-2: #222522;
+  --va-border: rgba(255, 255, 255, 0.14);
+  --va-text: #fafaf5;
+  --va-muted: #b5bab2;
+  --va-accent: #ffffff;
+  --va-accent-ink: #111311;
+  --va-warn: #f2c094;
+  font-family: var(--font-sans, system-ui, -apple-system, sans-serif);
+}
+
+/* Floating Mic Button (Bottom-Right, Large, Accessible) */
+.va-fab {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 46;
+  width: 58px;
+  height: 58px;
+  border-radius: 9999px;
+  background-color: var(--va-bg);
+  color: var(--va-text);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease;
+}
+
+.va-fab:hover {
+  transform: translateY(-2px);
+  background-color: #1c1f1c;
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.36);
+}
+
+.va-fab:focus-visible {
+  outline: 3px solid #111311;
+  outline-offset: 3px;
+}
+
+.va-fab.is-listening {
+  box-shadow: 0 0 0 5px rgba(17, 19, 17, 0.25), 0 12px 28px rgba(0, 0, 0, 0.32);
+}
+
+/* Lift FAB above mobile bottom dashboard navigation when inside artisan shell */
+@media (max-width: 1023px) {
+  body.va-dashboard-open .va-fab {
+    bottom: 84px;
+  }
+  body.va-dashboard-open .va-panel {
+    bottom: 152px;
+  }
+}
+
+/* Compact Voice Assistant Panel */
+.va-panel {
+  position: fixed;
+  right: 20px;
+  bottom: 90px;
+  z-index: 47;
+  width: min(360px, calc(100vw - 24px));
+  max-height: min(540px, calc(100vh - 116px));
+  background-color: var(--va-bg);
+  color: var(--va-text);
+  border: 1px solid var(--va-border);
+  border-radius: 20px;
+  box-shadow: 0 24px 54px rgba(0, 0, 0, 0.38);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.va-panel[hidden] {
+  display: none;
+}
+
+@media (max-width: 480px) {
+  .va-fab {
+    right: 14px;
+    bottom: 16px;
+  }
+  .va-panel {
+    right: 12px;
+    bottom: 84px;
+    width: calc(100vw - 24px);
+  }
+}
+
+.va-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 14px;
+  background-color: var(--va-surface);
+  border-bottom: 1px solid var(--va-border);
+}
+
+.va-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.va-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background-color: var(--va-muted);
+  flex-shrink: 0;
+}
+
+.va-dot.is-listening {
+  background-color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.25);
+}
+
+.va-title {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--va-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.va-header-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.va-lang-group {
+  display: inline-flex;
+  background: var(--va-bg);
+  border: 1px solid var(--va-border);
+  border-radius: 9999px;
+  padding: 2px;
+}
+
+.va-lang-pill {
+  border: 0;
+  background: transparent;
+  color: var(--va-muted);
+  font-size: 0.72rem;
+  font-weight: 600;
+  min-height: 30px;
+  min-width: 38px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  cursor: pointer;
+}
+
+.va-lang-pill[aria-pressed="true"] {
+  background-color: var(--va-accent);
+  color: var(--va-accent-ink);
+}
+
+.va-close-btn {
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  border-radius: 9999px;
+  border: 1px solid var(--va-border);
+  background: transparent;
+  color: var(--va-text);
+  font-size: 0.9rem;
+  line-height: 1;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.va-close-btn:hover {
+  background: var(--va-surface-2);
+}
+
+.va-body {
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+/* First-visit Welcome Card */
+.va-welcome-card {
+  background-color: var(--va-surface);
+  border: 1px solid var(--va-border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.va-welcome-text {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--va-text);
+}
+
+.va-welcome-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.va-btn-primary,
+.va-btn-secondary {
+  min-height: 44px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+
+.va-btn-primary {
+  background-color: var(--va-accent);
+  color: var(--va-accent-ink);
+  border: 1px solid var(--va-accent);
+}
+
+.va-btn-primary:hover {
+  opacity: 0.9;
+}
+
+.va-btn-secondary {
+  background-color: var(--va-surface-2);
+  color: var(--va-text);
+  border: 1px solid var(--va-border);
+}
+
+.va-btn-secondary:hover {
+  background-color: #2c302c;
+}
+
+/* Transcript & Reply Boxes */
+.va-transcript-box,
+.va-reply-box {
+  border-radius: 14px;
+  padding: 10px 12px;
+  font-size: 0.84rem;
+  line-height: 1.5;
+}
+
+.va-transcript-box {
+  background-color: var(--va-surface);
+  border: 1px solid var(--va-border);
+}
+
+.va-transcript-label {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--va-muted);
+  margin-bottom: 3px;
+}
+
+.va-transcript-text {
+  margin: 0;
+  color: var(--va-text);
+  min-height: 1.25em;
+  word-break: break-word;
+}
+
+.va-reply-box {
+  background-color: var(--va-surface-2);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--va-text);
+}
+
+.va-reply-box.is-error {
+  border-color: var(--va-warn);
+  color: var(--va-warn);
+}
+
+/* Form Filling Status Card */
+.va-form-card {
+  background-color: var(--va-surface);
+  border: 1px solid var(--va-border);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.va-form-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.74rem;
+  color: var(--va-muted);
+}
+
+.va-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.va-chip-btn {
+  min-height: 36px;
+  padding: 6px 11px;
+  border-radius: 9999px;
+  border: 1px solid var(--va-border);
+  background-color: var(--va-surface-2);
+  color: var(--va-text);
+  font-size: 0.75rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.va-chip-btn.is-primary {
+  background-color: var(--va-accent);
+  color: var(--va-accent-ink);
+  border-color: var(--va-accent);
+}
+
+.va-chip-btn:hover {
+  opacity: 0.9;
+}
+
+/* Quick Suggestions & Context Bar */
+.va-quick-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.va-footer {
+  padding: 12px 14px;
+  border-top: 1px solid var(--va-border);
+  background-color: var(--va-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.va-mic-btn {
+  width: 100%;
+  min-height: 46px;
+  border-radius: 9999px;
+  border: 1px solid var(--va-accent);
+  background-color: var(--va-accent);
+  color: var(--va-accent-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+}
+
+.va-mic-btn.is-listening {
+  background-color: var(--va-surface-2);
+  color: var(--va-text);
+  border-color: #ffffff;
+}
+
+.va-mic-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.va-fill-context-btn {
+  width: 100%;
+  min-height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--va-border);
+  background-color: transparent;
+  color: var(--va-text);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.va-fill-context-btn:hover {
+  background-color: var(--va-surface-2);
+}
+
+.va-fab:focus-visible,
+.va-panel button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .va-fab,
+  .va-btn-primary,
+  .va-btn-secondary {
+    transition: none;
+  }
+}

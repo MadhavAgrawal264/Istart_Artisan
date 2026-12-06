@@ -7,6 +7,7 @@ import dotenv from "dotenv";
 import { GoogleGenAI, Type } from "@google/genai";
 import { createServer as createViteServer } from "vite";
 import { INITIAL_ARTISANS, INITIAL_PRODUCTS } from "./src/catalog-data.js";
+import { VOICE_IDENTITY, CHIRP3_CANDIDATE_SPEAKERS } from "./src/voice/voice-config.js";
 
 dotenv.config();
 
@@ -1347,6 +1348,226 @@ app.post("/api/contact", (req: Request, res: Response) => {
   };
   contactMessages.unshift(entry);
   return res.status(201).json({ success: true, contact: entry });
+});
+
+// ==============================================================================
+// 7B. GOOGLE CLOUD TEXT-TO-SPEECH (CHIRP 3 HD INDIAN FEMALE VOICE IDENTITY)
+// ==============================================================================
+interface ServiceAccountCreds {
+  client_email: string;
+  private_key: string;
+  token_uri?: string;
+}
+
+const ttsRateLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  max: 30,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: { success: false, error: "Too many speech requests. Please try again in a moment." },
+});
+
+const ttsAudioCache = new Map<string, Buffer>();
+let cachedOAuthToken: { accessToken: string; expiresAtMs: number } | null = null;
+
+function resolveActiveChirp3Speaker(): string {
+  const configured = String(process.env.GOOGLE_TTS_SPEAKER || VOICE_IDENTITY.speaker).trim();
+  return (CHIRP3_CANDIDATE_SPEAKERS as readonly string[]).includes(configured)
+    ? configured
+    : VOICE_IDENTITY.speaker;
+}
+
+function loadGoogleServiceAccount(): ServiceAccountCreds | null {
+  try {
+    const inlineJson = String(process.env.GOOGLE_SERVICE_ACCOUNT_JSON || "").trim();
+    const credsPath = String(process.env.GOOGLE_APPLICATION_CREDENTIALS || "").trim();
+    let parsed: any = null;
+    if (inlineJson) {
+      parsed = JSON.parse(inlineJson);
+    } else if (credsPath && fs.existsSync(credsPath)) {
+      parsed = JSON.parse(fs.readFileSync(credsPath, "utf8"));
+    }
+    if (parsed?.client_email && parsed?.private_key) {
+      return {
+        client_email: String(parsed.client_email),
+        private_key: String(parsed.private_key),
+        token_uri: parsed.token_uri ? String(parsed.token_uri) : "https://oauth2.googleapis.com/token",
+      };
+    }
+  } catch {
+    // Do not expose credential parse details
+  }
+  return null;
+}
+
+async function getGoogleCloudAccessToken(creds: ServiceAccountCreds): Promise<string> {
+  if (cachedOAuthToken && cachedOAuthToken.expiresAtMs > Date.now() + 60_000) {
+    return cachedOAuthToken.accessToken;
+  }
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  const headerB64 = Buffer.from(JSON.stringify({ alg: "RS256", typ: "JWT" })).toString("base64url");
+  const tokenUri = creds.token_uri || "https://oauth2.googleapis.com/token";
+  const claimB64 = Buffer.from(
+    JSON.stringify({
+      iss: creds.client_email,
+      scope: "https://www.googleapis.com/auth/cloud-platform",
+      aud: tokenUri,
+      iat: nowSec,
+      exp: nowSec + 3600,
+    })
+  ).toString("base64url");
+
+  const unsignedJwt = `${headerB64}.${claimB64}`;
+  const signatureB64 = crypto
+    .createSign("RSA-SHA256")
+    .update(unsignedJwt)
+    .end()
+    .sign(creds.private_key, "base64url");
+
+  const tokenRes = await fetch(tokenUri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: `${unsignedJwt}.${signatureB64}`,
+    }),
+  });
+
+  if (!tokenRes.ok) {
+    throw new Error(`OAuth token exchange failed (${tokenRes.status})`);
+  }
+  const tokenJson: any = await tokenRes.json();
+  if (!tokenJson?.access_token) {
+    throw new Error("Missing access_token from Google OAuth response");
+  }
+  const expiresInSec = Number(tokenJson.expires_in) || 3600;
+  cachedOAuthToken = {
+    accessToken: String(tokenJson.access_token),
+    expiresAtMs: Date.now() + expiresInSec * 1000,
+  };
+  return cachedOAuthToken.accessToken;
+}
+
+app.get("/api/tts/status", (_req: Request, res: Response) => {
+  const speaker = resolveActiveChirp3Speaker();
+  const hasCreds = Boolean(loadGoogleServiceAccount() || process.env.GOOGLE_TTS_API_KEY);
+  return res.json({
+    configured: hasCreds,
+    provider: VOICE_IDENTITY.provider,
+    modelTier: VOICE_IDENTITY.modelTier,
+    speaker,
+    defaultVoice: `en-IN-Chirp3-HD-${speaker}`,
+    hindiVoice: `hi-IN-Chirp3-HD-${speaker}`,
+  });
+});
+
+app.post("/api/tts", ttsRateLimiter, async (req: Request, res: Response) => {
+  const serviceAccount = loadGoogleServiceAccount();
+  const apiKey = String(process.env.GOOGLE_TTS_API_KEY || "").trim();
+
+  if (!serviceAccount && !apiKey) {
+    return res.status(503).json({
+      success: false,
+      code: "TTS_NOT_CONFIGURED",
+      error: "Google Cloud Text-to-Speech credentials are not configured on the backend.",
+    });
+  }
+
+  const rawText = String(req.body?.text || "").trim();
+  const rawSsml = String(req.body?.ssml || "").trim();
+  if (!rawText && !rawSsml) {
+    return res.status(400).json({ success: false, error: "Text or SSML input is required." });
+  }
+  if (rawText.length > 600 || rawSsml.length > 1000) {
+    return res.status(400).json({ success: false, error: "Speech input exceeds maximum length." });
+  }
+
+  // Enforce locked Artisan Reimagined Indian Chirp 3 HD voice identity
+  const speaker = resolveActiveChirp3Speaker();
+  const reqLang = String(req.body?.languageCode || VOICE_IDENTITY.defaultLanguageCode).toLowerCase();
+  const isHindi = reqLang.startsWith("hi");
+  const languageCode = isHindi ? VOICE_IDENTITY.hindiLanguageCode : VOICE_IDENTITY.defaultLanguageCode;
+  const voiceName = isHindi ? `hi-IN-Chirp3-HD-${speaker}` : `en-IN-Chirp3-HD-${speaker}`;
+  const rawRate = Number(req.body?.speakingRate);
+  const speakingRate = Number.isFinite(rawRate)
+    ? Math.min(1.15, Math.max(0.75, rawRate))
+    : VOICE_IDENTITY.speakingRate;
+
+  const useSsml = Boolean(rawSsml && rawSsml.startsWith("<speak>") && rawSsml.endsWith("</speak>"));
+  const inputPayload = useSsml ? { ssml: rawSsml } : { text: rawText };
+  const cacheKey = `${voiceName}:${speakingRate}:${useSsml ? rawSsml : rawText}`;
+
+  const cachedBuf = ttsAudioCache.get(cacheKey);
+  if (cachedBuf) {
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    return res.send(cachedBuf);
+  }
+
+  try {
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (serviceAccount) {
+      const token = await getGoogleCloudAccessToken(serviceAccount);
+      headers.Authorization = `Bearer ${token}`;
+    } else {
+      headers["x-goog-api-key"] = apiKey;
+    }
+
+    const googleRes = await withTimeout(
+      fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({
+          input: inputPayload,
+          voice: {
+            languageCode,
+            name: voiceName,
+          },
+          audioConfig: {
+            audioEncoding: "MP3",
+            speakingRate,
+          },
+        }),
+      }),
+      10000,
+      "Google Cloud TTS request timed out"
+    );
+
+    if (!googleRes.ok) {
+      return res.status(502).json({
+        success: false,
+        code: "TTS_UPSTREAM_ERROR",
+        error: `Google Cloud Text-to-Speech returned status ${googleRes.status}.`,
+      });
+    }
+
+    const data: any = await googleRes.json();
+    if (!data?.audioContent) {
+      return res.status(502).json({
+        success: false,
+        code: "TTS_EMPTY_AUDIO",
+        error: "Google Cloud Text-to-Speech returned empty audio content.",
+      });
+    }
+
+    const audioBuffer = Buffer.from(String(data.audioContent), "base64");
+    if (ttsAudioCache.size >= 40) {
+      const oldestKey = ttsAudioCache.keys().next().value;
+      if (oldestKey) ttsAudioCache.delete(oldestKey);
+    }
+    ttsAudioCache.set(cacheKey, audioBuffer);
+
+    res.setHeader("Content-Type", "audio/mpeg");
+    res.setHeader("Cache-Control", "private, max-age=3600");
+    return res.send(audioBuffer);
+  } catch {
+    return res.status(502).json({
+      success: false,
+      code: "TTS_UPSTREAM_ERROR",
+      error: "Failed to synthesize speech via Google Cloud Text-to-Speech.",
+    });
+  }
 });
 
 // ==============================================================================

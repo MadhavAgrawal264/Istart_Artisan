@@ -1,4 +1,6 @@
 import { TRANSLATIONS, SUPPORTED_LANGUAGES } from "../translations.js";
+import { ttsService } from "../voice/tts-service.js";
+import { getVoiceProfileForLang } from "../voice/voice-config.js";
 
 export type LangCode = "hi" | "en" | "bn" | "mr" | "ta" | "te" | "gu" | "kn" | "od";
 
@@ -402,29 +404,125 @@ export function getLocalizedProductField(
  * If the browser has no voice for the selected language, invokes onFallbackNotice cleanly
  * instead of failing silently.
  */
+const INDIAN_FEMALE_VOICE_RE =
+  /(neerja|kavya|ananya|heera|veena|isha|priya|aditi|lekha|kalpana|swara|kajal|nisha|shreya|divya|google.*hindi|google.*हिन्दी|india.*female|female.*india)/i;
+const INDIAN_MALE_VOICE_RE = /(rishi|prabhat|ravi|hemant|madhur|arjun|aarav|\bmale\b)/i;
+const FOREIGN_ACCENT_RE =
+  /(en-us|en-gb|en-au|en-ca|en-nz|en-ie|en-za|united states|great britain|british|american|david|zira|mark|george|hazel|samantha|daniel|susan|kate|serena)/i;
+
+/**
+ * Prioritizes natural Indian English female voices (en-IN) and never falls back to US/UK voices.
+ */
+export function selectPreferredIndianVoice(
+  voices: SpeechSynthesisVoice[] = [],
+  targetLang = "en-IN"
+): SpeechSynthesisVoice | null {
+  if (!Array.isArray(voices) || voices.length === 0) return null;
+  const targetLower = String(targetLang || "en-IN").toLowerCase();
+  const prefix = targetLower.split("-")[0];
+
+  let bestVoice: SpeechSynthesisVoice | null = null;
+  let bestScore = -1;
+
+  for (const voice of voices) {
+    if (!voice || !voice.lang) continue;
+    const vLang = String(voice.lang).toLowerCase();
+    const vName = String(voice.name || "").toLowerCase();
+    const combined = `${vLang} ${vName}`;
+
+    // Never select American, British, or other non-Indian English accents for Indian voice playback
+    if (FOREIGN_ACCENT_RE.test(combined)) {
+      continue;
+    }
+
+    const isExact = vLang === targetLower;
+    const isIndianLocale = vLang.endsWith("-in") || /\bindia(?:n)?\b/i.test(vName);
+    const isSameLangPrefix = vLang.startsWith(`${prefix}-`) || vLang === prefix;
+    const isHighQualityHindiFallback =
+      targetLower === "en-in" &&
+      vLang === "hi-in" &&
+      /(google|natural|neural|swara|lekha)/i.test(vName);
+
+    let score = -1;
+    if (isExact) {
+      score = 220;
+    } else if (prefix === "en") {
+      if (isIndianLocale && vLang.startsWith("en")) {
+        score = 180;
+      } else if (isHighQualityHindiFallback) {
+        score = 80;
+      } else {
+        continue;
+      }
+    } else if (isSameLangPrefix && (isIndianLocale || vLang === prefix)) {
+      score = 160;
+    } else {
+      continue;
+    }
+
+    if (/(natural|neural|online)/i.test(vName)) {
+      score += 80;
+    } else if (/google|apple/i.test(vName)) {
+      score += 35;
+    } else if (/microsoft/i.test(vName)) {
+      score += 20;
+    }
+
+    if (INDIAN_FEMALE_VOICE_RE.test(vName)) {
+      score += 75;
+    } else if (INDIAN_MALE_VOICE_RE.test(vName)) {
+      score -= 60;
+    } else if (isExact || isIndianLocale) {
+      // Slightly favor unspecified gender on en-IN over known male voices
+      score += 10;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestVoice = voice;
+    }
+  }
+
+  return bestScore > 0 ? bestVoice : null;
+}
+
 export function speakInCurrentLanguage(
   text: string,
   options: {
     lang?: LangCode;
     rate?: number;
+    pitch?: number;
     onNoVoice?: (notice: string) => void;
     onUnsupported?: (notice: string) => void;
   } = {}
 ): boolean {
   const lang = options.lang || getLanguage();
   const targetSpeechLang = getSpeechLang(lang);
-  const langPrefix = targetSpeechLang.split("-")[0].toLowerCase();
 
-  if (typeof window === "undefined" || !("speechSynthesis" in window) || !text.trim()) {
+  if (typeof window === "undefined" || !text.trim()) {
+    options.onUnsupported?.(t("ttsNotSupportedToast"));
+    return false;
+  }
+
+  // Route English & Hindi read-back through the centralized Chirp 3 HD TTS service
+  if (lang === "en" || lang === "hi") {
+    const profile = getVoiceProfileForLang(targetSpeechLang);
+    void ttsService.speak(text, {
+      lang: profile.languageCode,
+      interrupt: true,
+      onError: () => options.onNoVoice?.(t("ttsNotSupportedToast")),
+    });
+    return true;
+  }
+
+  if (!("speechSynthesis" in window)) {
     options.onUnsupported?.(t("ttsNotSupportedToast"));
     return false;
   }
 
   const synth = window.speechSynthesis;
   const voices = typeof synth.getVoices === "function" ? synth.getVoices() : [];
-  const exactVoice = voices.find((v) => v.lang.toLowerCase() === targetSpeechLang.toLowerCase());
-  const prefixVoice = voices.find((v) => v.lang.toLowerCase().startsWith(langPrefix));
-  const matchedVoice = exactVoice || prefixVoice || null;
+  const matchedVoice = selectPreferredIndianVoice(voices, targetSpeechLang);
 
   // If browser has populated voices list and none support the chosen Indian language, show clear fallback notice
   if (voices.length > 0 && !matchedVoice) {
@@ -436,7 +534,8 @@ export function speakInCurrentLanguage(
     synth.cancel();
     const utterance = new SpeechSynthesisUtterance(text);
     utterance.lang = targetSpeechLang;
-    utterance.rate = options.rate ?? 0.94;
+    utterance.rate = options.rate ?? 0.91;
+    utterance.pitch = options.pitch ?? 1.04;
     if (matchedVoice) {
       utterance.voice = matchedVoice;
     }
