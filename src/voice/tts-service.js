@@ -6,7 +6,12 @@
  */
 
 import { hasExpressApiBackend, resolveApiUrl } from "../router.ts";
-import { VOICE_IDENTITY, getVoiceProfileForLang, buildChirp3Ssml } from "./voice-config.js";
+import {
+  VOICE_IDENTITY,
+  getVoiceProfileForLang,
+  buildChirp3Ssml,
+  selectPreferredIndianVoice,
+} from "./voice-config.js";
 
 const MAX_CACHE_ITEMS = 32;
 
@@ -17,6 +22,7 @@ function createTtsService() {
   let playbackId = 0;
   let speakingNow = false;
   let pendingNow = false;
+  let serverTtsUnconfigured = false;
   let queue = [];
   let drainingQueue = false;
 
@@ -59,6 +65,13 @@ function createTtsService() {
       }
       activeAudio = null;
     }
+    if (typeof window !== "undefined" && "speechSynthesis" in window) {
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore synth cancel error
+      }
+    }
     speakingNow = false;
     pendingNow = false;
   }
@@ -82,9 +95,9 @@ function createTtsService() {
   }
 
   async function fetchSynthesizedBlobUrl(text, langCode, ssmlOverride, signal) {
-    if (!hasExpressApiBackend()) {
-      const err = new Error("Google Cloud TTS backend endpoint is not configured on this static host.");
-      err.code = "tts-unavailable";
+    if (!hasExpressApiBackend() || serverTtsUnconfigured) {
+      const err = new Error("Google Cloud TTS backend endpoint is not configured.");
+      err.code = serverTtsUnconfigured ? "tts-not-configured" : "tts-unavailable";
       throw err;
     }
 
@@ -113,7 +126,10 @@ function createTtsService() {
       let errCode = "tts-unavailable";
       try {
         const body = await res.json();
-        if (body?.code === "TTS_NOT_CONFIGURED") errCode = "tts-not-configured";
+        if (body?.code === "TTS_NOT_CONFIGURED") {
+          errCode = "tts-not-configured";
+          serverTtsUnconfigured = true;
+        }
       } catch {
         // ignore parse failure
       }
@@ -200,9 +216,72 @@ function createTtsService() {
     });
   }
 
+  async function tryBrowserIndianVoiceFallback(clean, langCode, myId, options) {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+    const synth = window.speechSynthesis;
+    let voices = typeof synth.getVoices === "function" ? synth.getVoices() : [];
+    if (voices.length === 0 && typeof synth.addEventListener === "function") {
+      await new Promise((resolve) => {
+        let done = false;
+        const finish = () => {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        synth.addEventListener("voiceschanged", finish, { once: true });
+        window.setTimeout(finish, 300);
+      });
+      if (myId !== playbackId) return false;
+      voices = typeof synth.getVoices === "function" ? synth.getVoices() : [];
+    }
+
+    // Strictly allow ONLY verified Indian (en-IN / hi-IN) voices; never US/UK accents
+    const indianVoice = selectPreferredIndianVoice(voices, langCode);
+    if (!indianVoice) return false;
+
+    return new Promise((resolve) => {
+      try {
+        const utter = new SpeechSynthesisUtterance(clean);
+        utter.lang = indianVoice.lang || langCode;
+        utter.voice = indianVoice;
+        utter.rate = 0.91;
+        utter.pitch = 1.04;
+        utter.volume = 0.96;
+        utter.onstart = () => {
+          if (myId === playbackId) {
+            pendingNow = false;
+            speakingNow = true;
+            options.onStart?.();
+          }
+        };
+        utter.onend = () => {
+          if (myId === playbackId) {
+            speakingNow = false;
+            pendingNow = false;
+          }
+          options.onEnd?.();
+          resolve(true);
+        };
+        utter.onerror = (ev) => {
+          if (myId === playbackId) {
+            speakingNow = false;
+            pendingNow = false;
+          }
+          if (ev?.error === "not-allowed") {
+            options.onError?.({ error: "not-allowed", message: "Autoplay blocked" });
+          }
+          resolve(false);
+        };
+        synth.speak(utter);
+      } catch {
+        resolve(false);
+      }
+    });
+  }
+
   /**
-   * Speaks text via Google Cloud Chirp 3 HD without overlapping previous audio
-   * and without silently falling back to US/UK/other accents on API failure.
+   * Speaks text via Google Cloud Chirp 3 HD when configured, or falls back ONLY
+   * to a verified local Indian browser voice (never American/British voices).
    */
   async function speak(text, options = {}) {
     const clean = String(text || "").trim();
@@ -221,9 +300,9 @@ function createTtsService() {
     pendingNow = true;
     const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
     activeController = controller;
+    const langCode = options.lang || VOICE_IDENTITY.defaultLanguageCode;
 
     try {
-      const langCode = options.lang || VOICE_IDENTITY.defaultLanguageCode;
       const blobUrl = await fetchSynthesizedBlobUrl(
         clean,
         langCode,
@@ -238,12 +317,17 @@ function createTtsService() {
       if (err?.name === "AbortError" || myId !== playbackId) {
         return false;
       }
+      const errCode = err?.code || "tts-unavailable";
+      if (errCode !== "not-allowed") {
+        const spokeIndian = await tryBrowserIndianVoiceFallback(clean, langCode, myId, options);
+        if (spokeIndian) return true;
+      }
       if (myId === playbackId) {
         pendingNow = false;
         speakingNow = false;
         activeController = null;
       }
-      options.onError?.({ error: err?.code || "tts-unavailable", message: err?.message });
+      options.onError?.({ error: errCode, message: err?.message });
       return false;
     }
   }

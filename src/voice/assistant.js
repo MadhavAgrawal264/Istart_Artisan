@@ -54,7 +54,9 @@ const COPY = {
     noMicDevice:
       "No microphone was found on this device. You can type directly on the page.",
     noIndianVoice:
-      "Google Cloud Indian voice audio is not available right now, so guidance continues cleanly in text without switching accents.",
+      "Voice audio unavailable in this browser; guidance continues in text.",
+    micNetworkError:
+      "Speech recognition could not reach browser speech service. Please check your connection or use the quick buttons below.",
     unclearSpeech:
       "I could not hear that clearly. Try again or say Help.",
     unrecognizedCommand:
@@ -127,7 +129,9 @@ const COPY = {
     noMicDevice:
       "डिवाइस पर माइक्रोफ़ोन नहीं मिला। आप कीबोर्ड से टाइप कर सकते हैं।",
     noIndianVoice:
-      "Google Cloud भारतीय आवाज़ सेवा अभी उपलब्ध नहीं है, इसलिए सहायक बिना किसी अन्य लहजे के टेक्स्ट में मदद जारी रखेगा।",
+      "इस ब्राउज़र में भारतीय आवाज़ उपलब्ध नहीं है; सहायता टेक्स्ट में जारी है।",
+    micNetworkError:
+      "बोलने की पहचान नेटवर्क से जुड़ नहीं सकी। कृपया इंटरनेट जांचें या नीचे दिए बटन इस्तेमाल करें।",
     unclearSpeech:
       "आवाज़ साफ सुनाई नहीं दी। कृपया फिर कोशिश करें या मदद कहें।",
     unrecognizedCommand:
@@ -628,6 +632,8 @@ export function initVoiceAssistant(appDeps = {}) {
     ttsService.stop();
   }
 
+  let audioHintShown = false;
+
   function setReply(visibleText, { isError = false, spokenText = null } = {}) {
     if (els.reply) {
       els.reply.textContent = visibleText || "";
@@ -638,11 +644,14 @@ export function initVoiceAssistant(appDeps = {}) {
         onError: (ev) => {
           const code = ev?.error || "";
           if (
+            !audioHintShown &&
             (code === "tts-unavailable" || code === "tts-not-configured" || code === "no-indian-voice") &&
-            els.reply &&
-            !els.reply.textContent.includes(c().noIndianVoice)
+            els.reply
           ) {
-            els.reply.textContent = `${visibleText || ""} (${c().noIndianVoice})`.trim();
+            audioHintShown = true;
+            if (!els.reply.textContent.includes(c().noIndianVoice)) {
+              els.reply.textContent = `${visibleText || ""} (${c().noIndianVoice})`.trim();
+            }
           }
         },
       });
@@ -812,6 +821,15 @@ export function initVoiceAssistant(appDeps = {}) {
       return;
     }
 
+    if (state.recognition) {
+      try {
+        state.recognition.abort();
+      } catch {
+        // ignore lingering abort error
+      }
+      state.recognition = null;
+    }
+
     const rec = new SpeechRecCtor();
     state.recognition = rec;
     rec.lang = state.lang;
@@ -822,6 +840,10 @@ export function initVoiceAssistant(appDeps = {}) {
     let finalTranscript = "";
     let latestTranscript = "";
     let handledResult = false;
+    let receivedError = false;
+
+    // Immediate visual feedback so tapping Mic never looks unresponsive
+    setEphemeralTranscript(strings.listening);
 
     rec.onstart = () => {
       state.isListening = true;
@@ -850,6 +872,7 @@ export function initVoiceAssistant(appDeps = {}) {
     };
 
     rec.onerror = (event) => {
+      receivedError = true;
       state.isListening = false;
       updateUI();
       const errCode = event?.error || "";
@@ -859,20 +882,22 @@ export function initVoiceAssistant(appDeps = {}) {
         setReply(strings.noSpeech, { isError: true });
       } else if (errCode === "audio-capture") {
         setReply(strings.noMicDevice, { isError: true });
+      } else if (errCode === "network") {
+        setReply(strings.micNetworkError, { isError: true });
       } else if (errCode !== "aborted") {
         setReply(strings.unclearSpeech, { isError: true });
       }
     };
 
     rec.onend = () => {
-      const wasListening = state.isListening;
       state.isListening = false;
       updateUI();
-      if (wasListening && !handledResult) {
+      if (!receivedError && !handledResult) {
         if (latestTranscript) {
           handledResult = true;
           handleRecognizedTranscript(latestTranscript);
         } else {
+          setEphemeralTranscript("");
           setReply(strings.noSpeech, { isError: true });
         }
       }

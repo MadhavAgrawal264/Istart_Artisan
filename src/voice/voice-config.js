@@ -80,3 +80,80 @@ export function buildChirp3Ssml(text) {
     .replace(/नमस्ते([।,!.]?)\s*/g, 'नमस्ते<break time="260ms"/> ');
   return `<speak>${escaped}</speak>`;
 }
+
+const INDIAN_FEMALE_VOICE_RE =
+  /(neerja|kavya|ananya|heera|veena|isha|priya|aditi|lekha|kalpana|swara|kajal|nisha|shreya|divya|google.*hindi|google.*हिन्दी|india.*female|female.*india)/i;
+const INDIAN_MALE_VOICE_RE = /(rishi|prabhat|ravi|hemant|madhur|arjun|aarav|\bmale\b)/i;
+const FOREIGN_ACCENT_RE =
+  /(en-us|en-gb|en-au|en-ca|en-nz|en-ie|en-za|united states|great britain|british|american|david|zira|mark|george|hazel|samantha|daniel|susan|kate|serena)/i;
+
+/**
+ * Prioritizes natural Indian English female voices (en-IN) / Indian voices and never falls back to US/UK accents.
+ */
+export function selectPreferredIndianVoice(voices = [], targetLang = "en-IN") {
+  if (!Array.isArray(voices) || voices.length === 0) return null;
+  const targetLower = String(targetLang || "en-IN").toLowerCase();
+  const prefix = targetLower.split("-")[0];
+
+  let bestVoice = null;
+  let bestScore = -1;
+
+  for (const voice of voices) {
+    if (!voice || !voice.lang) continue;
+    const vLang = String(voice.lang).toLowerCase();
+    const vName = String(voice.name || "").toLowerCase();
+    const combined = `${vLang} ${vName}`;
+
+    if (FOREIGN_ACCENT_RE.test(combined)) {
+      continue;
+    }
+
+    const isExact = vLang === targetLower;
+    const isIndianLocale = vLang.endsWith("-in") || /\bindia(?:n)?\b/i.test(vName);
+    const isSameLangPrefix = vLang.startsWith(`${prefix}-`) || vLang === prefix;
+    const isHighQualityHindiFallback =
+      targetLower === "en-in" &&
+      vLang === "hi-in" &&
+      /(google|natural|neural|swara|lekha)/i.test(vName);
+
+    let score = -1;
+    if (isExact) {
+      score = 220;
+    } else if (prefix === "en") {
+      if (isIndianLocale && vLang.startsWith("en")) {
+        score = 180;
+      } else if (isHighQualityHindiFallback) {
+        score = 80;
+      } else {
+        continue;
+      }
+    } else if (isSameLangPrefix && (isIndianLocale || vLang === prefix)) {
+      score = 160;
+    } else {
+      continue;
+    }
+
+    if (/(natural|neural|online)/i.test(vName)) {
+      score += 80;
+    } else if (/google|apple/i.test(vName)) {
+      score += 35;
+    } else if (/microsoft/i.test(vName)) {
+      score += 20;
+    }
+
+    if (INDIAN_FEMALE_VOICE_RE.test(vName)) {
+      score += 75;
+    } else if (INDIAN_MALE_VOICE_RE.test(vName)) {
+      score -= 60;
+    } else if (isExact || isIndianLocale) {
+      score += 10;
+    }
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestVoice = voice;
+    }
+  }
+
+  return bestScore > 0 ? bestVoice : null;
+}
