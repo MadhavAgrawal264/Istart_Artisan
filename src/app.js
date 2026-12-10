@@ -1060,6 +1060,7 @@ function getMyInquiries() {
 }
 
 function switchTab(tabName) {
+  const prevTab = state.activeTab;
   state.activeTab = tabName;
   document.querySelectorAll(".tab-view").forEach(view => {
     view.classList.add("hidden");
@@ -1099,6 +1100,14 @@ function switchTab(tabName) {
     renderArtisanProfilePage();
   } else if (tabName === "settings") {
     renderSettingsPage();
+  }
+
+  if (prevTab && prevTab !== tabName) {
+    window.dispatchEvent(
+      new CustomEvent("artisan:view-navigated", {
+        detail: { tab: tabName, prevTab },
+      })
+    );
   }
 }
 
@@ -1226,6 +1235,24 @@ function prefillDemoLoginFields({ resetCleared = false } = {}) {
   }
 }
 
+let lastNavigatedPath = "";
+let lastNavigatedName = "";
+
+function emitRouteNavigated(route) {
+  const nextPath = route?.path || "/";
+  const nextName = route?.name || "";
+  const changed = Boolean(lastNavigatedName && (lastNavigatedPath !== nextPath || lastNavigatedName !== nextName));
+  lastNavigatedPath = nextPath;
+  lastNavigatedName = nextName;
+  if (changed) {
+    window.dispatchEvent(
+      new CustomEvent("artisan:route-navigated", {
+        detail: { path: nextPath, name: nextName },
+      })
+    );
+  }
+}
+
 async function applyRoute(route) {
   state.currentRoute = route;
   const publicShell = document.getElementById("public-site-shell");
@@ -1279,6 +1306,7 @@ async function applyRoute(route) {
     renderSettingsPage();
     window.dispatchEvent(new CustomEvent("artisan-products-updated"));
     window.scrollTo({ top: 0, behavior: "smooth" });
+    emitRouteNavigated(route);
     return;
   }
 
@@ -1379,6 +1407,7 @@ async function applyRoute(route) {
   }
 
   window.scrollTo({ top: 0, behavior: "smooth" });
+  emitRouteNavigated(route);
 }
 
 function getStoreDirectoryDeps() {
@@ -2626,6 +2655,7 @@ function goToWizardStep(stepNum) {
   });
 
   window.scrollTo({ top: 0, behavior: "smooth" });
+  emitRouteNavigated(route);
 }
 
 async function runAIAnalysis() {

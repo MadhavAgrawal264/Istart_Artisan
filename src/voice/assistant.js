@@ -286,16 +286,11 @@ export function initVoiceAssistant(appDeps = {}) {
     </svg>
   `;
 
-  const backdrop = document.createElement("div");
-  backdrop.id = "artisan-voice-backdrop";
-  backdrop.className = "va-backdrop";
-  backdrop.hidden = true;
-
   const panel = document.createElement("section");
   panel.id = "artisan-voice-panel";
   panel.className = "va-panel";
   panel.setAttribute("role", "dialog");
-  panel.setAttribute("aria-modal", "true");
+  panel.setAttribute("aria-modal", "false");
   panel.setAttribute("aria-labelledby", "va-panel-title");
   panel.setAttribute("data-state", "IDLE");
   panel.hidden = true;
@@ -325,41 +320,40 @@ export function initVoiceAssistant(appDeps = {}) {
       </div>
     </header>
 
-    <main class="va-center-stage" id="va-scroll-body">
+    <div class="va-orb-header">
       <div class="va-orb-stage">
         <span class="va-orb-ambient" aria-hidden="true"></span>
         <span class="va-orb-orbit" aria-hidden="true"></span>
         <button type="button" id="va-orb-btn" class="va-orb" aria-label="Tap orb to speak">
           <span class="va-orb-caustic" aria-hidden="true"></span>
-          <svg class="va-orb-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <svg class="va-orb-icon" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
             <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
             <line x1="12" y1="19" x2="12" y2="22"/>
           </svg>
         </button>
       </div>
-
       <div id="va-wave" class="va-wave" aria-hidden="true">${waveBarsHtml}</div>
+      <span id="va-status-text" class="va-status-text" aria-live="polite">Ready</span>
+    </div>
 
-      <div class="va-copy-stage">
-        <span id="va-status-text" class="va-status-text" aria-live="polite">Ready</span>
-        <p id="va-transcript" class="va-transcript-text is-placeholder" aria-live="polite"></p>
-        <div id="va-messages" class="va-messages" role="log" aria-live="polite"></div>
+    <main class="va-center-stage" id="va-scroll-body">
+      <p id="va-transcript" class="va-transcript-text is-placeholder" aria-live="polite"></p>
+      <div id="va-messages" class="va-messages" role="log" aria-live="polite"></div>
 
-        <div id="va-welcome-card" class="va-inline-prompt" hidden>
-          <p id="va-welcome-text" class="va-inline-hint"></p>
-          <div class="va-pill-row">
-            <button type="button" id="va-welcome-hi" class="va-pill-primary">हिन्दी</button>
-            <button type="button" id="va-welcome-en" class="va-pill-secondary">English</button>
-          </div>
+      <div id="va-welcome-card" class="va-inline-prompt" hidden>
+        <p id="va-welcome-text" class="va-inline-hint"></p>
+        <div class="va-pill-row">
+          <button type="button" id="va-welcome-hi" class="va-pill-primary">हिन्दी</button>
+          <button type="button" id="va-welcome-en" class="va-pill-secondary">English</button>
         </div>
+      </div>
 
-        <div id="va-confirm-card" class="va-inline-prompt" hidden>
-          <p id="va-confirm-text" class="va-inline-hint"></p>
-          <div class="va-pill-row">
-            <button type="button" id="va-confirm-yes" class="va-pill-primary"></button>
-            <button type="button" id="va-confirm-no" class="va-pill-secondary"></button>
-          </div>
+      <div id="va-confirm-card" class="va-inline-prompt" hidden>
+        <p id="va-confirm-text" class="va-inline-hint"></p>
+        <div class="va-pill-row">
+          <button type="button" id="va-confirm-yes" class="va-pill-primary"></button>
+          <button type="button" id="va-confirm-no" class="va-pill-secondary"></button>
         </div>
       </div>
     </main>
@@ -373,7 +367,6 @@ export function initVoiceAssistant(appDeps = {}) {
     </footer>
   `;
 
-  root.appendChild(backdrop);
   root.appendChild(panel);
   root.appendChild(fab);
   document.body.appendChild(root);
@@ -625,14 +618,15 @@ export function initVoiceAssistant(appDeps = {}) {
 
   function updateUI() {
     const strings = c();
-    fab.setAttribute("aria-label", strings.fabAria);
-    fab.setAttribute("aria-expanded", String(state.isOpen));
-    fab.classList.toggle("is-listening", state.isListening);
-    fab.classList.toggle("is-hidden", state.isOpen && !state.isMinimized);
+    const panelVisible = state.isOpen && !state.isMinimized;
+    panel.hidden = !panelVisible;
+    panel.setAttribute("aria-modal", "false");
 
-    backdrop.hidden = !(state.isOpen && !state.isMinimized);
-    panel.classList.toggle("is-minimized", state.isMinimized);
-    panel.setAttribute("aria-modal", state.isOpen && !state.isMinimized ? "true" : "false");
+    fab.setAttribute("aria-label", state.isMinimized ? strings.restoreAria : strings.fabAria);
+    fab.setAttribute("aria-expanded", String(panelVisible));
+    fab.classList.toggle("is-listening", state.isListening);
+    fab.classList.toggle("has-saved-session", state.isMinimized && state.messages.length > 0);
+    fab.classList.toggle("is-hidden", panelVisible);
 
     const statusKey = state.isMuted && state.uiState === "IDLE" ? "PAUSED" : state.uiState;
     if (els.statusText) {
@@ -1014,6 +1008,7 @@ export function initVoiceAssistant(appDeps = {}) {
       };
     }
 
+    state.turnNavigated = false;
     if (turn.action && !turn.requiresConfirmation) {
       actionLabel = await executeWebsiteAction(turn.action);
     }
@@ -1033,7 +1028,7 @@ export function initVoiceAssistant(appDeps = {}) {
 
     await speakResponse(visibleReply, {
       lang: turn.speechLang || state.lang,
-      autoListenAfter: fromVoice && !state.isMuted && !turn.isError,
+      autoListenAfter: fromVoice && !state.isMuted && !turn.isError && !state.turnNavigated,
     });
   }
 
@@ -1173,10 +1168,24 @@ export function initVoiceAssistant(appDeps = {}) {
     }
   }
 
+  function minimizeAssistant({ fromNavigation = false } = {}) {
+    closeMoreMenu();
+    state.sessionActive = false;
+    clearAutoListenTimer();
+    stopListening();
+    if (!fromNavigation) {
+      stopSpeaking();
+    }
+    stopWaveAnimation();
+    if (state.isOpen) {
+      state.isMinimized = true;
+      updateUI();
+    }
+  }
+
   function openPanel() {
     state.isOpen = true;
     state.isMinimized = false;
-    panel.hidden = false;
     ensureWaveAnimation();
     updateUI();
 
@@ -1188,6 +1197,9 @@ export function initVoiceAssistant(appDeps = {}) {
 
     if (state.messages.length === 0) {
       appendMessage("assistant", c().greetText);
+    }
+    if (els.scrollBody) {
+      els.scrollBody.scrollTop = els.scrollBody.scrollHeight;
     }
     setTranscript("", true);
     els.textInput?.focus();
@@ -1202,7 +1214,6 @@ export function initVoiceAssistant(appDeps = {}) {
     stopWaveAnimation();
     state.isOpen = false;
     state.isMinimized = false;
-    panel.hidden = true;
     updateUI();
     fab.focus();
   }
@@ -1211,12 +1222,6 @@ export function initVoiceAssistant(appDeps = {}) {
   fab.addEventListener("click", () => {
     if (state.isOpen && !state.isMinimized) closePanel();
     else openPanel();
-  });
-
-  backdrop.addEventListener("click", () => {
-    if (state.isOpen && !state.isMinimized) {
-      closePanel();
-    }
   });
 
   els.moreBtn?.addEventListener("click", (e) => {
@@ -1233,15 +1238,8 @@ export function initVoiceAssistant(appDeps = {}) {
   });
 
   els.minBtn?.addEventListener("click", () => {
-    closeMoreMenu();
-    state.isMinimized = !state.isMinimized;
-    if (state.isMinimized) {
-      stopListening();
-      stopWaveAnimation();
-    } else {
-      ensureWaveAnimation();
-    }
-    updateUI();
+    minimizeAssistant({ fromNavigation: false });
+    fab.focus();
   });
 
   els.closeBtn?.addEventListener("click", closePanel);
@@ -1298,6 +1296,18 @@ export function initVoiceAssistant(appDeps = {}) {
     }
   });
 
+  const handleActualNavigationEvent = () => {
+    state.turnNavigated = true;
+    if (state.isOpen && !state.isMinimized) {
+      minimizeAssistant({ fromNavigation: true });
+    } else {
+      clearAutoListenTimer();
+      stopListening();
+    }
+  };
+
+  window.addEventListener("artisan:route-navigated", handleActualNavigationEvent);
+  window.addEventListener("artisan:view-navigated", handleActualNavigationEvent);
   window.addEventListener("popstate", () => updateUI());
   window.addEventListener("artisan-products-updated", () => updateUI());
   document.addEventListener("click", (e) => {
