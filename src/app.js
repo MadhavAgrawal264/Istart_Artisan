@@ -640,7 +640,23 @@ document.addEventListener("DOMContentLoaded", async () => {
     navigateAndRender,
     switchTab,
     goToWizardStep,
+    openAddProductModal,
+    startDemoSession: async () => {
+      if (typeof triggerDemoLoginFn === "function") {
+        await triggerDemoLoginFn();
+        return;
+      }
+      await navigateAndRender("/login");
+      document.getElementById("login-direct-demo-btn")?.click();
+    },
+    getCatalogSnapshot: () => (isDemoMode() ? [...state.myProducts, ...state.products] : state.products),
+    syncSiteLanguage: (code) => {
+      setLanguage(code);
+      syncAllLanguageControls();
+    },
+    getCurrentRouteName: () => state.currentRoute?.name || "home",
     isLoggedIn: () => Boolean(state.authUser && state.authUser.accountType !== "buyer"),
+    isDemoMode,
   });
 
   // Fetch live backend products/inquiries ONLY when an Express or Supabase backend is configured
@@ -1589,6 +1605,8 @@ function bindPasswordToggle(btnId, inputId) {
   });
 }
 
+let triggerDemoLoginFn = null;
+
 function setupAuthForms() {
   const clearDemoBtn = document.getElementById("login-clear-demo-btn");
   const loginEmailEl = document.getElementById("login-email");
@@ -1688,11 +1706,15 @@ function setupAuthForms() {
     await runLogin(email, password, btn);
   });
 
-  document.getElementById("login-direct-demo-btn")?.addEventListener("click", async (e) => {
+  triggerDemoLoginFn = async () => {
     const creds = getDemoCredentials();
     if (loginEmailEl) loginEmailEl.value = creds.email;
     if (loginPassEl) loginPassEl.value = creds.password;
-    await runLogin(creds.email, creds.password, e.currentTarget);
+    await runLogin(creds.email, creds.password, document.getElementById("login-direct-demo-btn"));
+  };
+
+  document.getElementById("login-direct-demo-btn")?.addEventListener("click", async () => {
+    await triggerDemoLoginFn();
   });
 
   const regMobileEl = document.getElementById("reg-mobile");

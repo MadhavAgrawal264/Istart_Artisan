@@ -17,6 +17,11 @@ import {
   AUTO_WELCOME_GREETING,
   selectPreferredVoice,
 } from "../src/voice/assistant.js";
+import {
+  createDialogueContext,
+  resolveConversationalTurn,
+  parsePriceConstraints,
+} from "../src/voice/nlu-engine.js";
 
 afterEach(() => {
   ttsService.stop();
@@ -164,5 +169,89 @@ describe("Voice Assistant Commands Config & Rule Matcher", () => {
       { name: "Samantha", lang: "en-US" },
     ];
     expect(selectPreferredVoice(foreignOnly, "en-IN")).toBeNull();
+  });
+});
+
+describe("Conversational AI NLU, Multi-Turn Context & Website Action Mapping", () => {
+  it("parses Indian budget formats including commas, Hindi words, and 'k' notation", () => {
+    expect(parsePriceConstraints("Find handmade products under 2,000 rupees").maxPrice).toBe("2000");
+    expect(parsePriceConstraints("actually change my budget to 1,500").maxPrice).toBe("1500");
+    expect(parsePriceConstraints("under 2k").maxPrice).toBe("2000");
+    expect(parsePriceConstraints("1500 के अंदर").maxPrice).toBe("1500");
+  });
+
+  it("maps natural English marketplace + budget requests directly to /explore query params", () => {
+    const ctx = createDialogueContext("en-IN");
+    const turn = resolveConversationalTurn("Show me handmade pottery under 2,000", ctx, { isLoggedIn: false });
+    expect(turn.action?.type).toBe("navigate");
+    expect(turn.action?.path).toContain("/explore?");
+    expect(turn.action?.path).toContain("craft=Pottery");
+    expect(turn.action?.path).toContain("max=2000");
+  });
+
+  it("handles Hindi and Hinglish conversational marketplace commands", () => {
+    const ctxHi = createDialogueContext("hi-IN");
+    const turnHi = resolveConversationalTurn("मुझे 1500 से कम में मिट्टी के बर्तन दिखाओ", ctxHi);
+    expect(turnHi.speechLang).toBe("hi-IN");
+    expect(turnHi.action?.type).toBe("navigate");
+    expect(turnHi.action?.path).toContain("craft=Pottery");
+    expect(turnHi.action?.path).toContain("max=1500");
+
+    const ctxHinglish = createDialogueContext("en-IN");
+    const turnHinglish = resolveConversationalTurn("Jaipur blue pottery 2000 ke andar dikhao", ctxHinglish);
+    expect(turnHinglish.action?.type).toBe("navigate");
+    expect(turnHinglish.action?.path).toContain("q=blue+pottery");
+    expect(turnHinglish.action?.path).toContain("max=2000");
+    expect(turnHinglish.action?.path).toContain("state=Rajasthan");
+  });
+
+  it("supports multi-turn buy exploration and mid-conversation budget correction", () => {
+    const ctx = createDialogueContext("en-IN");
+
+    const t1 = resolveConversationalTurn("Find me blue pottery.", ctx);
+    expect(t1.clarify).toBe(true);
+    expect(t1.action).toBeUndefined();
+
+    const t2 = resolveConversationalTurn("I want to buy.", ctx);
+    expect(t2.clarify).toBe(true);
+    expect(ctx.awaitingSlot).toBe("budget");
+
+    const t3 = resolveConversationalTurn("Around 2,000.", ctx);
+    expect(t3.action?.type).toBe("navigate");
+    expect(t3.action?.path).toContain("q=blue+pottery");
+    expect(t3.action?.path).toContain("max=2000");
+
+    const t4 = resolveConversationalTurn("Actually, change my budget to 1,500.", ctx);
+    expect(t4.action?.type).toBe("navigate");
+    expect(t4.action?.path).toContain("q=blue+pottery");
+    expect(t4.action?.path).toContain("max=1500");
+  });
+
+  it("handles navigation, back history, language switch, product upload guidance, pricing & confirmations", () => {
+    const ctx = createDialogueContext("en-IN");
+
+    expect(resolveConversationalTurn("Go back to the previous page", ctx).action?.type).toBe("go_back");
+
+    const sellGuest = resolveConversationalTurn("I want to sell my products", ctx, { isLoggedIn: false });
+    expect(sellGuest.clarify).toBe(true);
+    const demoChoice = resolveConversationalTurn("Start demo mode", ctx, { isLoggedIn: false });
+    expect(demoChoice.action?.type).toBe("start_demo");
+
+    const sellLogged = resolveConversationalTurn("Help me upload a product", ctx, { isLoggedIn: true });
+    expect(sellLogged.action?.type).toBe("add_product");
+
+    const pricingTurn = resolveConversationalTurn("How much should I charge for 300 materials and 8 hours?", ctx, { isLoggedIn: true });
+    expect(pricingTurn.replyEn).toContain("₹");
+    expect(pricingTurn.action?.type).toBe("switch_tab");
+    expect(pricingTurn.action?.tab).toBe("pricing-engine");
+
+    const langTurn = resolveConversationalTurn("Can you explain that again in Hindi?", ctx);
+    expect(langTurn.speechLang).toBe("hi-IN");
+    expect(langTurn.action?.type).toBe("switch_lang");
+
+    const sensitive = resolveConversationalTurn("Publish this listing now", ctx, { isLoggedIn: true });
+    expect(sensitive.requiresConfirmation).toBe(true);
+    const approved = resolveConversationalTurn("Yes proceed", ctx, { isLoggedIn: true });
+    expect(approved.action?.type).toBe("confirm_submit_active");
   });
 });

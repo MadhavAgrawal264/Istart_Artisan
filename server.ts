@@ -496,6 +496,79 @@ Keep answers insightful, polite, supportive, concise (2-4 short paragraphs), and
 });
 
 // ==============================================================================
+// 2C. CONVERSATIONAL VOICE ASSISTANT NLU ENDPOINT (OPTIONAL GEMINI BACKEND)
+// ==============================================================================
+app.post("/api/ai/assistant", async (req: Request, res: Response) => {
+  try {
+    const { message, history = [], context = {}, lang = "en-IN" } = req.body || {};
+    if (!message || typeof message !== "string") {
+      return res.status(400).json({ error: "Message is required" });
+    }
+
+    const ai = getAI();
+    if (!ai) {
+      return res.status(503).json({ error: "Gemini AI not configured" });
+    }
+
+    const systemPrompt = `You are "Artisan AI", a warm, respectful conversational voice assistant for Indian handicraft artisans and craft buyers on the ARTISAN website.
+Current UI context:
+- Language preference: ${String(lang)}
+- Current route: ${String(context.currentRoute || "home")}
+- Logged in as artisan: ${Boolean(context.isLoggedIn)}
+- Demo mode active: ${Boolean(context.isDemoMode)}
+- Recent search context: craft="${String(context.lastCraft || "")}", query="${String(context.lastQuery || "")}", maxPrice="${String(context.lastMaxPrice || "")}"
+
+Understand natural English, Hindi (Devanagari), and Hinglish requests, follow-ups, and corrections. Respond ONLY with valid JSON (no markdown fences) matching this exact schema:
+{
+  "reply": "Brief, natural, warm spoken-friendly answer (1-3 sentences, no fabricated claims or counts)",
+  "speechLang": "en-IN" | "hi-IN",
+  "requiresConfirmation": false,
+  "clarify": false,
+  "action": null | {
+    "type": "navigate" | "switch_tab" | "add_product" | "start_demo" | "open_enquiry" | "go_back" | "switch_lang" | "start_form_fill",
+    "path"?: string,
+    "tab"?: "home" | "catalog" | "cataloging" | "pricing-engine" | "inquiries" | "ai-advisor" | "artisan-profile" | "settings" | "help",
+    "lang"?: "en-IN" | "hi-IN"
+  }
+}
+For marketplace queries use path "/explore?q=...&craft=...&max=...&min=...&state=...&sort=...".`;
+
+    const contents: any[] = [];
+    if (Array.isArray(history)) {
+      for (const h of history.slice(-6)) {
+        if (h?.role && h?.text) {
+          contents.push({
+            role: h.role === "user" ? "user" : "model",
+            parts: [{ text: String(h.text).slice(0, 400) }],
+          });
+        }
+      }
+    }
+    contents.push({ role: "user", parts: [{ text: message.slice(0, 600) }] });
+
+    const { text } = await generateWithModelFallback({
+      contents,
+      config: { systemInstruction: systemPrompt },
+      timeoutMs: 8000,
+    });
+
+    const cleaned = String(text || "").replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+    const parsed = JSON.parse(cleaned);
+    return res.json({
+      success: true,
+      reply: String(parsed?.reply || "").trim(),
+      speechLang: parsed?.speechLang === "hi-IN" ? "hi-IN" : "en-IN",
+      requiresConfirmation: Boolean(parsed?.requiresConfirmation),
+      clarify: Boolean(parsed?.clarify),
+      action: parsed?.action && typeof parsed.action === "object" ? parsed.action : null,
+    });
+  } catch (err) {
+    console.warn("AI Assistant NLU fallback:", err);
+    return res.status(503).json({ error: "Assistant AI unavailable" });
+  }
+});
+
+// ==============================================================================
 // 3. SMART FAIR-PRICING CALCULATOR ENDPOINT
 // ==============================================================================
 app.post("/api/ai/pricing", async (req: Request, res: Response) => {
