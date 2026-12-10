@@ -1,12 +1,9 @@
 /**
- * ARTISAN AI — Conversational Voice Assistant
- * Full conversational voice + NLU assistant with natural English, Hindi,
- * and Hinglish understanding, real Artisan website action execution,
- * live waveform/orb visualization, interruptible Indian Chirp 3 HD / en-IN TTS,
- * and offline/static GitHub Pages fallback.
+ * ARTISAN AI — Immersive Conversational Voice Assistant
+ * Centered volumetric glass orb & dark ambient stage inspired by ChatGPT Voice,
+ * tailored to ARTISAN's charcoal, olive, and champagne-gold identity.
  */
 
-import commandsConfig from "./commands.json";
 import { selectPreferredIndianVoice } from "../i18n/index.ts";
 import { VOICE_IDENTITY, getVoiceProfileForLang } from "./voice-config.js";
 import { ttsService } from "./tts-service.js";
@@ -48,42 +45,42 @@ const COPY = {
     brandName: "Artisan AI",
     statusLabels: {
       IDLE: "Ready",
-      LISTENING: "Listening...",
-      PROCESSING: "Thinking...",
-      SPEAKING: "Speaking...",
-      CONFIRMATION: "Confirm Action",
+      LISTENING: "Listening",
+      PROCESSING: "Thinking",
+      SPEAKING: "Speaking",
+      CONFIRMATION: "Confirm",
       ERROR: "Attention",
-      PAUSED: "Mic Muted",
+      PAUSED: "Paused",
     },
-    welcomePrompt: "Namaste! Tap हिन्दी or English, or ask anything naturally below.",
-    greetText: "Namaste! I'm Artisan AI. Ask me to find crafts, filter by budget, check fair pricing, or manage your studio.",
-    greetSpoken: "Namaste! I am Artisan AI. Tell me what you are looking for today, or ask about fair pricing and selling crafts.",
-    transcriptPlaceholder: "Tap Speak or type your request below...",
+    welcomePrompt: "Choose your preferred voice language to begin.",
+    greetText: "Namaste, I am Artisan AI. Ask naturally to explore crafts, filter by budget, calculate fair pricing, or manage your workshop.",
+    greetSpoken: "Namaste! I am Artisan AI. Tell me what you are looking for today.",
+    transcriptPlaceholder: "Tap the orb or ask anything below...",
     listeningText: "Listening — speak naturally...",
-    thinkingText: "Understanding your request...",
     textPlaceholder: "Ask in English, Hindi, or Hinglish...",
-    sendBtn: "Send",
+    sendAria: "Send message",
     micSpeak: "Speak",
-    micStop: "Stop Mic",
-    micInterrupt: "Interrupt & Speak",
-    muteLabel: "Pause",
-    unmuteLabel: "Resume",
-    endLabel: "End",
+    micStop: "Stop",
+    micInterrupt: "Interrupt",
+    moreAria: "Voice controls",
+    muteLabel: "Pause Mic",
+    unmuteLabel: "Resume Mic",
+    endLabel: "End Session",
     minimizeAria: "Minimize assistant",
-    restoreAria: "Restore assistant",
+    restoreAria: "Expand assistant",
     closeAria: "Close assistant",
     approveBtn: "Yes, Proceed",
     rejectBtn: "Cancel",
-    endedNotice: "Voice session ended. Tap Speak anytime to start again.",
-    mutedNotice: "Microphone paused. You can type below or tap Resume.",
-    unsupported: "Voice input isn't supported in this browser — you can still type anything below.",
-    micDenied: "Microphone access was denied. Please allow mic permission in browser settings, or type below.",
-    noMicDevice: "No working microphone found. You can still type your request below.",
+    endedNotice: "Session ended. Tap Speak anytime to start a new conversation.",
+    mutedNotice: "Microphone paused. Type below or tap Resume in controls.",
+    unsupported: "Voice recognition isn't supported in this browser — type your request below.",
+    micDenied: "Microphone permission was denied. Enable mic access in your browser, or type below.",
+    noMicDevice: "No microphone detected. You can still type anything below.",
     micNetworkError: "Speech service network hiccup — please try again or type below.",
     noSpeech: "I didn't hear anything. Tap Speak and try again.",
-    unclearSpeech: "I couldn't catch that clearly. Please speak again or type below.",
-    noIndianVoice: "Text response shown (no Indian voice installed on this device).",
-    askPasswordNotice: "Please type your password directly in the form for security, then tap Confirm.",
+    unclearSpeech: "I couldn't hear that clearly. Please speak again or type below.",
+    noIndianVoice: "Audio fallback unavailable on this device — text response shown.",
+    askPasswordNotice: "Please type your password directly in the form for security, then tap Yes, Proceed.",
     actionLabels: {
       navigate: "Navigated",
       switch_tab: "Opened View",
@@ -100,42 +97,42 @@ const COPY = {
     brandName: "Artisan AI",
     statusLabels: {
       IDLE: "तैयार",
-      LISTENING: "सुन रही हूँ...",
-      PROCESSING: "समझ रही हूँ...",
-      SPEAKING: "बोल रही हूँ...",
+      LISTENING: "सुन रही हूँ",
+      PROCESSING: "सोच रही हूँ",
+      SPEAKING: "बोल रही हूँ",
       CONFIRMATION: "पुष्टि करें",
       ERROR: "ध्यान दें",
-      PAUSED: "माइक बंद",
+      PAUSED: "रुका हुआ",
     },
-    welcomePrompt: "नमस्ते! हिन्दी या English चुनें, या नीचे अपने शब्द बोलें/लिखें।",
-    greetText: "नमस्ते! मैं आर्टिसन एआई हूँ। आप हस्तशिल्प खोज सकते हैं, बजट बता सकते हैं, या उचित दाम पूछ सकते हैं।",
+    welcomePrompt: "बातचीत शुरू करने के लिए अपनी पसंदीदा भाषा चुनें।",
+    greetText: "नमस्ते, मैं आर्टिसन एआई हूँ। आप हस्तशिल्प खोजने, बजट तय करने, या उचित दाम पूछने के लिए सहज बात कर सकते हैं।",
     greetSpoken: "नमस्ते! मैं आर्टिसन एआई हूँ। बताइए आज आप क्या खोजना या करना चाहते हैं?",
-    transcriptPlaceholder: "माइक दबाएँ या नीचे लिखकर पूछें...",
+    transcriptPlaceholder: "ऑर्ब दबाएँ या नीचे लिखकर पूछें...",
     listeningText: "सुन रही हूँ — सहज भाषा में बोलें...",
-    thinkingText: "आपका अनुरोध समझ रही हूँ...",
-    textPlaceholder: "हिन्दी, अंग्रेज़ी या हिंग्लिश में लिखें...",
-    sendBtn: "भेजें",
+    textPlaceholder: "हिन्दी, अंग्रेज़ी या हिंग्लिश में पूछें...",
+    sendAria: "संदेश भेजें",
     micSpeak: "बोलें",
     micStop: "रोकें",
-    micInterrupt: "रोककर बोलें",
-    muteLabel: "विराम",
-    unmuteLabel: "जारी",
-    endLabel: "समाप्त",
+    micInterrupt: "रोकें और बोलें",
+    moreAria: "वॉयस विकल्प",
+    muteLabel: "माइक रोकें",
+    unmuteLabel: "माइक जारी रखें",
+    endLabel: "सत्र समाप्त करें",
     minimizeAria: "छोटा करें",
-    restoreAria: "वापस खोलें",
+    restoreAria: "बड़ा करें",
     closeAria: "बंद करें",
     approveBtn: "हाँ, आगे बढ़ें",
     rejectBtn: "रद्द करें",
-    endedNotice: "वॉयस सत्र समाप्त हुआ। दोबारा बात करने के लिए बोलें दबाएँ।",
-    mutedNotice: "माइक रुका हुआ है। आप लिखकर पूछ सकते हैं या जारी दबाएँ।",
-    unsupported: "इस ब्राउज़र में वॉयस इनपुट उपलब्ध नहीं है — आप नीचे लिखकर पूछ सकते हैं।",
-    micDenied: "माइक्रोफ़ोन अनुमति नहीं मिली। कृपया सेटिंग्स से अनुमति दें या नीचे लिखें।",
-    noMicDevice: "माइक्रोफ़ोन उपलब्ध नहीं है। आप नीचे लिखकर बात कर सकते हैं।",
-    micNetworkError: "स्पीच नेटवर्क में समस्या आई — कृपया दोबारा प्रयास करें या लिखें।",
+    endedNotice: "सत्र समाप्त हुआ। नई बातचीत शुरू करने के लिए बोलें दबाएँ।",
+    mutedNotice: "माइक रुका हुआ है। नीचे लिखें या विकल्प से जारी रखें।",
+    unsupported: "इस ब्राउज़र में वॉयस इनपुट उपलब्ध नहीं है — नीचे लिखकर पूछें।",
+    micDenied: "माइक्रोफ़ोन अनुमति नहीं मिली। कृपया ब्राउज़र से अनुमति दें या नीचे लिखें।",
+    noMicDevice: "माइक्रोफ़ोन उपलब्ध नहीं है। आप नीचे लिखकर पूछ सकते हैं।",
+    micNetworkError: "स्पीच नेटवर्क में समस्या आई — कृपया पुनः प्रयास करें या लिखें।",
     noSpeech: "कोई आवाज़ सुनाई नहीं दी। कृपया फिर से बोलें।",
-    unclearSpeech: "आवाज़ स्पष्ट नहीं थी। कृपया दोबारा बोलें या लिखें।",
-    noIndianVoice: "टेक्स्ट उत्तर दिखाया गया है (डिवाइस पर भारतीय आवाज़ उपलब्ध नहीं है)।",
-    askPasswordNotice: "सुरक्षा के लिए पासवर्ड कीबोर्ड से टाइप करें, फिर पुष्टि दबाएँ।",
+    unclearSpeech: "आवाज़ स्पष्ट नहीं थी। कृपया फिर बोलें या लिखें।",
+    noIndianVoice: "इस डिवाइस पर भारतीय आवाज़ उपलब्ध नहीं है — उत्तर नीचे पढ़ें।",
+    askPasswordNotice: "सुरक्षा के लिए पासवर्ड फ़ॉर्म में टाइप करें, फिर आगे बढ़ें दबाएँ।",
     actionLabels: {
       navigate: "पेज खोला",
       switch_tab: "टैब खोला",
@@ -253,6 +250,7 @@ export function initVoiceAssistant(appDeps = {}) {
     visited: visitedFlag,
     isOpen: false,
     isMinimized: false,
+    moreOpen: false,
     uiState: "IDLE", // IDLE | LISTENING | PROCESSING | SPEAKING | CONFIRMATION | ERROR
     isListening: false,
     isMuted: false,
@@ -260,16 +258,16 @@ export function initVoiceAssistant(appDeps = {}) {
     recognition: null,
     audioNoticeShown: false,
     messages: [],
-    formMode: null, // null | ASKING_FIELD | PASSWORD_TYPING | CONFIRMING_FIELD | CONFIRMING_SUBMIT
+    formMode: null,
     formKey: null,
     fieldIdx: 0,
-    provisionalValue: "",
+    speechEnergy: 0,
     dialogue: createDialogueContext(savedLang === "hi-IN" ? "hi-IN" : "en-IN"),
   };
 
   const SpeechRecCtor = getSpeechRecognitionCtor();
 
-  // DOM Shell
+  // Root container
   const root = document.createElement("div");
   root.className = "va-root";
   root.id = "artisan-voice-root";
@@ -281,93 +279,101 @@ export function initVoiceAssistant(appDeps = {}) {
   fab.setAttribute("aria-expanded", "false");
   fab.setAttribute("aria-controls", "artisan-voice-panel");
   fab.innerHTML = `
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
       <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
       <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
       <line x1="12" y1="19" x2="12" y2="22"/>
     </svg>
   `;
 
+  const backdrop = document.createElement("div");
+  backdrop.id = "artisan-voice-backdrop";
+  backdrop.className = "va-backdrop";
+  backdrop.hidden = true;
+
   const panel = document.createElement("section");
   panel.id = "artisan-voice-panel";
   panel.className = "va-panel";
   panel.setAttribute("role", "dialog");
-  panel.setAttribute("aria-modal", "false");
+  panel.setAttribute("aria-modal", "true");
   panel.setAttribute("aria-labelledby", "va-panel-title");
   panel.setAttribute("data-state", "IDLE");
   panel.hidden = true;
 
-  const waveBarsHtml = Array.from({ length: 12 }, (_, idx) => `<span class="va-wave-bar" data-bar="${idx}"></span>`).join("");
+  const waveBarsHtml = Array.from({ length: 16 }, (_, idx) => `<span class="va-wave-bar" data-bar="${idx}"></span>`).join("");
 
   panel.innerHTML = `
-    <header class="va-header">
-      <div class="va-brand-wrap">
-        <span id="va-status-dot" class="va-brand-mark" aria-hidden="true"></span>
-        <div class="va-brand-copy">
-          <h2 id="va-panel-title" class="va-title">Artisan AI</h2>
-          <span id="va-status-text" class="va-status-text" aria-live="polite">Ready</span>
-        </div>
+    <header class="va-topbar">
+      <div class="va-brand">
+        <span class="va-brand-dot" aria-hidden="true"></span>
+        <h2 id="va-panel-title" class="va-title">Artisan AI</h2>
       </div>
-      <div class="va-header-controls">
+      <div class="va-top-actions">
         <div class="va-lang-group" role="group" aria-label="Voice language">
           <button type="button" id="va-lang-hi" class="va-lang-pill" data-lang="hi-IN">हिन्दी</button>
           <button type="button" id="va-lang-en" class="va-lang-pill" data-lang="en-IN">EN</button>
+        </div>
+        <div class="va-more-wrap">
+          <button type="button" id="va-more-btn" class="va-icon-btn" aria-haspopup="true" aria-expanded="false" aria-label="Controls">⋯</button>
+          <div id="va-more-menu" class="va-more-menu" role="menu" hidden>
+            <button type="button" id="va-mute-btn" class="va-menu-item" role="menuitem"></button>
+            <button type="button" id="va-end-btn" class="va-menu-item is-danger" role="menuitem"></button>
+          </div>
         </div>
         <button type="button" id="va-min-btn" class="va-icon-btn" aria-label="Minimize">—</button>
         <button type="button" id="va-close-btn" class="va-icon-btn" aria-label="Close">✕</button>
       </div>
     </header>
 
-    <div class="va-stage">
-      <div class="va-orb-wrap">
-        <span class="va-orb-halo" aria-hidden="true"></span>
-        <button type="button" id="va-orb-btn" class="va-orb" aria-label="Toggle voice listening">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <main class="va-center-stage" id="va-scroll-body">
+      <div class="va-orb-stage">
+        <span class="va-orb-ambient" aria-hidden="true"></span>
+        <span class="va-orb-orbit" aria-hidden="true"></span>
+        <button type="button" id="va-orb-btn" class="va-orb" aria-label="Tap orb to speak">
+          <span class="va-orb-caustic" aria-hidden="true"></span>
+          <svg class="va-orb-icon" width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
             <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
             <line x1="12" y1="19" x2="12" y2="22"/>
           </svg>
         </button>
       </div>
+
       <div id="va-wave" class="va-wave" aria-hidden="true">${waveBarsHtml}</div>
-      <div class="va-transcript-box">
+
+      <div class="va-copy-stage">
+        <span id="va-status-text" class="va-status-text" aria-live="polite">Ready</span>
         <p id="va-transcript" class="va-transcript-text is-placeholder" aria-live="polite"></p>
-      </div>
-    </div>
+        <div id="va-messages" class="va-messages" role="log" aria-live="polite"></div>
 
-    <div class="va-body" id="va-scroll-body">
-      <div id="va-welcome-card" class="va-welcome-card" hidden>
-        <p id="va-welcome-text" class="va-welcome-text"></p>
-        <div class="va-btn-row">
-          <button type="button" id="va-welcome-hi" class="va-btn-primary">हिन्दी</button>
-          <button type="button" id="va-welcome-en" class="va-btn-secondary">English</button>
+        <div id="va-welcome-card" class="va-inline-prompt" hidden>
+          <p id="va-welcome-text" class="va-inline-hint"></p>
+          <div class="va-pill-row">
+            <button type="button" id="va-welcome-hi" class="va-pill-primary">हिन्दी</button>
+            <button type="button" id="va-welcome-en" class="va-pill-secondary">English</button>
+          </div>
+        </div>
+
+        <div id="va-confirm-card" class="va-inline-prompt" hidden>
+          <p id="va-confirm-text" class="va-inline-hint"></p>
+          <div class="va-pill-row">
+            <button type="button" id="va-confirm-yes" class="va-pill-primary"></button>
+            <button type="button" id="va-confirm-no" class="va-pill-secondary"></button>
+          </div>
         </div>
       </div>
+    </main>
 
-      <div id="va-messages" class="va-messages" role="log" aria-live="polite"></div>
-
-      <div id="va-confirm-card" class="va-confirm-card" hidden>
-        <p id="va-confirm-text" class="va-confirm-text"></p>
-        <div class="va-btn-row">
-          <button type="button" id="va-confirm-yes" class="va-btn-primary"></button>
-          <button type="button" id="va-confirm-no" class="va-btn-secondary"></button>
-        </div>
-      </div>
-    </div>
-
-    <footer class="va-footer">
-      <div class="va-controls-row">
-        <button type="button" id="va-mute-btn" class="va-ctrl-btn"></button>
-        <button type="button" id="va-mic-btn" class="va-mic-btn"></button>
-        <button type="button" id="va-end-btn" class="va-ctrl-btn is-danger"></button>
-      </div>
+    <footer class="va-bottom-dock">
+      <button type="button" id="va-mic-btn" class="va-mic-btn"></button>
       <form id="va-text-form" class="va-text-form" autocomplete="off">
         <input type="text" id="va-text-input" class="va-text-input" />
-        <button type="submit" id="va-send-btn" class="va-send-btn"></button>
+        <button type="submit" id="va-send-btn" class="va-send-btn" aria-label="Send">↑</button>
       </form>
     </footer>
   `;
 
+  root.appendChild(backdrop);
   root.appendChild(panel);
   root.appendChild(fab);
   document.body.appendChild(root);
@@ -377,6 +383,8 @@ export function initVoiceAssistant(appDeps = {}) {
     title: panel.querySelector("#va-panel-title"),
     langHi: panel.querySelector("#va-lang-hi"),
     langEn: panel.querySelector("#va-lang-en"),
+    moreBtn: panel.querySelector("#va-more-btn"),
+    moreMenu: panel.querySelector("#va-more-menu"),
     minBtn: panel.querySelector("#va-min-btn"),
     closeBtn: panel.querySelector("#va-close-btn"),
     orbBtn: panel.querySelector("#va-orb-btn"),
@@ -404,7 +412,6 @@ export function initVoiceAssistant(appDeps = {}) {
     return COPY[state.lang] || COPY["en-IN"];
   }
 
-  // Dynamic Waveform Animation Timer (reacts cleanly to uiState without heavy Canvas/WebGL overhead)
   let waveTick = 0;
   let waveTimer = null;
   let autoListenTimer = null;
@@ -416,21 +423,33 @@ export function initVoiceAssistant(appDeps = {}) {
     }
   }
 
-  function renderWaveformStep() {
-    waveTick += 0.36;
+  function renderOrbAndWaveStep() {
+    waveTick += 0.34;
+    state.speechEnergy = Math.max(0, state.speechEnergy * 0.84);
+
     const mode = state.uiState;
+    let targetAmp = 0;
+    if (mode === "LISTENING") {
+      targetAmp = 0.25 + state.speechEnergy * 0.75 + Math.abs(Math.sin(waveTick * 1.1)) * 0.2;
+    } else if (mode === "SPEAKING") {
+      targetAmp = 0.32 + Math.abs(Math.sin(waveTick * 1.65)) * 0.55;
+    } else if (mode === "PROCESSING") {
+      targetAmp = 0.14 + Math.abs(Math.cos(waveTick * 1.2)) * 0.12;
+    }
+    root.style.setProperty("--va-amp", targetAmp.toFixed(3));
+
+    const center = (els.waveBars.length - 1) / 2;
     els.waveBars.forEach((bar, i) => {
-      let height = 5;
+      const falloff = 1 - Math.abs(i - center) / (center + 1.5);
+      let height = 4;
       if (mode === "LISTENING") {
-        height = 8 + Math.abs(Math.sin(waveTick * 1.4 + i * 0.65)) * 18;
+        height = 5 + (Math.abs(Math.sin(waveTick * 1.45 + i * 0.6)) * 12 + state.speechEnergy * 10) * falloff;
       } else if (mode === "SPEAKING") {
-        height = 7 + Math.abs(Math.sin(waveTick * 1.8 + i * 0.5)) * 20;
+        height = 5 + Math.abs(Math.sin(waveTick * 1.9 + i * 0.52)) * 16 * falloff;
       } else if (mode === "PROCESSING") {
-        height = 6 + Math.abs(Math.cos(waveTick + i * 0.8)) * 11;
-      } else if (mode === "CONFIRMATION") {
-        height = 7 + (i % 2 === 0 ? 5 : 2);
+        height = 5 + Math.abs(Math.cos(waveTick * 1.1 + i * 0.7)) * 8 * falloff;
       } else {
-        height = 5 + Math.abs(Math.sin(waveTick * 0.4 + i * 0.4)) * 3;
+        height = 4 + Math.abs(Math.sin(waveTick * 0.35 + i * 0.38)) * 2.5 * falloff;
       }
       bar.style.height = `${Math.round(height)}px`;
     });
@@ -438,8 +457,8 @@ export function initVoiceAssistant(appDeps = {}) {
 
   function ensureWaveAnimation() {
     if (waveTimer !== null) return;
-    renderWaveformStep();
-    waveTimer = window.setInterval(renderWaveformStep, 95);
+    renderOrbAndWaveStep();
+    waveTimer = window.setInterval(renderOrbAndWaveStep, 85);
   }
 
   function stopWaveAnimation() {
@@ -447,22 +466,22 @@ export function initVoiceAssistant(appDeps = {}) {
       window.clearInterval(waveTimer);
       waveTimer = null;
     }
+    root.style.setProperty("--va-amp", "0");
   }
 
   function setUiState(nextState) {
     state.uiState = nextState;
     panel.setAttribute("data-state", nextState);
-    renderWaveformStep();
+    renderOrbAndWaveStep();
     updateUI();
   }
 
   function appendMessage(role, text, { actionLabel = "", isError = false } = {}) {
     if (!text) return;
     state.messages.push({ role, text, actionLabel, isError });
-    if (state.messages.length > 24) {
-      state.messages = state.messages.slice(-24);
-    }
+    if (state.messages.length > 24) state.messages = state.messages.slice(-24);
     if (!els.messages) return;
+
     const item = document.createElement("div");
     item.className = `va-msg ${role === "user" ? "is-user" : "is-assistant"}${isError ? " is-error" : ""}`;
     const bodySpan = document.createElement("div");
@@ -533,8 +552,8 @@ export function initVoiceAssistant(appDeps = {}) {
           if (lastMsg && !lastMsg.textContent.includes(c().noIndianVoice)) {
             const note = document.createElement("div");
             note.style.fontSize = "11px";
-            note.style.opacity = "0.75";
-            note.style.marginTop = "4px";
+            note.style.opacity = "0.55";
+            note.style.marginTop = "6px";
             note.textContent = c().noIndianVoice;
             lastMsg.appendChild(note);
           }
@@ -566,7 +585,14 @@ export function initVoiceAssistant(appDeps = {}) {
     }
   }
 
+  function closeMoreMenu() {
+    state.moreOpen = false;
+    if (els.moreMenu) els.moreMenu.hidden = true;
+    if (els.moreBtn) els.moreBtn.setAttribute("aria-expanded", "false");
+  }
+
   function endConversation() {
+    closeMoreMenu();
     state.sessionActive = false;
     state.dialogue.pendingConfirmation = null;
     state.dialogue.awaitingSlot = null;
@@ -580,6 +606,7 @@ export function initVoiceAssistant(appDeps = {}) {
   }
 
   function toggleMute() {
+    closeMoreMenu();
     state.isMuted = !state.isMuted;
     if (state.isMuted) {
       stopListening();
@@ -601,6 +628,11 @@ export function initVoiceAssistant(appDeps = {}) {
     fab.setAttribute("aria-label", strings.fabAria);
     fab.setAttribute("aria-expanded", String(state.isOpen));
     fab.classList.toggle("is-listening", state.isListening);
+    fab.classList.toggle("is-hidden", state.isOpen && !state.isMinimized);
+
+    backdrop.hidden = !(state.isOpen && !state.isMinimized);
+    panel.classList.toggle("is-minimized", state.isMinimized);
+    panel.setAttribute("aria-modal", state.isOpen && !state.isMinimized ? "true" : "false");
 
     const statusKey = state.isMuted && state.uiState === "IDLE" ? "PAUSED" : state.uiState;
     if (els.statusText) {
@@ -609,6 +641,7 @@ export function initVoiceAssistant(appDeps = {}) {
     if (els.title) els.title.textContent = strings.brandName;
     if (els.langHi) els.langHi.setAttribute("aria-pressed", String(state.lang === "hi-IN"));
     if (els.langEn) els.langEn.setAttribute("aria-pressed", String(state.lang === "en-IN"));
+    if (els.moreBtn) els.moreBtn.setAttribute("aria-label", strings.moreAria);
     if (els.minBtn) {
       els.minBtn.setAttribute("aria-label", state.isMinimized ? strings.restoreAria : strings.minimizeAria);
       els.minBtn.textContent = state.isMinimized ? "+" : "—";
@@ -648,9 +681,8 @@ export function initVoiceAssistant(appDeps = {}) {
     }
     if (els.endBtn) els.endBtn.textContent = strings.endLabel;
     if (els.textInput) els.textInput.placeholder = strings.textPlaceholder;
-    if (els.sendBtn) els.sendBtn.textContent = strings.sendBtn;
+    if (els.sendBtn) els.sendBtn.setAttribute("aria-label", strings.sendAria);
 
-    panel.classList.toggle("is-minimized", state.isMinimized);
     syncDashboardMobileClass();
   }
 
@@ -674,9 +706,7 @@ export function initVoiceAssistant(appDeps = {}) {
         window.history.back();
         return labels.go_back;
       }
-      if (typeof navigateAndRender === "function") {
-        await navigateAndRender("/");
-      }
+      if (typeof navigateAndRender === "function") await navigateAndRender("/");
       return labels.go_back;
     }
 
@@ -929,7 +959,6 @@ export function initVoiceAssistant(appDeps = {}) {
     appendMessage("user", clean);
     setTranscript(clean, false);
 
-    // Handle active multi-step form capture first
     if (state.formMode === "ASKING_FIELD" || state.formMode === "PASSWORD_TYPING") {
       const handled = handleGuidedFormTurn(clean);
       if (handled) return;
@@ -938,7 +967,6 @@ export function initVoiceAssistant(appDeps = {}) {
     state.dialogue.turns.push({ role: "user", text: clean });
     setUiState("PROCESSING");
 
-    // 1. Check pending confirmation or explicit context follow-ups locally first, then optional Gemini AI
     let turn = null;
     const isFollowUpSlot = Boolean(state.dialogue.pendingConfirmation || state.dialogue.awaitingSlot);
     if (!isFollowUpSlot && hasExpressApiBackend()) {
@@ -1015,6 +1043,7 @@ export function initVoiceAssistant(appDeps = {}) {
     state.sessionActive = true;
     clearAutoListenTimer();
     stopSpeaking();
+    closeMoreMenu();
 
     if (!SpeechRecCtor) {
       setUiState("ERROR");
@@ -1068,6 +1097,7 @@ export function initVoiceAssistant(appDeps = {}) {
         if (event.results[i].isFinal) finalTranscript += chunk;
         else interim += chunk;
       }
+      state.speechEnergy = 1;
       latestTranscript = (finalTranscript || interim).trim();
       if (latestTranscript) setTranscript(latestTranscript, false);
       if (finalTranscript.trim() && !handled) {
@@ -1164,6 +1194,7 @@ export function initVoiceAssistant(appDeps = {}) {
   }
 
   function closePanel() {
+    closeMoreMenu();
     state.sessionActive = false;
     clearAutoListenTimer();
     stopListening();
@@ -1178,11 +1209,31 @@ export function initVoiceAssistant(appDeps = {}) {
 
   // Event Wiring
   fab.addEventListener("click", () => {
-    if (state.isOpen) closePanel();
+    if (state.isOpen && !state.isMinimized) closePanel();
     else openPanel();
   });
 
+  backdrop.addEventListener("click", () => {
+    if (state.isOpen && !state.isMinimized) {
+      closePanel();
+    }
+  });
+
+  els.moreBtn?.addEventListener("click", (e) => {
+    e.stopPropagation();
+    state.moreOpen = !state.moreOpen;
+    if (els.moreMenu) els.moreMenu.hidden = !state.moreOpen;
+    els.moreBtn.setAttribute("aria-expanded", String(state.moreOpen));
+  });
+
+  document.addEventListener("click", (e) => {
+    if (state.moreOpen && !e.target.closest?.(".va-more-wrap")) {
+      closeMoreMenu();
+    }
+  });
+
   els.minBtn?.addEventListener("click", () => {
+    closeMoreMenu();
     state.isMinimized = !state.isMinimized;
     if (state.isMinimized) {
       stopListening();
@@ -1204,7 +1255,6 @@ export function initVoiceAssistant(appDeps = {}) {
       handleLanguageSelection(state.lang, false);
     }
     if (state.uiState === "SPEAKING") {
-      // Interrupt spoken reply immediately and listen cleanly
       stopSpeaking();
       startListening();
       return;
@@ -1239,6 +1289,10 @@ export function initVoiceAssistant(appDeps = {}) {
 
   document.addEventListener("keydown", (e) => {
     if (e.key === "Escape" && state.isOpen) {
+      if (state.moreOpen) {
+        closeMoreMenu();
+        return;
+      }
       e.preventDefault();
       closePanel();
     }
@@ -1252,7 +1306,6 @@ export function initVoiceAssistant(appDeps = {}) {
     }
   });
 
-  // Preserve automatic session welcome greeting without interrupting active assistant conversation
   function setupSessionWelcomeGreeting() {
     if (safeReadSession(VA_SESSION_GREETED_KEY) === "1") return;
     if (typeof window === "undefined") return;
