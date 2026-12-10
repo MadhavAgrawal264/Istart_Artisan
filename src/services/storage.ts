@@ -10,7 +10,7 @@
  */
 
 import { ProductListingPayload, QueuedProduct } from "../types/artisan.ts";
-import { resolveApiUrl, isJsonResponse } from "../router.ts";
+import { resolveApiUrl, isJsonResponse, hasExpressApiBackend } from "../router.ts";
 
 const DB_NAME = "ArtisanHubOfflineDB";
 const DB_VERSION = 1;
@@ -288,14 +288,16 @@ export class OfflineSyncManager {
   public async submitListing(
     payload: ProductListingPayload
   ): Promise<{ success: boolean; isOffline: boolean; message: string; localId?: number }> {
-    // 1. If currently marked offline by browser
-    if (!navigator.onLine) {
+    // 1. If currently marked offline by browser or running statically without Express API
+    if (!navigator.onLine || !hasExpressApiBackend()) {
       const localId = await this.queue.enqueue(payload);
-      await this.notifyStatus(false);
+      await this.notifyStatus(!navigator.onLine ? false : true);
       return {
         success: true,
         isOffline: true,
-        message: "Saved locally! Offline mode active. Your craft will auto-sync when network returns.",
+        message: !navigator.onLine
+          ? "Saved locally! Offline mode active. Your craft will auto-sync when network returns."
+          : "Saved locally in browser storage for preview/demo mode.",
         localId,
       };
     }
@@ -344,7 +346,7 @@ export class OfflineSyncManager {
       return { synced: 0, failed: 0 };
     }
 
-    if (!navigator.onLine) {
+    if (!navigator.onLine || !hasExpressApiBackend()) {
       return { synced: 0, failed: 0 };
     }
 

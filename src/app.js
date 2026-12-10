@@ -2625,6 +2625,9 @@ async function runAIAnalysis() {
   if (loadingOverlay) loadingOverlay.classList.remove("hidden");
 
   try {
+    if (!hasExpressApiBackend()) {
+      throw new Error("Static hosting");
+    }
     const res = await fetchWithTimeout("/api/ai/analyze-product", {
       method: "POST",
       headers: getAuthHeaders({ "Content-Type": "application/json" }),
@@ -2820,6 +2823,9 @@ async function translateReviewDetails() {
   if (btn) btn.textContent = t("translatingBtn");
 
   try {
+    if (!hasExpressApiBackend()) {
+      throw new Error("Static hosting");
+    }
     const res = await fetchWithTimeout("/api/ai/translate", {
       method: "POST",
       headers: getAuthHeaders({ "Content-Type": "application/json" }),
@@ -2942,7 +2948,7 @@ async function publishDraftProduct(targetStatus = "published") {
   };
 
   let createdProduct = null;
-  if (!isDemoMode()) {
+  if (!isDemoMode() && hasExpressApiBackend()) {
     try {
       const res = await apiFetch("/api/products", {
         method: "POST",
@@ -3428,6 +3434,7 @@ function setupEditProductModal() {
         saveDemoProducts();
       } else {
         try {
+          if (!hasExpressApiBackend()) throw new Error("Static hosting");
           const res = await apiFetch(`/api/products/${encodeURIComponent(id)}`, {
             method: "PUT",
             headers: getAuthHeaders({ "Content-Type": "application/json" }),
@@ -3455,7 +3462,7 @@ function setupEditProductModal() {
       showToast(targetStatus === "draft" ? t("savedDraftToast", { title }) : t("publishedProductToast", { title }), "success");
     } else {
       let created = null;
-      if (!isDemoMode()) {
+      if (!isDemoMode() && hasExpressApiBackend()) {
         try {
           const res = await apiFetch("/api/products", {
             method: "POST",
@@ -3512,7 +3519,7 @@ function setupEditProductModal() {
     const id = state.pendingDeleteProductId;
     if (!id) return;
 
-    if (!isDemoMode()) {
+    if (!isDemoMode() && hasExpressApiBackend()) {
       try {
         const res = await apiFetch(`/api/products/${encodeURIComponent(id)}`, {
           method: "DELETE",
@@ -3756,7 +3763,7 @@ function setupEnquiryFiltersAndResponseModal() {
       else saveLocalInquiries();
     }
 
-    if (!isDemoMode()) {
+    if (!isDemoMode() && hasExpressApiBackend()) {
       try {
         await apiFetch(`/api/inquiries/${encodeURIComponent(id)}`, {
           method: "PATCH",
@@ -4019,18 +4026,20 @@ function setupArtisanProfileEditor() {
       return;
     }
 
-    try {
-      const res = await apiFetch("/api/artisans/me", {
-        method: "PUT",
-        headers: getAuthHeaders({ "Content-Type": "application/json" }),
-        body: JSON.stringify(patch),
-      });
-      if (res.ok && isJsonResponse(res)) {
-        const data = await res.json();
-        if (data?.artisan) Object.assign(patch, data.artisan);
+    if (hasExpressApiBackend()) {
+      try {
+        const res = await apiFetch("/api/artisans/me", {
+          method: "PUT",
+          headers: getAuthHeaders({ "Content-Type": "application/json" }),
+          body: JSON.stringify(patch),
+        });
+        if (res.ok && isJsonResponse(res)) {
+          const data = await res.json();
+          if (data?.artisan) Object.assign(patch, data.artisan);
+        }
+      } catch {
+        // keep local updates
       }
-    } catch {
-      // keep local updates
     }
 
     state.currentArtisan = { ...state.currentArtisan, ...patch };
@@ -4115,6 +4124,9 @@ function setupHelpSupport() {
     if (!message) return;
 
     try {
+      if (!hasExpressApiBackend()) {
+        throw new Error("Static hosting");
+      }
       const res = await apiFetch("/api/contact", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -4416,6 +4428,9 @@ async function submitAIChatMessage(messageText) {
   if (chatLoading) chatLoading.classList.remove("hidden");
 
   try {
+    if (!hasExpressApiBackend()) {
+      throw new Error("Static hosting");
+    }
     const res = await fetchWithTimeout("/api/ai/chat", {
       method: "POST",
       headers: getAuthHeaders({ "Content-Type": "application/json" }),

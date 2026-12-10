@@ -16,7 +16,7 @@ import { VillageAudioAssistant } from "../services/accessibility.ts";
 import { SupabaseArtisanService } from "../services/supabase.ts";
 import { renderFinancialTimelineHTML } from "./milestone-timeline.ts";
 import { authService } from "../services/auth.ts";
-import { resolveApiUrl, assetUrl } from "../router.ts";
+import { resolveApiUrl, assetUrl, hasExpressApiBackend } from "../router.ts";
 import { t, formatCurrency, formatNumber, getSpeechLang } from "../i18n/index.ts";
 
 export function renderMaterialPricingWizardHTML(): string {
@@ -814,7 +814,7 @@ export class MaterialPricingWizardController {
       finalPrice,
     };
 
-    if (!authService.isDemoSession()) {
+    if (!authService.isDemoSession() && hasExpressApiBackend()) {
       try {
         await fetch(resolveApiUrl(`/api/products/${encodeURIComponent(productId)}`), {
           method: "PUT",
