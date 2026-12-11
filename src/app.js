@@ -1258,6 +1258,22 @@ async function applyRoute(route) {
   const publicShell = document.getElementById("public-site-shell");
   const artisanShell = document.getElementById("artisan-dashboard-shell");
 
+  // Isolated Admin Portal routes (/admin/login and /admin/*)
+  if (route.name === "admin-login" || route.name === "admin") {
+    const { renderAdminRoute } = await import("./admin/index.ts");
+    await renderAdminRoute(route.path, {
+      navigateApp: (appPath, replace = false) => navigateAndRender(appPath, replace),
+    });
+    emitRouteNavigated(route);
+    return;
+  }
+
+  // Ensure Admin Portal stays hidden when returning to public or artisan views
+  if (document.getElementById("admin-portal-shell")) {
+    document.getElementById("admin-portal-shell")?.classList.add("hidden");
+    document.getElementById("artisan-voice-root")?.classList.remove("hidden");
+  }
+
   // Protected: /artisan/dashboard
   if (route.name === "artisan-dashboard") {
     if (!state.authUser) {

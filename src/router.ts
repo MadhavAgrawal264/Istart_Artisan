@@ -21,6 +21,8 @@ export type RouteName =
   | "verify"
   | "artisan-dashboard"
   | "buyer-dashboard"
+  | "admin-login"
+  | "admin"
   | "not-found";
 
 export interface ParsedRoute {
@@ -167,6 +169,12 @@ export function parseCurrentLocation(): ParsedRoute {
   }
   if (path === "/buyer/dashboard" || path === "/buyer" || path.startsWith("/buyer/")) {
     return { name: "buyer-dashboard", path, params: {}, query };
+  }
+  if (path === "/admin/login") {
+    return { name: "admin-login", path, params: {}, query };
+  }
+  if (path === "/admin" || path.startsWith("/admin/")) {
+    return { name: "admin", path, params: {}, query };
   }
 
   return { name: "not-found", path, params: {}, query };
